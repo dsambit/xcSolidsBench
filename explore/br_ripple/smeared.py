@@ -6,11 +6,11 @@ Form 1, "avg" (lam = 0.10): the difference from a local average,
     L_s(r) = 2 [<rho_s>(r) - rho_s(r)] / w(r)^2,      w = lam n_s^(-1/3),   n_s = 2 rho_s + N_FLOOR
     <f>(r) = int K f / int K,   K(r, r') = n_s(r')^(5/6) exp[-|r - r'|^2 (a(r) + a(r')) / (4 lam^2)],   a = n_s^(2/3)
 
-Form 2, "gauss" (c = 1.5): the Laplacian acts on the Gaussian, whose width follows the shorter of the Fermi wavelength and the
-decay length of the density,
+Form 2, "gauss" (c = 1.5): the Laplacian acts on the Gaussian, whose width follows the Fermi wavelength, with a mild
+contribution of the decay length of the density (nu = 0.1; a strong one roughens the potential),
 
     L_s(r) = int [lap g_A](r - r') rho_s(r') d3r',   g_A(d) = (A/pi)^(3/2) exp(-A d^2),   A = (c/2) [a(r) + a(r')],
-    a = h[(6 pi^2 n_s)^(2/3) + |grad rho_s|^2 / n_s^2],   n_s = rho_s + Q_FLOOR,   h(x) = x_c [1 - exp(-sum_{m=1..3} (x/x_c)^m / m)],  x_c = 100.
+    a = h[(6 pi^2 n_s)^(2/3) + nu |grad rho_s|^2 / n_s^2],   n_s = rho_s + Q_FLOOR,   h(x) = x_c [1 - exp(-sum_{m=1..3} (x/x_c)^m / m)],  x_c = 100.
 
 The floors are numerical (vacuum noise). Evaluation: the Gaussian's dependence on a(r) and a(r') is interpolated on a ladder a_i = exp(i H)
 with C1 cubic convolution weights p_i (four neighbours), so every term is a convolution with one Gaussian, done in reciprocal space (exact
@@ -24,7 +24,7 @@ from xcsb.functional.becke_roussel import BeckeRoussel
 from xcsb.host.evaluate import GridResult, density_stats, point_inputs
 
 H, N_FLOOR, BETA = 0.30, 1e-8, 5.0 / 6.0
-Q_FLOOR, X_C = 1e-7, 100.0
+Q_FLOOR, X_C, NU = 1e-7, 100.0, 0.1
 FORMS = {"BR-avg": ("avg", 0.10), "BR-gauss": ("gauss", 1.5)}                 # par: lam; c
 
 
@@ -174,10 +174,10 @@ class GaussLaplacian(SmearedLaplacian):                         # form "gauss"; 
         """a, da/drho, da/d|grad rho|^2."""
         n = np.maximum(rho, 0.0) + floor
         kf2 = (6 * np.pi ** 2 * n) ** (2.0 / 3.0)
-        y = (kf2 + g2 / n ** 2) / X_C
+        y = (kf2 + NU * g2 / n ** 2) / X_C
         ex = np.exp(-(y + y ** 2 / 2 + y ** 3 / 3))
         d = ex * (1 + y + y ** 2)
-        return X_C * (1 - ex), d * (2.0 * kf2 / (3.0 * n) - 2.0 * g2 / n ** 3), d / n ** 2
+        return X_C * (1 - ex), d * (2.0 * kf2 / (3.0 * n) - 2.0 * NU * g2 / n ** 3), d * NU / n ** 2
 
     def _set(self, rho, g2):
         self.a, self.da_n, self.da_g = self.width(rho, g2)
