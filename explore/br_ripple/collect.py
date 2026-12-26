@@ -18,7 +18,7 @@ for root in sys.argv[2:]:
         h = ph["history"]
         d = {"system": r["system"], "functional": name, "ecut": r["case"]["ecutwfc"], "mixer": r.get("mixer", "broyden"), "status": r["status"],
              "iterations": len(h), "commit": r["provenance"].get("xcsb_commit"), "root": os.path.basename(os.path.normpath(root)),
-             "etot": [x["etot_ry"] for x in h], "dr2": [x["dr2"] for x in h], "l1": [x.get("residual_l1") for x in h],
+             "etot": [x["etot_ry"] for x in h], "dr2": [x["dr2"] for x in h], "l1": [x.get("residual_l1") for x in h], "l2": [x.get("residual_l2") for x in h],
              "v_min": [x["v_min"] for x in h], "v_max": [x["v_max"] for x in h], "spectrum": h[-1]["spectrum"],
              "neg": max(x["negative_charge"] for x in h)}
         q = os.path.dirname(p) + "/profile.npz"

@@ -103,7 +103,8 @@ def main():
                          v_max=float(res.v.max()), v_tau_min=float(res.v_tau.min()), v_tau_max=float(res.v_tau.max()))
                 fields[label] = {"rho": rho.sum(0), "v": res.v[0]}
                 dq = spectrum(s.grid, rho_out - rho_in)[1]                       # residual, same shells and weights
-                h.update(residual_spectrum=dq.tolist(), residual_l1=float(np.abs(rho_out - rho_in).sum() * s.grid.weight))
+                h.update(residual_spectrum=dq.tolist(), residual_l1=float(np.abs(rho_out - rho_in).sum() * s.grid.weight),
+                         residual_l2=float(np.sqrt(np.square((rho_out - rho_in).sum(0)).sum() * s.grid.weight)))        # total density, bohr^-3/2
                 last.update(rho=rho_out, tau=tau_out)
             hist["history"].append(h)
             write()
