@@ -78,7 +78,8 @@ table("tab_limits", "lrrrrr", r"$r_s$ & 1 & 2 & 3 & 4 & 5", rows)
 table("tab_short", "lrrrrrrr", "$k$ (bohr$^{-1}$) & " + " & ".join(f"{q['k']:.1f}" for q in r),
       ["smeared & " + " & ".join(f"${q['smeared']:.4f}$" for q in r), r"local form, Eq.~\eqref{eq:Heff} & " + " & ".join(f"${q['local_limit']:.4f}$" for q in r),
        "point Laplacian & " + " & ".join(f"${q['point']:.2f}$" for q in r)])
-O = json.load(open("data/ordinary.json"))["rows"]
+O = json.load(open("data/ordinary.json")); Q = O["linear"]; O = O["rows"]
+open("num_ordinary.tex", "w").write("".join(f"\\newcommand{{\\{n}}}{{{v:.3f}}}%\n" for n, v in (("ordpred", Q["predicted"]), ("ordlast", Q["slope"][-1]), ("ordlim", Q["limit"]))))
 num = lambda x, n: f"${x:.{n}f}$"
 table("tab_ordinary", "llrrrrrrr", r"smallest left side & $e_{\tau L}$ & " + " & ".join(f"$k={q:.0f}$" for q in O[0]["k"]) + r" & limit",
       [" & ".join([num(q["target"], 1), f"{q['e_Lt']:.0f}"] + [num(x, 3) for x in (q["eig"] if q["target"] > 0 else q["slope"])] + ["" if q["target"] > 0 else num(q["limit"], 3)]) for q in O])

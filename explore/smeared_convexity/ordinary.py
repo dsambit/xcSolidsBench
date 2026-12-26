@@ -1,5 +1,6 @@
 """Second-order conditions for an integrand of the ordinary Laplacian and tau: the lowest eigenvalue of the orbital Hessian in a growing basis
 against the slope 1/2 k^2 min_r [1 + G M(r)], G = e_tt - e_Lt^2/e_LL, M = sum |phi_i'|^2 - (rho')^2/(4 rho).    python ordinary.py OUT.json
+With e_LL = 0 and e_Lt != 0 (linear in L) it falls as -k^3 max_r |e_Lt| sqrt(rho M).
 Planar density, two orbitals of one spin. e_LL, e_Lt, e_tt are prescribed constants and all other derivatives of e vanish."""
 import json
 import sys
@@ -38,4 +39,8 @@ for target in (0.4, -0.4):
         x = k[-4:] ** (-2 / 3); fit = np.polyfit(x, s[-4:], 2)[-1]
         out["rows"].append(dict(target=target, e_LL=a, e_Lt=b, e_tt=c, k=k.tolist(), eig=e.tolist(), slope=s.tolist(), limit=float(fit)))
         print(f"{target:+.1f} e_Lt {b} e_tt {c:7.3f} | eig", " ".join(f"{q:10.3f}" for q in e), "| slope", " ".join(f"{q:7.4f}" for q in s), f"| limit {fit:.4f}")
+b = 3.0                                          # linear in the Laplacian with a coefficient that depends on tau
+e = np.array([lowest(m, 0.0, b, 0.0) for m in ms]); s = e / k ** 3
+out["linear"] = dict(e_Lt=b, k=k.tolist(), eig=e.tolist(), slope=s.tolist(), limit=float(np.polyfit(x, s[-4:], 2)[-1]), predicted=float(-b * np.sqrt(rho * M).max()))
+print("linear: eig", np.round(e, 2), "| eig/k^3", np.round(s, 4), "| limit", round(out["linear"]["limit"], 4), "predicted", round(out["linear"]["predicted"], 4))
 json.dump(out, open(sys.argv[1], "w"), indent=1)
