@@ -50,18 +50,21 @@ def run(system, f, ecut, simple=False):
 
 
 # 0: the capped hole
-fig, ax = plt.subplots(1, 3, figsize=(7.2, 2.6))
+fig, ax = plt.subplots(1, 2, figsize=(5.8, 2.6))
 h = H["hole"]; key = {float(k): k for k in h if k != "u"}
 for x, col, lab in ((H["x_gas"], "#257de0", "uniform gas, $x=0.93$"), (2.0, "#191919", "$x=2$"), (4.0, "#f47230", "$x=4$")):
     ax[0].plot(h["u"], h[key[min(key, key=lambda q: abs(q - x))]], color=col, label=lab)
-ax[0].set_xlim(0, 1.2); ax[0].set_ylim(0, 2.6); ax[0].legend(fontsize=7.5); ax[0].set_xlabel(r"$u\,\rho_s^{1/3}$"); ax[0].set_ylabel(r"$-h(u)/\rho_s$"); ax[0].set_title("hole")
+ax[0].set_xlim(0, 1.2); ax[0].set_ylim(0, 2.6); ax[0].legend(fontsize=7.5); ax[0].set_xlabel(r"$u\,\rho^{1/3}$"); ax[0].set_ylabel(r"$-h(u)/\rho$"); ax[0].set_title("hole")
 ax[1].plot(H["Fx"]["x"], H["Fx"]["raw"], color="#8a8a8a", ls="--", label="without cap"); ax[1].plot(H["Fx"]["x"], H["Fx"]["capped"], color="#00b894", label="capped")
 ax[1].set_xlim(0, 14); ax[1].set_ylim(0, 8); ax[1].set_xlabel("$x$"); ax[1].set_ylabel(r"$F=e/e_x^{\rm LDA}$"); ax[1].legend(fontsize=7.5, loc="upper left"); ax[1].set_title("energy")
-t, c = (np.array(H["curvature"][k]) for k in ("t", "rho2_eLL")); i = t <= H["inflections_capped"][0]
-ax[2].plot(t, 1e4 * c, color="#191919"); ax[2].fill_between(t[i], 1e4 * c[i], 0, color="#f47230", alpha=0.3, lw=0)
-ax[2].plot([H["t_gas"]], [1e4 * H["rho2_eLL_gas"]], "o", ms=6, color="#257de0"); ax[2].annotate("uniform gas", (H["t_gas"], 1e4 * H["rho2_eLL_gas"]), (0.2, -2.45), fontsize=8, color="#191919")
-ax[2].axhline(0, color="#444444", lw=0.9); ax[2].set_xlim(-8, 8); ax[2].set_ylim(-3.1, 1.8); ax[2].set_xlabel(r"$\hat Q$"); ax[2].set_ylabel(r"$10^4\,\rho_s^2\,e_{LL}$"); ax[2].set_title("curvature in $L$")
 save(fig, "fig_hole")
+
+fig, a = plt.subplots(figsize=(3.3, 2.5))
+t, c = (np.array(H["curvature"][k]) for k in ("t", "rho2_eLL")); i = t <= H["inflections_capped"][0]
+a.plot(t, 1e4 * c, color="#191919"); a.fill_between(t[i], 1e4 * c[i], 0, color="#f47230", alpha=0.3, lw=0)
+a.plot([H["t_gas"]], [1e4 * H["rho2_eLL_gas"]], "o", ms=6, color="#257de0"); a.annotate("uniform gas", (H["t_gas"], 1e4 * H["rho2_eLL_gas"]), (0.2, -2.45), fontsize=8, color="#191919")
+a.axhline(0, color="#444444", lw=0.9); a.set_xlim(-8, 8); a.set_ylim(-3.1, 1.8); a.set_xlabel(r"$\hat Q$"); a.set_ylabel(r"$10^4\,\rho^2\,e_{LL}$")
+save(fig, "fig_curvature")
 
 # 1: uniform gas
 fig, ax = plt.subplots(1, 3, figsize=(7.0, 2.5), sharey=True)

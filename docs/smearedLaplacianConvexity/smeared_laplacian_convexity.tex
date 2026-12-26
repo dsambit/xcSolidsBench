@@ -83,25 +83,31 @@ depend on the density (Sec.~\ref{sec:gas}).
 
 \section{The smeared Laplacian}\label{sec:2}
 \subsection{Definition}
-Atomic units are used. Let $\rho_s$ be the density of spin $s$, $\w_s=\nabla\rho_s$ and $\tau_s=\frac12\sum_i|\nabla\varphi_{is}|^2$. The smeared Laplacian
-is
+Atomic units are used. Let $\rho_s$ be the density of spin $s$. How far it should be smeared at a point is decided by a local wave number $\kappa_s$. It contains the local Fermi wave vector, and
+a measure of how fast the density changes:
+\begin{equation}\label{eq:kappa}
+\kappa_s^2=(6\pi^2n_s)^{2/3}+\nu\,\frac{|\nabla\rho_s|^2}{n_s^2},\qquad n_s=\rho_s+\epsilon,\qquad\nu=0.1 .
+\end{equation}
+The number $\epsilon=10^{-7}$~bohr$^{-3}$ is a numerical tolerance for empty space. Near nuclei $\kappa_s^2$ becomes very large. A smooth function limits it,
+\begin{equation}
+\sigma(x)=x_c\Bigl[1-\exp\Bigl(-\sum_{m=1}^3\frac{(x/x_c)^m}m\Bigr)\Bigr],\qquad x_c=100\ \text{bohr}^{-2},
+\end{equation}
+which equals $x$ for $x\ll x_c$. Each point contributes
+\begin{equation}\label{eq:width}
+a_s=\frac c2\,\sigma(\kappa_s^2),\qquad c=1.5,
+\end{equation}
+to the exponent of a normalized Gaussian that connects two points,
+\begin{equation}
+g_A(\bm d)=\Bigl(\frac A\pi\Bigr)^{3/2}\ee^{-Ad^2},\qquad A=a_s(\rr)+a_s(\rr') .
+\end{equation}
+The smeared Laplacian is the average of the density with the Laplacian of this Gaussian:
 \begin{notebox}
 \begin{equation}\label{eq:def}
-\Lt_s(\rr)=\int[\nabla^2g_A](\rr-\rr')\,\rho_s(\rr')\,\dd^3r',\qquad g_A(\bm d)=\Bigl(\frac A\pi\Bigr)^{3/2}\ee^{-Ad^2},\qquad A=a_s(\rr)+a_s(\rr'),
-\end{equation}
-\begin{equation}\label{eq:width}
-a_s=\frac c2\,h(\kappa_s^2),\qquad \kappa_s^2=(6\pi^2n_s)^{2/3}+\nu\,\frac{|\nabla\rho_s|^2}{n_s^2},\qquad n_s=\rho_s+\epsilon .
+\Lt_s(\rr)=\int[\nabla^2g_A](\rr-\rr')\,\rho_s(\rr')\,\dd^3r'.
 \end{equation}
 \end{notebox}
-Here $h(x)=x_c\bigl[1-\exp\bigl(-\sum_{m=1}^3(x/x_c)^m/m\bigr)\bigr]$ is a smooth upper limit that equals $x$ for $x\ll x_c$. The constants are
-\[
-c=1.5,\qquad\nu=0.1,\qquad x_c=100\ \text{bohr}^{-2},\qquad\epsilon=10^{-7}\ \text{bohr}^{-3}.
-\]
-A larger exponent means less smearing. The first term of $\kappa_s^2$ is the square of the local Fermi wave vector, the second one measures how fast the
-density changes. The saturation $x_c$ acts near nuclei. The number $\epsilon$ is a numerical tolerance for empty space.
-
-The exponent is the sum of a contribution of each point, so the kernel is symmetric. The Gaussian is narrow as soon as \emph{one} of the two points has a
-high density. This keeps the dense core out of the average at a valence point (Sec.~\ref{sec:core}).
+A larger exponent means less smearing. The exponent is a sum over the two points, so the kernel is symmetric. The Gaussian is narrow as soon as \emph{one} of the two points has a high density. This
+keeps the dense core out of the average at a valence point (Sec.~\ref{sec:core}).
 
 \subsection{Exact properties}
 \begin{proposition}\label{thm:exact}
@@ -116,7 +122,7 @@ like $\nabla^2\rho$.
 \end{enumerate}
 \end{proposition}
 \begin{proof}
-(a) $A$ is constant and $\int\nabla^2g_A\,\dd^3d=0$. (c) and (d) are read off Eqs.~\eqref{eq:def} and \eqref{eq:width}. (e) $\kappa^2$ scales as
+(a) $A$ is constant and $\int\nabla^2g_A\,\dd^3d=0$. (c) and (d) are read off the definition. (e) $\kappa^2$ scales as
 $\lambda^2$, and $\nabla^2g_{\lambda^2A}(\bm d)=\lambda^5\,[\nabla^2g_A](\lambda\bm d)$; substitute $\rr'\to\rr'/\lambda$. (b) Fix $\rr$ and write
 $\rho'=\rho+\delta$, $A=2a+\alpha$ with $\delta$ and $\alpha$ of first order in $\lambda$. Because $\int\partial_A^m\nabla^2g_A\,\dd^3d=0$ for every $m$,
 all terms without $\delta$ vanish. The term $\int\nabla^2g_{2a}\,\delta$ is $\nabla^2\rho+O(\lambda^4)$ after two partial integrations. The next term is
@@ -146,54 +152,69 @@ gradient term is switched off and the ratio grows again. A functional should the
 derivative $e_{L_s}$ should vanish with $\rho_s$.
 
 \subsection{Energy}
-The total energy of the orbitals is
+With $\w_s=\nabla\rho_s$ and $\tau_s=\frac12\sum_i|\nabla\varphi_{is}|^2$ the total energy of the orbitals is
 \begin{equation}\label{eq:energy}
-E=\sum_{is}\tfrac12\|\nabla\varphi_{is}\|^2+\int v_{\rm ext}n\,\dd^3r+\tfrac12D(n,n)+\int e(\rho_s,\w_s,\tau_s,\Lt_s)\,\dd^3r,
+E=\sum_{is}\tfrac12\|\nabla\varphi_{is}\|^2+\int v_{\rm ext}n\,\dd^3r+\tfrac12J(n,n)+\int e(\rho_s,\w_s,\tau_s,\Lt_s)\,\dd^3r,
 \end{equation}
-with $n=\rho_\uparrow+\rho_\downarrow$ and $D(f,g)=\iint f(\rr)g(\rr')\,|\rr-\rr'|^{-1}\,\dd^3r\,\dd^3r'$. No model form of $e$ is assumed. Subscripts denote its derivatives, for example $e_L=\partial e/\partial\Lt$.
+with $n=\rho_\uparrow+\rho_\downarrow$ and $J(f,g)=\iint f(\rr)g(\rr')\,|\rr-\rr'|^{-1}\,\dd^3r\,\dd^3r'$. No model form of $e$ is assumed. Subscripts denote its derivatives, for example $e_L=\partial e/\partial\Lt$.
 
 \section{First and second variation}\label{sec:3}
-Fix one spin and drop its label. For functions $U=(u_1,\dots)$ orthogonal to the occupied orbitals $\Phi$, with overlap matrix $S=U^\dagger U$,
+Fix one spin and drop its label.
+
+\subsection{Path and local variables}
+Let $U=(u_1,\dots)$ be functions orthogonal to the occupied orbitals $\Phi$, with overlap matrix $S=U^\dagger U$. Then
 \begin{equation}\label{eq:path}
 \Phi(u)=(\Phi+U)(1+S)^{-1/2}
 \end{equation}
-is a row of orthonormal orbitals, and every determinant near the ground state has this form. The first-order changes of the local variables along $tu$ are
+is a row of orthonormal orbitals, and every determinant near the ground state has this form. Along the path $tu$ the local variables change in first order by
 \begin{equation}\label{eq:first}
 f=\delta\rho=2\,\mathrm{Re}\sum_i\bar\varphi_iu_i,\qquad \delta\w=\nabla f,\qquad\delta\tau=\mathrm{Re}\sum_i\nabla\bar\varphi_i\cdot\nabla u_i .
 \end{equation}
-Let $K_A$ stand for $\nabla^2g_A$ and define three symmetric integral operators,
-\begin{equation}
-(\cK f)(\rr)=\int K_A(\rr-\rr')f(\rr')\,\dd^3r',\qquad \cK_A,\ \cK_{AA}:\ \text{the same with }\partial_AK_A,\ \partial_A^2K_A,
-\end{equation}
-at $A=a(\rr)+a(\rr')$ of the ground state. The width is a function $a(\rho,\w)$. Its first- and second-order changes are
-\begin{equation}
-\alpha=a_\rho f+a_{\w}\cdot\nabla f,\qquad \alpha_2=\tfrac12\bigl[a_{\rho\rho}f^2+2f\,a_{\rho\w}\cdot\nabla f+\nabla f\cdot a_{\w\w}\nabla f\bigr].
-\end{equation}
-Four fields collect the ground state,
-\begin{equation}\label{eq:fields}
-D=\cK_A\rho,\quad D_2=\cK_{AA}\rho,\quad P=e_LD+\rho\,\cK_Ae_L,\quad P_2=e_LD_2+\rho\,\cK_{AA}e_L .
-\end{equation}
 
-\paragraph{First variation.} The smeared Laplacian changes by
+\subsection{First variation}
+The width is a function $a(\rho,\w)$ and changes by
+\begin{equation}\label{eq:alpha}
+\alpha=a_\rho f+a_{\w}\cdot\nabla f .
+\end{equation}
+The smeared Laplacian therefore changes for three reasons: the density changes at the source $\rr'$, the width at the field point $\rr$, and the width at the source. Write $K_A=\nabla^2g_A$. The
+first change involves the operator $\cK$ with the kernel $K_A(\rr-\rr')$, the other two involve the operator $\cK_A$ with the kernel $\partial_AK_A(\rr-\rr')$:
 \begin{notebox}
 \begin{equation}\label{eq:dL}
-\delta\Lt=\cK f+D\,\alpha+\cK_A[\rho\,\alpha].
+\delta\Lt=\cK f+D\,\alpha+\cK_A[\rho\,\alpha],\qquad D=\cK_A\rho .
 \end{equation}
 \end{notebox}
-\noindent The three terms are the change of the density at the source, of the width at the field point, and of the width at the source. Since the kernels are symmetric,
-$\int e_L\,\delta\Lt=\int[(\cK e_L)f+P\alpha]$. The KS operator, as a quadratic form, is
+\noindent The energy changes by $\int e_L\,\delta\Lt$. Both kernels are symmetric, so the operators can be moved from $f$ and $\alpha$ to $e_L$:
+\begin{equation}\label{eq:P}
+\int e_L\,\delta\Lt\,\dd^3r=\int\bigl[(\cK e_L)\,f+P\,\alpha\bigr]\dd^3r,\qquad P=e_LD+\rho\,\cK_Ae_L .
+\end{equation}
+With Eq.~\eqref{eq:alpha} this gives the KS operator as a quadratic form,
 \begin{equation}\label{eq:h}
 h[u]=\tfrac12\!\int(1+e_\tau)|\nabla u|^2+\!\int\bigl(v_{\rm ext}+v_{\rm H}+e_\rho+\cK e_L+Pa_\rho\bigr)|u|^2+\!\int(e_{\w}+P\,a_{\w})\cdot\nabla|u|^2 .
 \end{equation}
 In the potential the last term is $-\nabla\cdot(e_{\w}+Pa_{\w})$. The ordinary Laplacian contributes $\nabla^2e_L$ instead, with two derivatives of
 $e_L$. Here one derivative of an average of $e_L$ appears, and only through the gradient in the width.
 
+\subsection{Second variation}
+In second order the width itself has a further change,
+\begin{equation}\label{eq:alpha2}
+\alpha_2=\tfrac12\bigl[a_{\rho\rho}f^2+2f\,a_{\rho\w}\cdot\nabla f+\nabla f\cdot a_{\w\w}\nabla f\bigr].
+\end{equation}
+We expand the kernel in the change of $A$. With primes for quantities at $\rr'$, the second-order part of $\Lt$ is
+\begin{equation}\label{eq:L2}
+\int\Bigl\{\partial_AK_A(\alpha+\alpha')f'+\tfrac12\partial_A^2K_A(\alpha+\alpha')^2\rho'+\partial_AK_A(\alpha_2+\alpha_2')\rho'\Bigr\}\dd^3r'.
+\end{equation}
+Multiply by $e_L(\rr)$, integrate over $\rr$, and exchange $\rr$ and $\rr'$ where the prime is on $\alpha$ or $\alpha_2$. The first group becomes
+$e_L\,\alpha\,\cK_Af+\alpha f\,\cK_Ae_L$. The third becomes $P\alpha_2$ with the field $P$ of Eq.~\eqref{eq:P}. The second contains the operator $\cK_{AA}$ with the kernel $\partial_A^2K_A$ and becomes
+\begin{equation}\label{eq:P2}
+\tfrac12P_2\,\alpha^2+e_L\,\alpha\,\cK_{AA}[\rho\,\alpha],\qquad P_2=e_L\,\cK_{AA}\rho+\rho\,\cK_{AA}e_L .
+\end{equation}
+Together with the ordinary second-order terms this is the result.
 \begin{theorem}[Second variation]\label{thm:second}
 Let $\delta j=(f,\nabla f,\delta\tau,\delta\Lt)$ for each spin and let $\mathsf H$ be the matrix of second derivatives of $e$. The coefficient of $t^2$ in the
 total energy along the path $tu$ is
 \begin{equation}\label{eq:Q}
 \boxed{\begin{aligned}
-\Q[u]={}&\sum_{is}\langle u_{is}|h_s-\varepsilon_{is}|u_{is}\rangle+\tfrac12D(\delta n,\delta n)+\tfrac12\int\sum_{ss'}\delta j_s^{\mathsf T}\mathsf H^{ss'}\delta j_{s'}\,\dd^3r\\
+\Q[u]={}&\sum_{is}\langle u_{is}|h_s-\varepsilon_{is}|u_{is}\rangle+\tfrac12J(\delta n,\delta n)+\tfrac12\int\sum_{ss'}\delta j_s^{\mathsf T}\mathsf H^{ss'}\delta j_{s'}\,\dd^3r\\
 &+\sum_s\int\Bigl\{e_L\,\alpha\,\cK_Af+\alpha f\,\cK_Ae_L+\tfrac12P_2\,\alpha^2+e_L\,\alpha\,\cK_{AA}[\rho\,\alpha]+P\,\alpha_2\Bigr\}_s\dd^3r .
 \end{aligned}}
 \end{equation}
@@ -201,14 +222,8 @@ total energy along the path $tu$ is
 \begin{proof}
 The density matrix along the path is $\gamma=\gamma_0+t\gamma_1+t^2\gamma_2+O(t^3)$ with
 $\gamma_2=\sum_i|u_i\rangle\langle u_i|-\sum_{ij}\langle u_i|u_j\rangle|\varphi_i\rangle\langle\varphi_j|$. The variables $\rho,\w,\tau$ are linear in
-$\gamma$. All terms with $\gamma_2$ add up to $\mathrm{tr}(h\gamma_2)$, the first sum. It remains to collect the second-order terms of $\Lt$ built from
-$\gamma_1$. With primes for quantities at $\rr'$,
-\[
-\int\Bigl\{\partial_AK_A(\alpha+\alpha')f'+\tfrac12\partial_A^2K_A(\alpha+\alpha')^2\rho'+\partial_AK_A(\alpha_2+\alpha_2')\rho'\Bigr\}\dd^3r'.
-\]
-Multiply by $e_L(\rr)$, integrate over $\rr$, and exchange $\rr$ and $\rr'$ where the prime is on $\alpha$ or $\alpha_2$. The first group gives
-$e_L\alpha\,\cK_Af+\alpha f\,\cK_Ae_L$. The second gives $\frac12(e_LD_2+\rho\,\cK_{AA}e_L)\alpha^2+e_L\alpha\,\cK_{AA}[\rho\alpha]$, and the third
-$(e_LD+\rho\,\cK_Ae_L)\alpha_2$.
+$\gamma$. All terms with $\gamma_2$ add up to $\mathrm{tr}(h\gamma_2)$, the first sum. The terms with two factors $\gamma_1$ are the Hartree energy of $\delta n$, the second derivatives of $e$ with the
+first-order changes $\delta j$, and $e_L$ times Eq.~\eqref{eq:L2}, which was rearranged above.
 \end{proof}
 
 For real orbitals $\Q$ is a real symmetric matrix in a basis of empty orbitals, and local convexity in that basis means that its lowest eigenvalue is
@@ -217,15 +232,14 @@ positive.
 \section{Short waves}\label{sec:4}
 \subsection{Assumptions}
 The orbital changes belong to $\mathcal V$, the functions $u_{is}\in H^1$ (finite kinetic energy) that are orthogonal to the occupied orbitals of the same
-spin. We write $\bm z=(\varphi_{is},\nabla\varphi_{is})_{is}$ for the orbital values at a point and $e=W(\bm z,\bm Y)$ with
-$\bm Y=(\Lt_\uparrow,\Lt_\downarrow)$.
+spin. 
 \begin{description}[leftmargin=2.6em,labelwidth=2.1em,labelsep=0.5em,align=right,itemsep=1pt]
 \item[(S1)] $\Omega=\mathbb R^3$, or a periodic cell. The external potential is real and belongs to $L^{3/2}+L^\infty$; this includes Coulomb potentials.
-\item[(S2)] The constants $c,\nu,x_c,\epsilon$ in Eq.~\eqref{eq:width} are positive.
+\item[(S2)] The constants $c,\nu,x_c,\epsilon$ of the width are positive.
 \item[(S3)] The occupied orbitals belong to $H^1$ and are bounded with bounded gradients. Their second derivatives are bounded except for $C/|\rr-\mathbf R_I|$ at
 the nuclei $\mathbf R_I$ (cusps). They are stationary, and they are the lowest eigenstates of $h_s$, with the highest occupied level $\varepsilon_{{\rm H},s}$ and a positive gap
 to the rest of the spectrum.
-\item[(S4)] $W$ is twice continuously differentiable, $W(0,0)=0$, and $|W|\le C_R(1+n^3+\tau_\uparrow+\tau_\downarrow)$ if $|\bm Y|\le R$. The first
+\item[(S4)] As a function of the orbital values $\bm z=(\varphi_{is},\nabla\varphi_{is})_{is}$ and of $\bm Y=(\Lt_\uparrow,\Lt_\downarrow)$ at a point, the integrand is $e=W(\bm z,\bm Y)$. $W$ is twice continuously differentiable, $W(0,0)=0$, and $|W|\le C_R(1+n^3+\tau_\uparrow+\tau_\downarrow)$ if $|\bm Y|\le R$. The first
 derivatives of $e$ are bounded on the ground state, and $m_s^\tau=1+e_{\tau_s}\ge m_0>0$.
 \end{description}
 $C$ denotes constants that may change from line to line. They depend on $\epsilon$; nothing is claimed about the limit $\epsilon\to0$. If a formula is not
@@ -236,34 +250,39 @@ For all $\rho\ge0$ and $\w\in\mathbb R^3$, $0<a_{\min}\le a(\rho,\w)\le\frac c2x
 $|\partial_A^lK_A(\bm d)|\le\mathsf m(\bm d):=C(1+d^8)\,\ee^{-2a_{\min}d^2}$ for $l\le3$.
 \end{lemma}
 \begin{proof}
-$h$ increases and $\kappa^2\ge(6\pi^2\epsilon)^{2/3}$, which gives the lower limit. Each derivative of $\kappa^2$ with respect to $\rho$ or $\w$ is at most
-$C(1+\kappa^2)$ times a power of $1/n\le1/\epsilon$, because $|\w|/n\le\kappa/\sqrt\nu$. The derivatives of $h$ contain the factor
+$\sigma$ increases and $\kappa^2\ge(6\pi^2\epsilon)^{2/3}$, which gives the lower limit. Each derivative of $\kappa^2$ with respect to $\rho$ or $\w$ is at most
+$C(1+\kappa^2)$ times a power of $1/n\le1/\epsilon$, because $|\w|/n\le\kappa/\sqrt\nu$. The derivatives of $\sigma$ contain the factor
 $\exp(-\sum_m(\kappa^2/x_c)^m/m)$, which is smaller than every power of $1/\kappa$. The products are bounded. The bound on the kernel follows by
 differentiation of the Gaussian.
 \end{proof}
 
 \subsection{What remains of order \texorpdfstring{$k^2$}{k squared}}
-Define at each point, for one spin,
+For a wave with a large wave number $k$, $\nabla f$ is of order $k$ and $f$ of order one. The integral operators average over the wave, so $\cK f$, $\cK_Af$ and also $\cK_A[\rho\,a_{\w}\cdot\nabla f]$ stay of order
+one. What is left of Eqs.~\eqref{eq:alpha}, \eqref{eq:dL} and \eqref{eq:alpha2} in leading order is local:
+\begin{equation}\label{eq:lead}
+\alpha\simeq a_{\w}\cdot\nabla f,\qquad\delta\Lt\simeq D\,a_{\w}\cdot\nabla f,\qquad\alpha_2\simeq\tfrac12\nabla f\cdot a_{\w\w}\nabla f .
+\end{equation}
+Insert this into Eq.~\eqref{eq:Q}. The terms with two factors $\nabla f$, or with $\nabla f$ and $\delta\tau$, combine with $e_{\w\w}$ and $e_{\w\tau}$ to effective second derivatives. For one spin
 \begin{notebox}
 \begin{equation}\label{eq:Heff}
 \begin{aligned}
 \widetilde{\mathsf H}_{\w\w}&=e_{\w\w}+D\bigl(e_{\w L}a_{\w}^{\mathsf T}+a_{\w}e_{\w L}^{\mathsf T}\bigr)+\bigl(e_{LL}D^2+P_2\bigr)\,a_{\w}a_{\w}^{\mathsf T}+P\,a_{\w\w},\\
-\widetilde{\mathsf H}_{\w\tau}&=e_{\w\tau}+D\,e_{\tau L}\,a_{\w},\qquad\qquad\widetilde{\mathsf H}_{\tau\tau}=e_{\tau\tau}.
+\widetilde{\mathsf H}_{\w\tau}&=e_{\w\tau}+D\,e_{\tau L}\,a_{\w} .
 \end{aligned}
 \end{equation}
 \end{notebox}
 \noindent For two spins the terms with $e_{\w L}$, $e_{LL}$ and $e_{\tau L}$ carry both spin labels; the one with $e_{LL}$ is
-$e_{L_sL_{s'}}D_sD_{s'}a_{\w_s}a_{\w_{s'}}^{\mathsf T}$. The terms with $P$ and $P_2$ are diagonal in the spin.
+$e_{L_sL_{s'}}D_sD_{s'}a_{\w_s}a_{\w_{s'}}^{\mathsf T}$. The terms with $P$ and $P_2$ are diagonal in the spin. The following theorem makes the argument precise.
 
 \begin{theorem}[Bounds on the smeared terms]\label{thm:bounds}
-Assume (S1)--(S4). The fields $D,D_2,P,P_2$ are bounded. In $\Q[u]$ all terms that come from the smeared Laplacian add up to
+Assume (S1)--(S4). The fields $D,P,P_2$ are bounded. In $\Q[u]$ all terms that come from the smeared Laplacian add up to
 \begin{equation}\label{eq:split}
 \tfrac12\int\Bigl\{\nabla f\cdot(\widetilde{\mathsf H}_{\w\w}-e_{\w\w})\nabla f+2\,\delta\tau\,(\widetilde{\mathsf H}_{\w\tau}-e_{\w\tau})\cdot\nabla f\Bigr\}\dd^3r+\mathcal R[u]
 \end{equation}
 with $|\mathcal R[u]|\le\eta\,\|\nabla u\|^2+C_\eta\|u\|^2$ for every $\eta>0$ (sums over spins are understood).
 \end{theorem}
 \begin{proof}
-\emph{Fields.} $\rho$ and $e_L$ are bounded and $\mathsf m$ is integrable, so $D,D_2,P,P_2$ are bounded.
+\emph{Fields.} $\rho$ and $e_L$ are bounded and $\mathsf m$ is integrable, so $D,P,P_2$ are bounded.
 
 \emph{Nonlocal terms lose the derivative.} We claim that
 \begin{equation}\label{eq:claim}
@@ -338,19 +357,32 @@ $\|u\|_{H^1}$ cannot be expected, because $\nabla\rho$ enters the energy: an int
 $H^1$ only if $F$ is quadratic \cite{martini,ambrosetti}. This holds for every functional of $\nabla\rho$ or $\tau$.
 
 \section{Sufficient conditions}\label{sec:5}
-If all XC terms in Eq.~\eqref{eq:Q} were non-negative, the gap alone would give local convexity. Real functionals do not satisfy this. The task is to
-compare the negative part with the gap and the kinetic energy. The smeared terms depend on $u$ only through $f$ and $\delta\tau$. They are first
-bounded from below by local terms, and everything else is then decided point by point.
+If all XC terms in Eq.~\eqref{eq:Q} were non-negative, the gap alone would give local convexity. Real functionals do not satisfy this. The task is to compare the negative part with the gap and the
+kinetic energy. This is done in three steps.
 
-Let $\mathcal W[f]$ be twice the sum of all terms of Eq.~\eqref{eq:Q} with $\delta\Lt$ or with the braces, except those that contain $\delta\tau$. If $e_\tau$ depends on
-$\Lt$, let $\hat\ell_s=\sum_{s'}e_{\tau_sL_{s'}}\delta\Lt_{s'}$ and choose a bounded field $\nu^\tau_s>0$; otherwise $\hat\ell_s=0$ and $\nu^\tau_s=0$. Let
-$y=(\rho_s,\w_s,\tau_s)_s$ and let $\mathsf H_{yy}$ be the second derivatives at fixed $\Lt$.
+\emph{Step 1: local bounds for the smeared terms.} The smeared terms are nonlocal, but they depend on $u$ only through $f$ and $\delta\tau$. If $e_\tau$ depends on $\Lt$, the two are coupled by
+$\delta\tau_s\hat\ell_s$ with $\hat\ell_s=\sum_{s'}e_{\tau_sL_{s'}}\delta\Lt_{s'}$. We separate them with a bounded field $\nu^\tau_s>0$ at each point,
+\begin{equation}\label{eq:split2}
+2\,\delta\tau_s\hat\ell_s\ge-\nu^\tau_s\,\delta\tau_s^2-\hat\ell_s^{\,2}/\nu^\tau_s .
+\end{equation}
+Otherwise $\hat\ell_s=0$ and $\nu^\tau_s=0$. Let $\mathcal W[f]$ be twice the sum of all other terms of Eq.~\eqref{eq:Q} with $\delta\Lt$ or in the braces. It depends on $f$ alone. We look for fields
+$\omega_s$ and $\chi_s$ such that $\mathcal W$, together with the last term of \eqref{eq:split2}, is not below $-\sum_s\int(\omega_sf_s^2+\chi_s|\nabla f_s|^2)$.
+
+\emph{Step 2: a comparison at each point.} All XC terms are now local. They are quadratic in the changes of $y=(\rho_s,\w_s,\tau_s)_s$, with the second derivatives $\mathsf H_{yy}$ at fixed $\Lt$ lowered by the fields of
+step~1,
+\begin{equation}\label{eq:S}
+\mathsf S=\mathsf H_{yy}-\mathrm{diag}(\omega_s,\chi_s1,\nu^\tau_s)_s .
+\end{equation}
+At each point we ask how much potential $\beta_s$ and which share $\mu_s$ of the kinetic energy compensate their negative part.
+
+\emph{Step 3: a one-electron problem.} The gap must survive when $\beta_s$ and $\mu_s$ are taken away from the KS operator.
+
 \begin{theorem}[Sufficient condition]\label{thm:sufficient}
 Assume (S1)--(S4). Suppose there are bounded fields $\omega_s,\chi_s\ge0$ with
 \begin{equation}\label{eq:W}
 \boxed{\;\mathcal W[f]-\sum_s\int\frac{\hat\ell_s^{\,2}}{\nu^\tau_s}\,\dd^3r\;\ge\;-\sum_s\int\bigl(\omega_sf_s^2+\chi_s|\nabla f_s|^2\bigr)\,\dd^3r\;}
 \end{equation}
-for all density changes \eqref{eq:first} with $u\in\mathcal V$. Let $\mathsf S=\mathsf H_{yy}-\mathrm{diag}(\omega_s,\chi_s1,\nu^\tau_s)_s$. Let
+for all density changes \eqref{eq:first} with $u\in\mathcal V$. Let
 $\beta_s,\mu_s\ge0$ be bounded fields with $\mu_s\le(1-\vartheta)m_s^\tau$ for some $\vartheta>0$ such that at almost every point
 \begin{equation}\label{eq:point}
 \sum_{is}\Bigl[(\beta_s+\varepsilon_{{\rm H},s}-\varepsilon_{is})|a_{is}|^2+\tfrac{\mu_s}2|\bm b_{is}|^2\Bigr]+\tfrac12\,\delta y^{\mathsf T}\mathsf S\,\delta y\ge0
@@ -358,20 +390,19 @@ $\beta_s,\mu_s\ge0$ be bounded fields with $\mu_s\le(1-\vartheta)m_s^\tau$ for s
 for all numbers $a_{is}$ and vectors $\bm b_{is}$, where $\delta y$ is Eq.~\eqref{eq:first} with $a_{is}$ for $u_{is}$ and $\bm b_{is}$ for
 $\nabla u_{is}$. Then
 \begin{equation}\label{eq:lower}
-\Q[u]\ge\sum_{is}\Bigl(h_s[u_{is}]-\varepsilon_{{\rm H},s}\|u_{is}\|^2-\int\beta_s|u_{is}|^2-\tfrac12\int\mu_s|\nabla u_{is}|^2\Bigr)+\tfrac12D(\delta n,\delta n).
+\Q[u]\ge\sum_{is}\Bigl(h_s[u_{is}]-\varepsilon_{{\rm H},s}\|u_{is}\|^2-\int\beta_s|u_{is}|^2-\tfrac12\int\mu_s|\nabla u_{is}|^2\Bigr)+\tfrac12J(\delta n,\delta n).
 \end{equation}
 If the lowest value $\lambda_{\rm c}$ of the bracket over normalized functions orthogonal to the occupied orbitals is positive for both spins, then
 $\Q[u]\ge\lambda_{\rm c}\|u\|^2$, and the energy is locally convex.
 \end{theorem}
 \begin{proof}
 The second-order XC part of Eq.~\eqref{eq:Q} is
-$\frac12\int\delta y^{\mathsf T}\mathsf H_{yy}\delta y+\sum_s\int\delta\tau_s\hat\ell_s+\frac12\mathcal W[f]$. At each point
-$2\delta\tau_s\hat\ell_s\ge-\nu^\tau_s\delta\tau_s^2-\hat\ell_s^2/\nu^\tau_s$. With Eq.~\eqref{eq:W} the XC part is at least
+$\frac12\int\delta y^{\mathsf T}\mathsf H_{yy}\delta y+\sum_s\int\delta\tau_s\hat\ell_s+\frac12\mathcal W[f]$. With
+Eqs.~\eqref{eq:split2} and \eqref{eq:W} the XC part is at least
 $\frac12\int\delta y^{\mathsf T}\mathsf S\,\delta y$. Integrate Eq.~\eqref{eq:point} with $a_{is}=u_{is}(\rr)$ and $\bm b_{is}=\nabla u_{is}(\rr)$, and
 add and subtract the terms with $\beta_s$, $\mu_s$ and $\varepsilon_{{\rm H},s}-\varepsilon_{is}$.
 \end{proof}
-In words: $\omega$ and $\chi$ measure how much the smeared terms can lower the energy of a density change. $\beta$ is an attractive potential, and $\mu$ is
-the part of the kinetic energy, that all XC terms together may cost in the worst case. If the gap survives, the state is locally convex. A negative
+A negative
 $\lambda_{\rm c}$ says only that the chosen fields prove nothing.
 
 \begin{remark}[Existence of the fields]
