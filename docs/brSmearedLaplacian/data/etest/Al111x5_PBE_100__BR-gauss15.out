@@ -1,6 +1,0 @@
-Al111x5_PBE_100 [BR-gauss15] electron fraction with e concave in L: 0.6331; with a local critical wave below kmax/2: 0.0388, below kmax = 10.0: 0.1029
-Al111x5_PBE_100 [BR-gauss15] spot at z = 38.11 bohr, rho_s 8.41e-03, local k_c 18.17 1/bohr
-Al111x5_PBE_100 [BR-gauss15] all  k^2(Ry)     1.6     4.1     7.9    12.8    19.0    26.4    36.9    46.9    58.2    70.7    84.4    99.3
-                             all  R        21.692   3.551   2.062   0.312   0.114   0.033   0.005  -0.003  -0.007  -0.008  -0.008  -0.008
-Al111x5_PBE_100 [BR-gauss15] spot k^2(Ry)     1.6     4.1     7.9    12.8    19.0    26.4    36.9    46.9    58.2    70.7    84.4    99.3
-                             spot R        28.308   3.260   1.489   0.303   0.085   0.029   0.003  -0.004  -0.006  -0.007  -0.007  -0.007

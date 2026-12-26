@@ -22,19 +22,19 @@
 
 The Becke--Roussel (BR) exchange hole takes its curvature from $\nabla^2\rho$. We ask whether this makes the plane-wave calculation of a metal or a
 metal surface unstable against short density ripples, and whether a smeared Laplacian removes the problem. The functional is the plain capped BR
-exchange of Section~\ref{sec:hole}, without correlation and without any fitted part. Two smeared forms replace $\nabla^2\rho_s$ and nothing else. The exchange hole of an
+exchange of Section~\ref{sec:hole}, without correlation and without any fitted part. Two smeared forms replace $\nabla^2\rho$ and nothing else. The exchange hole of an
 electron belongs to its own spin, so both forms use the density of that spin only.
 
 \begin{itemize}
 \item \textbf{The capped hole is a proper hole.} The cap limits the shape parameter of the hole. The on-top value, the norm and the sign stay exact. It acts only on very compact, distant holes
 and has nothing to do with the instability.
-\item \textbf{The point Laplacian is unstable.} The energy density is concave in $\nabla^2\rho_s$ in the uniform gas at every density, and for
-60 to 70\% of the electrons in the slabs studied here. A ripple of wave number $k$ then gains energy as $k^4$ and costs only $k^2$. In the uniform gas the total energy falls for every
+\item \textbf{The point Laplacian is unstable.} The energy density is concave in $\nabla^2\rho$ in the uniform gas at every density, and for
+60 to 71\% of the electrons in the slabs studied here. A ripple of wave number $k$ then gains energy as $k^4$ and costs only $k^2$. In the uniform gas the total energy falls for every
 ripple beyond a critical $k$, at any density.
-\item \textbf{In practice this is a stall, not a collapse.} Bulk Li, bulk Al and Al(111) do not reach self-consistency at the usual cutoffs, and the
-exchange potential inside the metal is rough by several hartree. Pt(111) does converge, because its dense $5d$ shell moves the critical ripples out of the
-usual basis, but it needs 37 iterations at 120~Ry instead of 15.
-\item \textbf{Both smeared forms cure it.} All these systems converge in 7 to 15 iterations, and the potential inside the metal is smooth.
+\item \textbf{In practice this is a stall, not a collapse.} Al(111) does not reach self-consistency at any cutoff from 80 to 120~Ry. Bulk Li and bulk Al fail at 80 and 100~Ry and are slow at others. The
+exchange potential inside the metal is rough by several hartree. Pt(111) converges at 80 and 100~Ry, because its dense $5d$ shell moves the critical ripples out of the
+basis. At 120~Ry it no longer converges.
+\item \textbf{Both smeared forms cure it.} All these systems converge in 6 to 14 iterations, and the potential inside the metal is smooth.
 \item \textbf{Neither form is stable at every density.} For a smearing length that follows the local Fermi wavelength the smallest ratio of gained to
 paid energy is exactly proportional to $r_s$ (Proposition~\ref{prop:scale}). The onset is $r_s=3.6$ for form~1 and $19$ for form~2. More smearing moves the
 onset further out, at a price in the exchange energy of atoms.
@@ -355,20 +355,21 @@ iterations of simple mixing.}
 \label{fig:pot}
 \end{figure}
 
-\paragraph{Point Laplacian.} Al(111) does not converge at 80, 100 or 120~Ry (Table~\ref{tab:slab}). The residual stops falling after about 20 iterations
-(Figure~\ref{fig:scf}). The exchange potential inside the metal is rough on the scale of the grid and swings between $-6$ and $+5$~Ha, where the other
-functionals give a smooth curve between $-1.7$ and $-0.2$~Ha (Figure~\ref{fig:pot}). Bulk Al and bulk Li behave in the same way at 100~Ry
+\paragraph{Point Laplacian.} Al(111) does not converge at 80, 100 or 120~Ry (Table~\ref{tab:slab}). The residual levels off after 20 to 40 iterations, at
+$3\times10^{-3}$ to $2\times10^{-2}$ electrons (Figure~\ref{fig:scf}). The exchange potential inside the metal is rough on the scale of the grid and swings between $-8$ and $+5$~Ha, where the other
+functionals give a smooth curve between $-1.9$ and $-0.2$~Ha (Figure~\ref{fig:pot}). Bulk Al and bulk Li behave in the same way at 100~Ry
 (Table~\ref{tab:bulk}). For the bulk metals the outcome depends erratically on the cutoff. Aluminium needs 46 iterations at 40~Ry and 31 at 120~Ry, and does not
-converge at 80 or 100~Ry. Lithium needs 34 iterations at 50~Ry and 16 at 120~Ry, and does not converge at 30, 80 or 100~Ry. The functionals without a point
+converge at 80 or 100~Ry. Lithium needs 34 iterations at 50~Ry and 16 at 120~Ry, and does not converge at 30, 80 or 100~Ry. At 100~Ry the functionals without a point
 Laplacian need 6 to 8.
 
-Pt(111) converges in 15 iterations at 80 and 100~Ry, but needs 37 at 120~Ry. The potential inside the slab is nearly smooth at 80~Ry and becomes rough
-at the higher cutoffs. The largest spikes lie in the vacuum, where the density is negligible.
+Pt(111) converges at 80 and 100~Ry in 14 and 15 iterations. At 120~Ry it does not converge: the residual levels off after 15 iterations at $7\times10^{-4}$ electrons. The potential inside the
+slab is smooth at 80~Ry and becomes rough at the higher cutoffs. The largest spikes lie in the vacuum, where the density is negligible.
 
-\paragraph{Smeared forms.} With either form all these calculations converge, in 7 to 15 iterations, like r$^2$SCAN and the BR formula without a
-Laplacian. The potential inside the metal is smooth at every cutoff. The two planar averages agree closely in the slab and differ only in the vacuum,
-where form~1 still shows a weak ripple at the middle of the Pt(111) cell. With simple mixing the residual falls steadily by three to six decades. For
-bulk Li it falls more slowly with form~1 than with form~2.
+\paragraph{Smeared forms.} With either form all these calculations converge, in 6 to 14 iterations, like r$^2$SCAN and the BR formula without a
+Laplacian. The potential inside the metal is smooth at every cutoff. The two planar averages agree within 0.02~Ha in the slab and differ only in the vacuum,
+where form~1 still ripples by about 0.3~Ha at the middle of the Pt(111) cell. With simple mixing the residual of the bulk metals falls steadily by three to six decades. For
+bulk Li it falls more slowly with form~1 than with form~2. For Al(111) simple mixing is slow with all three Laplacians, because it damps the long waves of a slab. After 60 iterations the residual is
+$6\times10^{-3}$ (form~1) and $4\times10^{-3}$ electrons (form~2) and still falling, against $2.6\times10^{-2}$ with the point Laplacian.
 
 \section{Is the slab at an energy minimum?}
 
@@ -383,9 +384,9 @@ On the final density of the point-Laplacian run the same test finds no unstable 
 fallen from 18\% to 6\%. The calculation has therefore already given way: it has built fine structure into the density until the gain was used up. This
 is why the energy does not run away at a finite cutoff, while the potential stays rough and the residual stalls.
 
-Pt(111) differs because of its density. The $5d$ shell keeps $\rho_s$ high, and $k_c$ grows as $\rho_s^{1/2}$. Only 1.3\% of the electrons have a
-critical wave inside the basis, and no tested ripple gains energy. A dense $d$ metal thus hides the instability at 100~Ry. The energy density is still
-concave for 60\% of its electrons, so it must return in a larger basis. The rise from 15 to 37 iterations at 120~Ry is consistent with this.
+Pt(111) differs because of its density. The $5d$ shell keeps $\rho$ high, and $k_c$ grows as $\rho^{1/2}$. Only 1.3\% of the electrons have a
+critical wave inside the basis at 100~Ry, and $R$ stays positive for all tested ripples. A dense $d$ metal thus hides the instability at this cutoff. The energy density is still
+concave for 60\% of its electrons, so it must return in a larger basis. The failure to converge at 120~Ry is consistent with this.
 
 \begin{figure}[!htb]
 \centering\includegraphics[width=0.85\textwidth]{fig_etest}
@@ -406,8 +407,8 @@ share of electrons whose local critical wave number $k_c$ lies inside the basis 
 
 \begin{enumerate}
 \item The ripple instability of the BR hole is real and has one cause, the negative second derivative of the energy density with respect to
-$\nabla^2\rho$. It stops or delays self-consistency in simple metals
-at practical cutoffs. In a dense $d$ metal such as Pt it lies outside the usual basis.
+$\nabla^2\rho$. It stops self-consistency in simple metals
+at practical cutoffs. In a dense $d$ metal such as Pt it is hidden up to 100~Ry and shows at 120~Ry.
 \item Replacing $\nabla^2\rho$ by either smeared form is enough. No other change of the BR formula is needed for the systems tested here.
 \item Form~2 has the larger margin and the later onset, $r_s=19$ against $3.6$. Form~1 changes the energy of H less.
 \item The gradient term in the width of form~2 limits the error of the Laplacian in tails. It must stay weak, $\nu\approx0.1$, to keep the potential smooth.

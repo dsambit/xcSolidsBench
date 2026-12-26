@@ -1,6 +1,6 @@
-Al111x5_BR-gauss_100 [BR-gauss] electron fraction with e concave in L: 0.6326; with a local critical wave below kmax/2: 0.0855, below kmax = 10.0: 0.1175
-Al111x5_BR-gauss_100 [BR-gauss] spot at z = 2.24 bohr, rho_s 7.86e-03, local k_c 14.11 1/bohr
+Al111x5_BR-gauss_100 [BR-gauss] electron fraction with e concave in L: 0.6486; with a local critical wave below kmax/2: 0.1023, below kmax = 10.0: 0.1174
+Al111x5_BR-gauss_100 [BR-gauss] spot at z = 38.11 bohr, rho_s 8.06e-03, local k_c 11.20 1/bohr
 Al111x5_BR-gauss_100 [BR-gauss] all  k^2(Ry)     1.6     4.1     7.9    12.8    19.0    26.4    36.9    46.9    58.2    70.7    84.4    99.3
-                                all  R        21.766   3.540   2.039   0.301   0.107   0.030   0.004  -0.006  -0.011  -0.012  -0.011  -0.013
+                                all  R        21.713   3.543   2.052   0.311   0.115   0.034   0.006  -0.003  -0.007  -0.009  -0.009  -0.008
 Al111x5_BR-gauss_100 [BR-gauss] spot k^2(Ry)     1.6     4.1     7.9    12.8    19.0    26.4    36.9    46.9    58.2    70.7    84.4    99.3
-                                spot R        28.443   3.267   1.457   0.279   0.072   0.024   0.003  -0.004  -0.007  -0.008  -0.007  -0.003
+                                spot R        28.332   3.264   1.479   0.300   0.086   0.030   0.004  -0.003  -0.006  -0.007  -0.007  -0.006
