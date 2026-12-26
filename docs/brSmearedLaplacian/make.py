@@ -1,0 +1,186 @@
+"""Figures and tables of the note from data/: summary.json (explore/br_ripple/collect.py), analytic.json (analytic.py), tune.json
+(tune.py), etest/ (energy_test.py).    python make.py"""
+import glob
+import json
+import re
+
+import matplotlib
+import numpy as np
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+
+S, A, T = (json.load(open(f"data/{n}.json")) for n in ("summary", "analytic", "tune"))
+C = {"BR": "#f47230", "BR-avg": "#257de0", "BR-gauss": "#00b894", "BR-gauss15": "#6a4ce2", "BR-noLapl": "#8a8a8a", "r2SCAN": "#191919"}
+LAB = {"BR": "point Laplacian", "BR-avg": "form 1", "BR-gauss": "form 2", "BR-gauss15": "form 2, tuned", "BR-noLapl": "no Laplacian",
+       "r2SCAN": "r$^2$SCAN"}
+KEY = {"point": "BR", "avg": "BR-avg", "gauss": "BR-gauss"}
+SYS = {"Al111x5": "Al(111)", "Pt111x5": "Pt(111)", "Al": "bulk Al", "Li": "bulk Li", "Ne": "Ne atom"}
+plt.rcParams.update({"font.size": 8.5, "axes.spines.top": False, "axes.spines.right": False, "axes.edgecolor": "#888888", "lines.linewidth": 1.8,
+                     "legend.frameon": False, "axes.titlesize": 9, "axes.grid": True, "grid.color": "#e8e8e8", "grid.linewidth": 0.6,
+                     "axes.axisbelow": True, "pdf.fonttype": 42})
+
+
+def save(fig, name):
+    fig.tight_layout(); fig.savefig(name + ".pdf"); plt.close(fig)
+
+
+def legend(fig, a, name):
+    """One legend above all panels."""
+    h, l = a.get_legend_handles_labels()
+    fig.tight_layout(rect=(0, 0, 1, 1 - 0.24 / fig.get_figheight()))
+    fig.legend(h, l, loc="upper center", ncol=len(l), fontsize=8, handlelength=1.8, columnspacing=1.6)
+    fig.savefig(name + ".pdf"); plt.close(fig)
+
+
+def rng(lo, hi):
+    return f"$[{lo:.1f},\\,{hi:.1f}]$".replace("-0.0", "0.0")
+
+
+def in_slab(r):
+    """Range of v_x on the line through the atoms, from the slab centre to the outermost atomic plane."""
+    v = np.array(r["v_line"]); z = np.arange(len(v)) * r["c"] / len(v)
+    v = v[np.minimum(z, r["c"] - z) <= 2 * {"Al111x5": 4.05, "Pt111x5": 3.92}[r["system"]] / 3 ** 0.5 / 0.529177]
+    return rng(v.min(), v.max())
+
+
+def run(system, f, ecut, simple=False):
+    return S.get(f"{system}_{f}_{ecut}" + ("_simple" if simple else ""))
+
+
+# 1: uniform gas
+fig, ax = plt.subplots(1, 3, figsize=(7.0, 2.5), sharey=True)
+for a, rs in zip(ax, (2.07, 4.0, 6.0)):
+    g = next(x for x in A["gas"] if x["rs"] == rs)
+    for f, n in KEY.items():
+        a.plot(g["k"], g[f]["R"], color=C[n], label=LAB[n])
+    a.axhline(-1, color="#444444", lw=0.9, ls="--"); a.set_ylim(-4, 1.5); a.set_xlim(g["k"][0], 12)
+    a.set_title(f"$r_s={rs:g}$"); a.set_xlabel("ripple wave number $k$ (bohr$^{-1}$)")
+ax[0].set_ylabel("$R(k)$"); ax[2].text(11.8, -1.35, "unstable below", ha="right", color="#444444")
+legend(fig, ax[0], "fig_gas")
+
+# 2: SCF residual with simple mixing, and with Broyden mixing for the slab
+fig, ax = plt.subplots(1, 3, figsize=(7.0, 2.6), sharey=True)
+for a, (sy, si) in zip(ax, (("Al", True), ("Li", True), ("Al111x5", False))):
+    for f in ("BR", "BR-avg", "BR-gauss", "BR-noLapl", "r2SCAN"):
+        r = run(sy, f, 100, si)
+        if r:
+            a.semilogy(range(1, r["iterations"] + 1), r["l1"], color=C[f], label=LAB[f], lw=2.2 if f == "BR" else 1.5)
+    a.set_title(f"{SYS[sy]}, {'simple' if si else 'Broyden'} mixing"); a.set_xlabel("iteration"); a.set_xlim(1, 60)
+ax[0].set_ylabel(r"$\int|\rho_{\rm out}-\rho_{\rm in}|$ (electrons)")
+legend(fig, ax[0], "fig_scf")
+
+# 3: the exchange potential along the surface normal
+fig, ax = plt.subplots(2, 2, figsize=(7.0, 3.9), sharex="col")
+for j, sy in enumerate(("Al111x5", "Pt111x5")):
+    for f in ("BR", "BR-avg", "BR-gauss"):
+        r = run(sy, f, 100)
+        if not r:
+            continue
+        for i, key in enumerate(("v_line", "v_plane")):
+            v = np.array(r[key]); n = len(v); z = np.arange(n) * r["c"] / n
+            ax[i, j].plot(z[: n // 2], v[: n // 2], color=C[f], label=LAB[f], lw=1.2 if f == "BR" else 1.5, zorder=1 if f == "BR" else 2)
+    ax[0, j].set_title(SYS[sy] + ", line through the atoms"); ax[1, j].set_title("planar average"); ax[1, j].set_xlabel("distance from the slab centre (bohr)")
+ax[0, 0].set_ylabel("$v_x$ (Ha)"); ax[1, 0].set_ylabel("$v_x$ (Ha)"); legend(fig, ax[0, 0], "fig_potential")
+
+# 4: smeared and point Laplacian of the hydrogen atom
+fig, ax = plt.subplots(1, 2, figsize=(7.0, 2.4))
+h = A["atoms"]["H"]; r = np.array(h["r"])
+for f, n in KEY.items():
+    y = np.array([np.nan if v is None else v for v in h["L_over_n"][f]], float)
+    for a in ax:
+        a.plot(r, y, color=C[n], label=LAB[n])
+ax[0].set_xlim(0, 0.6); ax[0].set_ylim(-60, 3); ax[1].set_xlim(0.6, 6); ax[1].set_ylim(-3, 7)
+for a in ax:
+    a.set_xlabel("distance from the nucleus (bohr)")
+ax[0].set_ylabel(r"$\tilde L/\rho$ (bohr$^{-2}$)"); ax[0].legend(loc="lower right")
+save(fig, "fig_hydrogen")
+
+
+def table(name, spec, head, rows):
+    open(name + ".tex", "w").write("\\begin{tabular}{" + spec + "}\n\\toprule\n" + head + " \\\\\n\\midrule\n" + "\n".join(r + (" \\\\" if not r.startswith("\\") else "") for r in rows)
+                                   + "\n\\bottomrule\n\\end{tabular}\n")
+
+
+rows = []
+for g in A["gas"]:
+    c = [f"{g['rs']:g}"]
+    for f in KEY:
+        c.append(f"${g[f]['min']:.2f}$" + (" (grows)" if f == "point" else f" at {g[f]['k_min']:.1f}"))
+        c.append("--" if g[f]["k_c"] is None else f"{g[f]['k_c']:.2f}")
+    c[1] = "unbounded"
+    rows.append(" & ".join(c))
+table("tab_gas", "rlrlrlr", r"$r_s$ & \multicolumn{2}{c}{point} & \multicolumn{2}{c}{form 1} & \multicolumn{2}{c}{form 2} \\ & min $R$ & $k_c$ & min $R$ & $k_c$ & min $R$ & $k_c$", rows)
+
+rows = []
+for a in ("H", "Ne"):
+    e = A["atoms"][a]["E_x"]
+    rows.append(f"{a} & ${e['reference']:.4f}$ & " + " & ".join(f"${e[f]:.4f}$ (${1e3 * (e[f] - e['reference']):+.1f}$)" for f in KEY))
+table("tab_atoms", "lrrrr", "atom & exact/HF & point Laplacian & form 1 & form 2", rows)
+
+rows = []
+sel = [t for t in T if t["form"] == "gauss" and (t.get("chosen") or (t["n_ref"] in (3e-3, 1e-4, 0.0) and t["c"] in (3.0, 2.0, 1.0)))]
+for t in sorted(sel, key=lambda t: (-t["n_ref"], -t["c"])):
+    p = int(np.floor(np.log10(t["n_ref"]) + 1e-9)) if t["n_ref"] else 0
+    n = "0" if not t["n_ref"] else "$%d\\times10^{%d}$" % (round(t["n_ref"] / 10.0 ** p), p)
+    row = [n, f"{t['c']:g}", f"{t['onset']:.1f}", f"${1e3 * (t['H'] - t['H_point']):+.1f}$", f"${1e3 * (t['Ne'] - t['Ne_point']):+.0f}$"]
+    rows.append(" & ".join("\\textbf{%s}" % c if t.get("chosen") and "$" not in c else c for c in row))
+table("tab_tune", "lrrrr", r"$n_{\rm ref}$ (bohr$^{-3}$) & $c$ & onset $r_s$ & $\Delta E_x$(H) & $\Delta E_x$(Ne)", rows)
+
+rows = []
+for sy in ("Al111x5", "Pt111x5"):
+    for ec in (80, 100, 120):
+        for f in ("BR", "BR-avg", "BR-gauss", "BR-gauss15", "BR-noLapl", "r2SCAN"):
+            r = run(sy, f, ec)
+            if r:
+                it = str(r["iterations"]) if r["status"] == "converged" else f"none in {r['iterations']}"
+                rows.append(f"{SYS[sy]} & {ec} & {LAB[f]} & {it} & {in_slab(r)} & {rng(r['v_min'][-1], r['v_max'][-1])} & ${r['l1'][-1] * 1e3:.2f}$")
+        rows.append(r"\addlinespace")
+while rows[-1] == r"\addlinespace":
+    rows.pop()
+table("tab_slab", "lrlrrrr", r"slab & $E_{\rm cut}$ & exchange & iterations & $v_x$ in the slab & $v_x$, whole cell & residual", rows)
+
+rows = []
+for sy in ("Al", "Li"):
+    for f in ("BR", "BR-avg", "BR-gauss", "BR-gauss15", "BR-noLapl", "r2SCAN"):
+        r = run(sy, f, 100, True)
+        if r:
+            m, x = f"{r['l1'][-1]:.1e}".split("e")
+            b = run(sy, f, 100)
+            it = "" if not b else str(b["iterations"]) if b["status"] == "converged" else f"none in {b['iterations']}"
+            rows.append(f"{SYS[sy]} & {LAB[f]} & {it} & ${m}\\times10^{{{int(x)}}}$ & {rng(r['v_min'][-1], r['v_max'][-1])}")
+    rows.append(r"\addlinespace")
+table("tab_bulk", "llrrr", r"metal & exchange & iterations (Broyden) & residual (simple) & $v_x$ range", rows[:-1])
+
+# energy test: fig_etest and the table of the smallest R
+frac, R = {}, {}
+for p in glob.glob("data/etest/*.out"):
+    txt = open(p).read().splitlines()
+    for i, l in enumerate(txt):
+        m = re.match(r"(\S+) \[(\S+)\] electron fraction with e concave in L: ([\d.]+); .*kmax/2: ([\d.]+), below kmax = ([\d.]+): ([\d.]+)", l)
+        if m:
+            frac[m[1], m[2]] = float(m[6])
+        m = re.match(r"(\S+) \[(\S+)\] (all|spot)\s+k\^2\(Ry\)\s+(.*)", l)
+        if m:
+            R[m[1], m[2], m[3]] = (np.array(m[4].split(), float), np.array(txt[i + 1].split(" R ")[1].split(), float))
+have = [s for s in ("Al111x5", "Pt111x5") if (f"{s}_PBE_100", "BR", "spot") in R]
+fig, ax = plt.subplots(1, len(have), figsize=(3.5 * len(have), 2.6), sharey=True, squeeze=False)
+for a, sy in zip(ax[0], have):
+    for f in ("BR", "BR-avg", "BR-gauss"):
+        for st, ls in ((f"{sy}_PBE_100", "-"), (f"{sy}_{f}_100", ":")):
+            if (st, f, "spot") in R and (ls == "-" or f == "BR"):
+                a.plot(*R[st, f, "spot"], color=C[f], ls=ls, label=LAB[f] + ("" if ls == "-" else ", after its SCF"))
+    a.axhline(-1, color="#444444", lw=0.9, ls="--"); a.set_ylim(-2, 1); a.set_xlim(0, 100); a.set_title(SYS[sy]); a.set_xlabel("ripple $k^2$ (Ry)")
+ax[0, 0].set_ylabel("$R$ (local ripple)"); legend(fig, ax[0, 0], "fig_etest")
+rows = []
+for sy in have:
+    for f in ("BR", "BR-avg", "BR-gauss", "BR-gauss15"):
+        c = []
+        for st in (f"{sy}_PBE_100", f"{sy}_{f}_100"):
+            c += [f"${R[st, f, w][1].min():.2f}$" if (st, f, w) in R else "--" for w in ("all", "spot")] + [f"{100 * frac[st, f]:.1f}" if f == "BR" and (st, f) in frac else ""]
+        rows.append(f"{SYS[sy]} & {LAB[f]} & " + " & ".join(c))
+    rows.append(r"\addlinespace")
+while rows[-1] == r"\addlinespace":
+    rows.pop()
+table("tab_etest", "llrrrrrr", r" & & \multicolumn{3}{c}{on the PBE density} & \multicolumn{3}{c}{on its own SCF density} \\ slab & Laplacian & all & local & \% & all & local & \%", rows)
+print(open("tab_slab.tex").read(), open("tab_etest.tex").read())

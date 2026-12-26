@@ -1,0 +1,6 @@
+Pt111x5_PBE_100 [BR-avg] electron fraction with e concave in L: 0.6026; with a local critical wave below kmax/2: 0.0000, below kmax = 10.0: 0.0152
+Pt111x5_PBE_100 [BR-avg] spot at z = 0.00 bohr, rho_s 4.23e-01, local k_c 1000000.00 1/bohr
+Pt111x5_PBE_100 [BR-avg] all  k^2(Ry)     1.6     4.2     8.1    13.2    19.6    27.2    36.0    46.1    57.5    70.1    83.9    99.0
+                         all  R        18.986   2.257   0.443   0.107   0.043   0.012   0.003  -0.003  -0.008  -0.012  -0.016  -0.022
+Pt111x5_PBE_100 [BR-avg] spot k^2(Ry)     1.6     4.2     8.1    13.2    19.6    27.2    36.0    46.1    57.5    70.1    83.9    99.0
+                         spot R        54.054   6.444   0.661   0.130   0.040   0.002  -0.014  -0.023  -0.029  -0.034  -0.039  -0.044

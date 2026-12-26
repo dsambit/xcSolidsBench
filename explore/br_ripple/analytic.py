@@ -1,7 +1,7 @@
 """Uniform-gas stability of the three Laplacians in plain capped BR exchange, and their effect on the hole in H and Ne.
     python analytic.py OUT.json
-Gas: all orbitals times 1 + eps cos k.z; R(k) = (exchange + v_tau + Hartree) / kinetic; unstable where R < -1. The ripple of the
-smeared Laplacian is T(k) (-k^2) d rho: T = (1 - e^-q)/q, q = k^2 w^2/2 (avg);  e^-x (1 + x rho q_s'/(2 q_s)), x = k^2/4A (gauss)."""
+Gas: all orbitals times 1 + eps cos k.z, normalized; R(k) = (change of exchange and Hartree energy) / (change of the kinetic
+energy); unstable where R < -1. "none": the Laplacian does not respond to the ripple at all."""
 import json
 import sys
 
@@ -12,6 +12,7 @@ from xcsb.functional import get
 from xcsb.functional.contract import PointInputs
 
 BR = get("BR")
+np.seterr(divide="ignore", invalid="ignore", over="ignore")          # empty far tails
 FORMS = ("point", "avg", "gauss")
 
 
@@ -23,31 +24,49 @@ def e(rho, gz, tau, lap):
     return 0.5 * o.extra["e"], o                                   # per spin
 
 
-def transfer(form, k, rho):
-    if form == "point":
-        return np.ones_like(k)
+def width(form, rho):
+    """1/w^2 (avg) or kappa^2 (gauss) at the densities rho."""
     if form == "avg":
-        q = 0.5 * k ** 2 * 0.01 * (2 * rho) ** (-2 / 3)
-        return -np.expm1(-q) / q
+        return (2 * rho) ** (2 / 3) / 0.01
     op = GaussLaplacian.__new__(GaussLaplacian)
-    qs, dq = op._width(np.array(rho))
-    x = k ** 2 / (12 * qs)
-    return np.exp(-x) * (1 + x * rho * dq / (2 * qs))
+    return op._width(rho)[0]
+
+
+def rippled(form, rho0, k, eps, nz=16, nq=121):
+    """Fields of the gas with all orbitals times (1 + eps cos k z) / sqrt(1 + eps^2/2), k >= 2 k_F, on nz points of one period; the
+    smeared Laplacian from its definition (the integral over x' and y' is done analytically, the one over z' by the trapezoid rule)."""
+    tau0 = 0.3 * (6 * np.pi ** 2) ** (2 / 3) * rho0 ** (5 / 3)
+    z = np.arange(nz) * 2 * np.pi / nz / k
+    rho = lambda u: rho0 * (1 + eps * np.cos(k * u)) ** 2 / (1 + eps ** 2 / 2)
+    c, s, nn = np.cos(k * z), np.sin(k * z), 1 + eps ** 2 / 2
+    r, dr = rho(z), -2 * eps * k * s * rho0 * (1 + eps * c) / nn
+    tau = (tau0 * (1 + eps * c) ** 2 + 0.5 * rho0 * (eps * k * s) ** 2) / nn
+    if form == "none":
+        return r, dr, tau, np.zeros_like(z)
+    if form == "point":
+        return r, dr, tau, rho0 * (-2 * eps * k ** 2 * c - 2 * eps ** 2 * k ** 2 * np.cos(2 * k * z)) / nn
+    a = width(form, r)
+    ext = 7.5 / np.sqrt((0.25 if form == "avg" else 1.5) * (a + width(form, np.array(rho0 * (1 - eps) ** 2))))
+    d = ext * np.linspace(-1, 1, nq)[:, None]                   # quadrature points relative to z
+    rp = rho(z + d)
+    b = width(form, rp)
+    if form == "avg":
+        K = rp ** (5 / 6) / (a + b) * np.exp(-0.25 * (a + b) * d ** 2)     # 1/(a + b): the x', y' integral
+        return r, dr, tau, 2 * a * ((K * rp).sum(0) / K.sum(0) - r)
+    A = 1.5 * (a + b)
+    h = 2 * ext / (nq - 1)
+    return r, dr, tau, h * (np.sqrt(A / np.pi) * (4 * A ** 2 * d ** 2 - 2 * A) * np.exp(-A * d ** 2) * (rp - r)).sum(0) + r * h * (
+        np.sqrt(A / np.pi) * (4 * A ** 2 * d ** 2 - 2 * A) * np.exp(-A * d ** 2)).sum(0)
 
 
 def gas(form, rs, k):
-    rho = 3 / (8 * np.pi * rs ** 3)
-    tau = 0.3 * (6 * np.pi ** 2) ** (2 / 3) * rho ** (5 / 3)
-    th = np.linspace(0, 2 * np.pi, 16, endpoint=False)[None]
-    T, k = transfer(form, k, rho)[:, None], k[:, None]
-    eps = 1e-3 * rho ** (2 / 3) / np.maximum(k ** 2 * T, rho ** (2 / 3))
-    d = 2 * eps * np.cos(th)
-    o = [np.broadcast_to(a, d.shape).ravel() for a in (rho, 0.0, tau, 0.0)]
-    dx = [(rho * d), (-2 * eps * k * np.sin(th) * rho), (tau * d), (-k ** 2 * T * rho * d)]
-    e0, o0 = e(*o)
-    two = sum(e(*[a + s * b.ravel() for a, b in zip(o, dx)])[0] - e0 for s in (1, -1)).reshape(d.shape).mean(1)
-    kin = rho * k[:, 0] ** 2 / 4
-    return ((two / (2 * eps[:, 0] ** 2) + 2 * np.pi / k[:, 0] ** 2 * 0.5 * (4 * rho) ** 2 / 2) / kin + o0.d_tau[0, 0])
+    """R(k) from the full energy of the rippled gas (nothing expanded): (E(eps) - E(0) - kinetic) / kinetic, exchange and Hartree."""
+    rho0 = 3 / (8 * np.pi * rs ** 3)
+    eps = 2e-3 * np.minimum(1.0, rho0 ** (2 / 3) / k ** 2 * 10)
+    f = [rippled(form, rho0, q, x * s) for q, x in zip(k, eps) for s in (1, -1)] + [rippled(form, rho0, k[0], 0.0)]
+    v = e(*[np.concatenate(c) for c in zip(*f)])[0].reshape(len(f), -1).mean(1)
+    de = 0.5 * (v[:-1:2] + v[1:-1:2]) - v[-1]
+    return (de / eps ** 2 + 8 * np.pi * rho0 ** 2 / k ** 2) / (rho0 * k ** 2 / 4)
 
 
 def smear(form, r, w, d, tot):
@@ -96,16 +115,16 @@ def atoms():
         for form in FORMS:
             L = lap if form == "point" else smear(form, r, w, d, tot)
             row[form] = ns * float(np.sum(4 * np.pi * r ** 2 * w * e(d, g, tau, L)[0]))
-            prof[form] = (L / d).tolist()
+            prof[form] = [None if not np.isfinite(v) else float(v) for v in L / d]
         out[name] = {"E_x": row, "r": r.tolist(), "L_over_n": prof}
     return out
 
 
 if __name__ == "__main__":
     res = {"gas": []}
-    for rs in (1.0, 2.07, 3.0, 4.0, 5.0, 6.0, 8.0, 10.0):
+    for rs in (1.0, 2.07, 3.0, 4.0, 5.0, 6.0, 8.0):
         kf = (9 * np.pi / 4) ** (1 / 3) / rs
-        k = np.linspace(2 * kf, max(12.0, 14 * kf), 1500)               # above 2 k_F: the common-factor ripple's kinetic energy
+        k = np.linspace(2 * kf, max(12.0, 14 * kf), 600)               # above 2 k_F: the common-factor ripple's kinetic energy
         row = {"rs": rs, "k": k.tolist()}
         for f in FORMS:
             R = gas(f, rs, k)
