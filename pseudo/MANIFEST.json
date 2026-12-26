@@ -70,6 +70,16 @@
    "sha256": "fca761fca34b08d7c730fb3faeabfedeb9910de671335f0de948727d84748352",
    "z_valence": 14.0
   },
+  "H": {
+   "file": "H_ONCV_PBE-1.2.upf",
+   "sha256": "a442cf8b2577354d11a7e126158ea8bb596e1323c018531990570425739e821a",
+   "z_valence": 1.0
+  },
+  "He": {
+   "file": "He_ONCV_PBE-1.2.upf",
+   "sha256": "1ea8faef68aaca75e6fbd7baf3df596d5adb3ced57a2551b9ac3818a716c58ad",
+   "z_valence": 2.0
+  },
   "K": {
    "file": "K_ONCV_PBE-1.2.upf",
    "sha256": "643d45533495f4fdc8815bc142359c76797f1b368f4db905181ea690fba75a86",
@@ -95,6 +105,11 @@
    "sha256": "5c74594bad5d585c979c12a14c68cc799bd27f2d425f0b6d29aeab427a83f47b",
    "z_valence": 9.0
   },
+  "Ne": {
+   "file": "Ne_ONCV_PBE-1.2.upf",
+   "sha256": "12c9d64f4b53d2c8cab393226643c59dc07dfe69d6802530ff6fd562ba0195d6",
+   "z_valence": 8.0
+  },
   "Ni": {
    "file": "Ni_ONCV_PBE-1.2.upf",
    "sha256": "e6a7b028f02fccddb9158a150c7b16202af4741e8f5000e50df5ccc4b8122d3e",
@@ -108,6 +123,11 @@
   "Pd": {
    "file": "Pd_ONCV_PBE-1.2.upf",
    "sha256": "4be14b49b1d860ee99b68f76cf0d8fe5f4c780ff0f76c6b2333ff45eae51f687",
+   "z_valence": 18.0
+  },
+  "Pt": {
+   "file": "Pt_ONCV_PBE-1.2.upf",
+   "sha256": "4daf55d518c9d0a832444ad7954d31cd647487a1d5f95b69ed6f9ac7476169dc",
    "z_valence": 18.0
   },
   "Rh": {

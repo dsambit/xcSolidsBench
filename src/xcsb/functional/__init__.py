@@ -8,7 +8,7 @@ XCHOLE_NAMES = ("SCH-SI-A:v3.1", "SCH-SI-B:v3.1", "SCH-SI-A:v3.2", "SCH-SI-B:v3.
 
 
 def get(name: str) -> PointFunctional:
-    """PBE, r2SCAN, SCAN, TPSS (libxc); SCH-SI-A/B:v3.1 or (line v3.2) SCH-SI-A/B:v3.2 (xchole at the pin); model:test (synthetic)."""
+    """PBE, r2SCAN, SCAN, TPSS (libxc); BR, BR-noLapl (plain capped Becke-Roussel exchange); SCH-SI-A/B:v3.1 or (line v3.2) SCH-SI-A/B:v3.2 (xchole at the pin); model:test (synthetic)."""
     if name in LIBXC_CODES:
         return LibxcFunctional(name)
     if "+E1" in name and name.split("+E1")[0] in XCHOLE_NAMES:
@@ -23,6 +23,9 @@ def get(name: str) -> PointFunctional:
     if name.startswith("r2SCAN-SB"):
         from .external import ExternalFunctional
         return ExternalFunctional(name)
+    if name in ("BR", "BR-noLapl"):
+        from .becke_roussel import BeckeRoussel
+        return BeckeRoussel(name)
     if name == "model:test":
         from .model import TestFunctional
         return TestFunctional()

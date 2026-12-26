@@ -88,6 +88,22 @@ def rocksalt_afm2(tm, o, a):
     return _s(f"afm2-{tm}{o}", lat, labels, frac, {tm + "1": tm, tm + "2": tm, o: o})
 
 
+def fcc111_slab(el, a, layers, vacuum):
+    """(1x1) fcc (111) slab at bulk positions, centred at z = 0 (inversion centre for odd `layers`); vacuum (bohr) is the
+    distance between the outermost atomic planes of neighbouring images."""
+    d, p = a / np.sqrt(3.0), a / np.sqrt(2.0)
+    c = (layers - 1) * d + vacuum
+    lat = np.array([[p, 0, 0], [-0.5 * p, 0.5 * np.sqrt(3) * p, 0], [0, 0, c]])
+    mid = (layers - 1) // 2
+    frac = [[((i - mid) % 3) / 3.0, (2 * (i - mid) % 3) / 3.0, (i - 0.5 * (layers - 1)) * d / c] for i in range(layers)]
+    return _s(f"fcc111-{el}{layers}", lat, [el] * layers, frac)
+
+
+def box(name, labels, positions, side):
+    """An isolated atom or molecule in a cubic box (positions in bohr)."""
+    return _s(name, side * np.eye(3), labels, np.asarray(positions, dtype=float) / side)
+
+
 def neighbours(s: Structure, i: int, rmax: float):
     """(distance, label) of every atom within rmax of atom i (periodic images), sorted by distance."""
     cart = s.cartesian()
