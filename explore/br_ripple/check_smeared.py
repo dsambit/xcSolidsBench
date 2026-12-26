@@ -41,9 +41,12 @@ L = SmearedLaplacian(lat, g.shape, 0.1, C).forward(n * (1 + dn))
 kap = 0.5 * k * k * 0.01 * (0.02 + 1e-8) ** (-2 / 3)
 print("gas ripple: L/lap", np.dot(L[0], dn) / np.dot(-k * k * 0.01 * dn, dn), "expected", (1 - np.exp(-kap)) / kap)
 L = operator("BR-gauss", lat, g.shape, C).forward(n * (1 + dn))
-A = 3.0 * ((6 * np.pi ** 2 * 0.01) ** (2 / 3) + 1e-2)
-print("gas ripple, gauss: L/lap", np.dot(L[0], dn) / np.dot(-k * k * 0.01 * dn, dn), "expected",
-      np.exp(-k * k / (4 * A)) * (1 + k * k / (4 * A) / 3 * (1 - 3e-2 / A)))      # the width at r' ripples too
+op = operator("BR-gauss", lat, g.shape, C)
+q, dq = (float(v) for v in op._width(np.array(0.01)))
+x = k * k / (4 * 3.0 * q)
+print("gas ripple, gauss: L/lap", np.dot(L[0], dn) / np.dot(-k * k * 0.01 * dn, dn), "expected", np.exp(-x) * (1 + x * 0.01 * dq / (2 * q)))
+op._set(np.logspace(-9, 2, 50))
+print("nodes", op._nodes(range(12)).round(3), "sum of weights - 1:", np.abs(op.P.sum(0) - 1).max(), "smallest weight", op.P.min())
 if len(sys.argv) > 1:
     N = 90; a = 14.0; ax = (np.arange(N) - N // 2) * a / N + 0.5 * a / N * 0
     X = np.meshgrid(ax, ax, ax, indexing="ij"); R = np.sqrt(sum(x ** 2 for x in X))

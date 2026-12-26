@@ -5,15 +5,17 @@ Form "avg" (functional_note.pdf, Eqs. 25, 26, 30, 31; lam = 0.10):
     L_s(r) = 2 [<rho_s>(r) - rho_s(r)] / w(r)^2,      w = lam n^(-1/3),   n = total density + N_FLOOR
     <f>(r) = int K f / int K,   K(r, r') = n(r')^(5/6) exp[-|r - r'|^2 (a(r) + a(r')) / (4 lam^2)],   a = n^(2/3)
 
-Form "gauss" (the second note's abstract; c = 3): the Laplacian acts on the Gaussian,
+Form "gauss" (second note, Eqs. 2.2-2.10; c = 3): the Laplacian acts on the Gaussian,
 
     L_s(r) = int [lap g_A](r - r') rho_s(r') d3r',   g_A(d) = (A/pi)^(3/2) exp(-A d^2),   A = (c/2) [q_s(r) + q_s(r')],
-    q_s = (6 pi^2 rho_s)^(2/3) + Q_FLOOR      (the note's extra limit in the core is not given there and not used here)
+    q_s = h[(6 pi^2 (rho_s + 1e-8))^(2/3) + k_ref^2],   h(x) = x_c [1 - exp(-sum_{m=1..3} (x/x_c)^m / m)],   x_c = 100,
 
-Evaluation: the Gaussian's dependence on a(r) and a(r') is interpolated on a ladder a_i = exp(i H) with C1 cubic convolution weights
+with k_ref^2 = (3 pi^2 0.003)^(2/3) and the interpolation between J = 12 fixed Chebyshev points in ln q as the definition.
+Its smeared density (a normalization in that note) is not used: only the Laplacian of the BR formula is replaced.
+
+Evaluation: in "avg" the Gaussian's dependence on a(r) and a(r') is interpolated on a ladder a_i = exp(i H) with C1 cubic convolution weights
 p_i (four neighbours), so every term is a convolution with one Gaussian, done in reciprocal space (exact also where w is below
-the grid spacing). In "avg" the interpolated kernel multiplies numerator and denominator alike: constants are averaged exactly. In "gauss" the
-interpolated expression is the definition: L = 0 in the uniform gas and L -> lap rho hold for any ladder.
+the grid spacing). In "avg" the interpolated kernel multiplies numerator and denominator alike: constants are averaged exactly.
 The potential is the derivative of this discrete energy (reverse mode by hand). Collective over comm: ladder rungs are shared
 among the ranks for the FFTs, reciprocal-space slices for the rung-by-rung products.
 """
@@ -23,7 +25,7 @@ from scipy import fft as sfft
 from xcsb.functional.becke_roussel import BeckeRoussel
 from xcsb.host.evaluate import GridResult, density_stats, point_inputs
 
-H, N_FLOOR, BETA, Q_FLOOR = 0.30, 1e-8, 5.0 / 6.0, 1e-2
+H, N_FLOOR, BETA = 0.30, 1e-8, 5.0 / 6.0
 FORMS = {"BR-avg": ("avg", 0.10), "BR-gauss": ("gauss", 3.0)}
 
 
@@ -52,6 +54,9 @@ class SmearedLaplacian:                                        # form "avg"
             q = np.stack([np.where(2 * np.abs(m[c]) == self.shape[c], s * np.abs(m[c]), m[c]) for c in range(3)])
             self.k2.append(np.sum((q.T @ rec) ** 2, axis=1))
 
+    def _nodes(self, rungs):
+        return np.exp(np.asarray(rungs) * H)
+
     def _kernel(self, k2, a, b):
         s = (a + b) / (2 * self.lam ** 2)
         return (2 * np.pi / s) ** 1.5 * np.exp(-k2 / (2 * s))
@@ -70,7 +75,7 @@ class SmearedLaplacian:                                        # form "avg"
         S = np.empty((nr, nc, nk), complex)
         for r in range(size):
             S[own[r]] = got[r]
-        a = np.exp(np.asarray(rungs) * H)
+        a = self._nodes(rungs)
         T = np.zeros_like(S)
         for i in range(nr):
             for j in range(i, nr):
@@ -143,13 +148,38 @@ class GaussLaplacian(SmearedLaplacian):                         # form "gauss"; 
     def _kernel(self, k2, a, b):
         return -k2 * np.exp(-k2 / (2 * self.lam * (a + b)))
 
+    J, X_C, K_REF2, EPS = 12, 100.0, (3 * np.pi ** 2 * 3e-3) ** (2.0 / 3.0), 1e-8
+
+    def _nodes(self, rungs):
+        lo, hi = np.log(self.K_REF2), np.log(self.X_C)
+        x = -np.cos(np.pi * np.asarray(rungs) / (self.J - 1))
+        return np.exp(lo + 0.5 * (x + 1) * (hi - lo))
+
+    def _width(self, rho):
+        """q_s and d q_s / d rho_s."""
+        r = np.maximum(rho, 0.0) + self.EPS
+        kf2 = (6 * np.pi ** 2 * r) ** (2.0 / 3.0)
+        y = (kf2 + self.K_REF2) / self.X_C
+        ex = np.exp(-(y + y ** 2 / 2 + y ** 3 / 3))
+        return self.X_C * (1 - ex), ex * (1 + y + y ** 2) * 2.0 * kf2 / (3.0 * r)
+
     def _set(self, rho):
-        q = (6 * np.pi ** 2 * np.maximum(rho, 0.0)) ** (2.0 / 3.0)
-        t = np.log(q + Q_FLOOR) / H
-        self.i0 = np.floor(t).astype(int)
-        self.W, dW = _weights(t - self.i0)
-        self.dW = dW * 2.0 * q / (3.0 * H * (q + Q_FLOOR) * np.maximum(rho, 1e-30))
-        self.rungs = [int(i) for i in np.unique(self.i0[None] + np.arange(-1, 3)[:, None])]
+        q, dq = self._width(rho)
+        J, lo, hi = self.J, np.log(self.K_REF2), np.log(self.X_C)
+        x = 2 * (np.log(q) - lo) / (hi - lo) - 1
+        T, dT = [np.ones_like(x), x], [np.zeros_like(x), np.ones_like(x)]
+        for _ in range(2, J):
+            dT.append(2 * T[-1] + 2 * x * dT[-1] - dT[-2])
+            T.append(2 * x * T[-1] - T[-2])
+        xj = -np.cos(np.pi * np.arange(J) / (J - 1))
+        c = np.ones(J); c[[0, -1]] = 2.0
+        M = 2.0 / (J - 1) * np.cos(np.arange(J)[:, None] * np.arccos(np.clip(xj, -1, 1))[None]) / c[:, None] / c[None]     # (k, j)
+        self.P = M.T @ np.stack(T)
+        self.dP = (M.T @ np.stack(dT)) * (2.0 / (hi - lo) * dq / q)
+        self.rungs = list(range(J))
+
+    def _p(self, i):
+        return slice(None), self.P[i], self.dP[i]
 
     def _apply(self, f):
         """sum p_i G_ij * (p_j f) and sum p_i' G_ij * (p_j f)."""
