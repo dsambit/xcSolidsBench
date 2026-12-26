@@ -20,6 +20,8 @@ from xcsb.functional.contract import NegativeDensityError                       
 from xcsb.host.evaluate import evaluate_on_grid
 from xcsb.host.qe import Case, QESession
 from xcsb.scf import settings
+
+import smeared
 from xcsb.scf.driver import code_provenance
 
 A = st.BOHR_PER_ANGSTROM
@@ -59,8 +61,9 @@ def main():
     make, k, occ = SYSTEMS[a.system]
     case = Case(make(), a.ecut, kmesh=k, occupations=occ, start="pbe-scaffold", mixing_beta=a.beta)
     wd = os.path.join(a.root, f"{a.system}_{a.functional}_{a.ecut:g}" + ("_simple" if a.mixer == "simple" else ""))
-    f = get(a.functional)
-    rec = {"system": a.system, "functional": f.provenance, "case": case.as_dict(), "provenance": code_provenance(),
+    f = a.functional if a.functional in smeared.FORMS else get(a.functional)
+    prov = {"name": f, "smeared": smeared.FORMS[f], "base": get("BR").provenance} if isinstance(f, str) else f.provenance
+    rec = {"system": a.system, "functional": prov, "case": case.as_dict(), "provenance": code_provenance(),
            "ranks": comm.Get_size(), "npool": a.npool, "mixer": a.mixer, "status": "running", "phases": {}}
     t0 = time.time()
 
@@ -71,6 +74,7 @@ def main():
 
     s = QESession(case, settings.CARRIER_DFT, wd, comm, iterative=True, npool=a.npool)
     fields, last = {}, {}
+    op = smeared.operator(f, s.lattice, s.shape, comm) if isinstance(f, str) else None
 
     def kerker(d):
         g = s.grid
@@ -85,7 +89,8 @@ def main():
                 neg = float(-np.minimum(rho, 0).sum() * s.grid.weight)
                 tau = np.where(rho > 0, np.maximum(tau, 0.0), 0.0)
                 rho = np.maximum(rho, 0.0)
-            res = evaluate_on_grid(func, s.grid, rho, tau, comm)
+            res = (smeared.evaluate(s.grid, rho, tau, comm, func, op=op) if isinstance(func, str)
+                   else evaluate_on_grid(func, s.grid, rho, tau, comm))
             s.set_potentials(res.e_xc if root else None, res.v if root else None, res.v_tau if root else None)
             s.driver.diagonalize()
             rho_out, tau_out = s.spin_densities()
