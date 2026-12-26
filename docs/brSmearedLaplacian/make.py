@@ -13,7 +13,7 @@ import matplotlib.pyplot as plt
 S, A, T, H = (json.load(open(f"data/{n}.json")) for n in ("summary", "analytic", "tune", "hole"))
 V = json.load(open("../smearedLaplacianConvexity/data/strength.json"))
 C = {"BR": "#f47230", "BR-avg": "#257de0", "BR-gauss": "#00b894", "BR-noLapl": "#8a8a8a", "r2SCAN": "#191919"}
-LAB = {"BR": "point Laplacian", "BR-avg": "form 1", "BR-gauss": "form 2", "BR-noLapl": "no Laplacian",
+LAB = {"BR": "point Laplacian", "BR-avg": "mean-difference", "BR-gauss": "Gaussian-filtered", "BR-noLapl": "no Laplacian",
        "r2SCAN": "r$^2$SCAN"}
 KEY = {"point": "BR", "avg": "BR-avg", "gauss": "BR-gauss"}
 SYS = {"Al111x5": "Al(111)", "Pt111x5": "Pt(111)", "Al": "bulk Al", "Li": "bulk Li", "Ne": "Ne atom"}
@@ -128,20 +128,20 @@ for g in A["gas"]:
         c.append("--" if g[f]["k_c"] is None else f"{g[f]['k_c']:.2f}")
     c[1] = "unbounded"
     rows.append(" & ".join(c))
-table("tab_gas", "rlrlrlr", r"$r_s$ & \multicolumn{2}{c}{point} & \multicolumn{2}{c}{form 1} & \multicolumn{2}{c}{form 2} \\ & min $R$ & $k_c$ & min $R$ & $k_c$ & min $R$ & $k_c$", rows)
+table("tab_gas", "rlrlrlr", r"$r_s$ & \multicolumn{2}{c}{point} & \multicolumn{2}{c}{mean-difference} & \multicolumn{2}{c}{Gaussian-filtered} \\ & min $R$ & $k_c$ & min $R$ & $k_c$ & min $R$ & $k_c$", rows)
 
 rows = []
 for a in ("H", "Ne"):
     e = A["atoms"][a]["E_x"]
     rows.append(f"{a} & ${e['reference']:.4f}$ & " + " & ".join(f"${e[f]:.4f}$ (${1e3 * (e[f] - e['reference']):+.1f}$)" for f in KEY))
-table("tab_atoms", "lrrrr", "atom & exact/HF & point Laplacian & form 1 & form 2", rows)
+table("tab_atoms", "lrrrr", "atom & exact/HF & point Laplacian & mean-difference & Gaussian-filtered", rows)
 
 rows = []
 for t in T:
     if t["form"] == "none":
         rows.append(f"no response of $\\tilde L$ & & {t['onset']:.1f} & & ")
         continue
-    row = [{"avg": "form 1, $\\lambda$", "gauss": "form 2, $c$"}[t["form"]], f"{t['par']:g}", f"{t['onset']:.1f}", f"${1e3 * t['dE']['H']:+.1f}$", f"${1e3 * t['dE']['Ne']:+.0f}$"]
+    row = [{"avg": "mean-difference, $\\lambda$", "gauss": "Gaussian-filtered, $c$"}[t["form"]], f"{t['par']:g}", f"{t['onset']:.1f}", f"${1e3 * t['dE']['H']:+.1f}$", f"${1e3 * t['dE']['Ne']:+.0f}$"]
     rows.append(" & ".join([row[0]] + ["\\textbf{%s}" % c if t["chosen"] and "$" not in c else c for c in row[1:]]))
 table("tab_tune", "lrrrr", r" & & onset $r_s$ & $\Delta E_x$(H) & $\Delta E_x$(Ne)", rows[1:] + rows[:1])
 

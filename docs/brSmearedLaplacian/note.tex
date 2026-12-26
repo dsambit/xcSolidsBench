@@ -22,7 +22,7 @@
 
 The Becke--Roussel (BR) exchange hole takes its curvature from $\nabla^2\rho$. We ask whether this makes the plane-wave calculation of a metal or a
 metal surface unstable against short density ripples, and whether a smeared Laplacian removes the problem. The functional is the plain capped BR
-exchange of Section~\ref{sec:hole}, without correlation and without any fitted part. Two smeared forms replace $\nabla^2\rho$ and nothing else. The exchange hole of an
+exchange of Section~\ref{sec:hole}, without correlation and without any fitted part. Two smeared forms replace $\nabla^2\rho$ and nothing else. The \emph{mean-difference Laplacian} compares the density with its local average. The \emph{Gaussian-filtered Laplacian} is the Laplacian of a Gaussian average of the density. The exchange hole of an
 electron belongs to its own spin, so both forms use the density of that spin only.
 
 \begin{itemize}
@@ -36,9 +36,9 @@ exchange potential inside the metal is rough by several hartree. Pt(111) converg
 basis. At 120~Ry it no longer converges.
 \item \textbf{Both smeared forms cure it.} All these systems converge in 6 to 14 iterations, and the potential inside the metal is smooth.
 \item \textbf{Neither form is stable at every density.} For a smearing length that follows the local Fermi wavelength the smallest ratio of gained to
-paid energy is exactly proportional to $r_s$ (Proposition~\ref{prop:scale}). The onset is $r_s=3.6$ for form~1 and $19$ for form~2. More smearing moves the
+paid energy is exactly proportional to $r_s$ (Proposition~\ref{prop:scale}). The onset is $r_s=3.6$ for the mean-difference and $19$ for the Gaussian-filtered Laplacian. More smearing moves the
 onset further out, at a price in the exchange energy of atoms.
-\item \textbf{The gradient helps form 2 in tails, but only a weak gradient term is allowed.} A strong one makes the exchange potential rough.
+\item \textbf{The gradient helps the Gaussian-filtered Laplacian in tails, but only a weak gradient term is allowed.} A strong one makes the exchange potential rough.
 \end{itemize}
 
 \section{The capped Becke--Roussel hole}\label{sec:hole}
@@ -117,7 +117,7 @@ The Laplacian enters the hole only through the curvature \eqref{eq:Q}. We now re
 norm, on-top value and cap. The original choice $\nabla^2\rho$ is called the \emph{point Laplacian}. Both forms below use the density of the same spin only, vanish in the uniform gas, and
 approach $\nabla^2\rho$ for slowly varying densities, $\Lt=\nabla^2\rho+O(\nabla^4)$.
 
-\paragraph{Form 1: difference from a local average.} The smearing length follows the distance between electrons,
+\paragraph{Mean-difference Laplacian.} The smearing length follows the distance between electrons,
 \begin{equation}
 w=\lambda\,(2\rho)^{-1/3},\qquad\lambda=0.10 .
 \label{eq:w}
@@ -134,7 +134,7 @@ It defines a local average of the density, and the difference from this average 
 \label{eq:avg}
 \end{equation}
 
-\paragraph{Form 2: Laplacian of a Gaussian.} The local wave number that sets the smearing is
+\paragraph{Gaussian-filtered Laplacian.} The local wave number that sets the smearing is
 \begin{equation}
 \kappa^2=k_F^2+\nu\,\frac{|\nabla\rho|^2}{\rho^2},\qquad k_F=(6\pi^2\rho)^{1/3},\qquad\nu=0.1 .
 \label{eq:kappa}
@@ -151,7 +151,7 @@ The density is averaged with the Laplacian of the normalized Gaussian,
 \label{eq:gauss}
 \end{equation}
 
-\paragraph{In the calculations} a tolerance of $10^{-8}$ (form~1) or $10^{-7}$~bohr$^{-3}$ (form~2) is added to the density in the width. The potential is the exact derivative of the
+\paragraph{In the calculations} a tolerance of $10^{-8}$ (mean-difference) or $10^{-7}$~bohr$^{-3}$ (Gaussian-filtered) is added to the density in the width. The potential is the exact derivative of the
 discretized energy. It agrees with finite differences of the energy to nine digits.
 
 \section{When does a ripple lower the energy?}
@@ -179,26 +179,26 @@ The point Laplacian changes by $-k^2\delta\rho$. Smearing weakens this answer by
 \delta\Lt=-k^2\,T(k)\,\delta\rho .
 \label{eq:defT}
 \end{equation}
-In form~1 the average of a wave is the wave times $\ee^{-q}$ with $q=\frac12k^2w^2$. A change of the weights has no effect in first order, because the average of a constant is the constant. Equation~\eqref{eq:avg} then gives
+For the mean-difference Laplacian the average of a wave is the wave times $\ee^{-q}$ with $q=\frac12k^2w^2$. A change of the weights has no effect in first order, because the average of a constant is the constant. Equation~\eqref{eq:avg} then gives
 \begin{equation}
-T=\frac{1-\ee^{-q}}q\qquad\text{(form 1)}.
+T=\frac{1-\ee^{-q}}q\qquad\text{(mean-difference)}.
 \label{eq:T1}
 \end{equation}
-In form~2 the exponent of the gas is $ck_F^2$, and the wave is damped by $\ee^{-y}$ with $y=k^2/(4ck_F^2)$. The width at the source point changes as well, through $k_F$. Both together give
+For the Gaussian-filtered Laplacian the exponent of the gas is $ck_F^2$, and the wave is damped by $\ee^{-y}$ with $y=k^2/(4ck_F^2)$. The width at the source point changes as well, through $k_F$. Both together give
 \begin{equation}
-T=\bigl(1+\tfrac13y\bigr)\,\ee^{-y}\qquad\text{(form 2)}.
+T=\bigl(1+\tfrac13y\bigr)\,\ee^{-y}\qquad\text{(Gaussian-filtered)}.
 \label{eq:T2}
 \end{equation}
 The gradient term of Eq.~\eqref{eq:kappa} is of second order in the ripple and multiplies $\int\partial_A\nabla^2g_A\,\dd^3d=0$. It has no influence in the gas.
 
 \paragraph{Mean changes of second order.} The mean of $\rho$ does not change. The mean of $\tau$ rises by $\Delta t$. The mean of the point Laplacian stays zero. The mean of $\Lt$ does not, because the
-width varies with the density. We write it as $M\Delta t$. For form~2 the products $\delta\rho(\rr)\,\delta\rho(\rr')$ in Eq.~\eqref{eq:gauss} give, with the first and second derivative of the Fourier transform
+width varies with the density. We write it as $M\Delta t$. For the Gaussian-filtered Laplacian the products $\delta\rho(\rr)\,\delta\rho(\rr')$ in Eq.~\eqref{eq:gauss} give, with the first and second derivative of the Fourier transform
 $-k^2\ee^{-k^2/4A}$ with respect to $A$,
 \begin{equation}
 M=-\tfrac89\,y\,(1+y)\,\ee^{-y}.
 \label{eq:M}
 \end{equation}
-For form~1 we do not write it out. The numbers below come from the full energy of the rippled gas, which contains it.
+For the mean-difference Laplacian we do not write it out. The numbers below come from the full energy of the rippled gas, which contains it.
 
 \paragraph{Balance of the energy.} Now all changes are known, and the energy can be expanded.
 \begin{proposition}\label{prop:R}
@@ -234,7 +234,7 @@ $\hat Q>907$, far away from the concave range. It neither causes the instability
 
 \paragraph{Dependence on the density.} Smearing keeps $R$ finite. Whether it stays above $-1$ depends on the density in a simple way.
 \begin{proposition}\label{prop:scale}
-Let the smearing length be proportional to the local $k_F^{-1}$ (form~1, and form~2 away from the upper limit), or zero. Then for
+Let the smearing length be proportional to the local $k_F^{-1}$ (as for the mean-difference Laplacian, and for the Gaussian-filtered one away from the upper limit), or zero. Then for
 exchange and Hartree energy $R(k)=r_s\,f(k/k_F)$ with a function $f$ that does not depend on the density. If $f$ is negative somewhere, the gas is
 unstable for all $r_s>1/|\min f|$.
 \end{proposition}
@@ -264,11 +264,11 @@ A dash means that no ripple lowers the energy.}
 
 Figure~\ref{fig:gas} and Table~\ref{tab:gas} show the numbers. At the density of aluminium, $r_s=2.07$, ripples beyond $k=3.5$~bohr$^{-1}$ lower the
 energy with the point Laplacian. An orbital cutoff of 20~Ry already contains the orbitals $k_c+k_F$ that build them, so cutoffs of 80 to 120~Ry are far
-beyond the limit. Both smeared forms are stable there, with a margin of a factor 1.8 (form~1) and 9 (form~2).
+beyond the limit. Both smeared forms are stable there, with a margin of a factor 1.8 (mean-difference) and 9 (Gaussian-filtered).
 
 \paragraph{Strength of the smearing.} Table~\ref{tab:tune} lists the onset for other strengths. A larger $\lambda$ or a smaller $c$ smears more. The onset moves
-to lower density, and the exchange energy of Ne moves away from that of the point Laplacian. At a similar change of the Ne energy, form~2 with $c=1.5$ has an onset of
-$19$ and form~1 with $\lambda=0.20$ one of $13.5$. Form~1 changes the energy of H less.
+to lower density, and the exchange energy of Ne moves away from that of the point Laplacian. At a similar change of the Ne energy, the Gaussian-filtered Laplacian with $c=1.5$ has an onset of
+$19$ and the mean-difference Laplacian with $\lambda=0.20$ one of $13.5$. The latter changes the energy of H less.
 
 \begin{table}[!htb]
 \centering\small
@@ -294,10 +294,10 @@ strengths used in this note. Last line: a Laplacian that does not respond to the
 \end{table}
 
 For the H atom with the point Laplacian the BR hole is exact, apart from the cap. Smearing breaks this (Figure~\ref{fig:h}, Table~\ref{tab:atoms}). The smeared Laplacian
-stays finite at the nucleus, where $\nabla^2\rho\to-4\rho/r$ diverges. Form~1 is closer to the point value there. The energy of H changes by $-1.5$ and $+5.9$~mHa.
-For Ne the point Laplacian gives an exchange energy that is too low by 76~mHa. Form~1 is too low by 45~mHa and form~2 too high by 46~mHa.
+stays finite at the nucleus, where $\nabla^2\rho\to-4\rho/r$ diverges. The mean-difference Laplacian is closer to the point value there. It changes the energy of H by $-1.5$~mHa, the Gaussian-filtered one by $+5.9$~mHa.
+For Ne the point Laplacian gives an exchange energy that is too low by 76~mHa. The mean-difference Laplacian is too low by 45~mHa and the Gaussian-filtered one too high by 46~mHa.
 
-\paragraph{Tail.} In the tail form~1 falls below the point value and form~2 rises above it. The Gaussian of form~2 is wide there and reaches into the denser region. For
+\paragraph{Tail.} In the tail the mean-difference Laplacian falls below the point value and the Gaussian-filtered one rises above it. The Gaussian of the latter is wide there and reaches into the denser region. For
 $\rho\propto\ee^{-2\zeta r}$ the average of the exponential enhances the Laplacian by $\ee^{\zeta^2/A}$. Without the gradient term $A$ goes to zero with the
 density, and the enhancement grows without limit. With it $A\to4c\nu\zeta^2$, and the enhancement stays below
 \begin{equation}
@@ -312,7 +312,7 @@ without the gradient. Only the minority spin of P becomes somewhat rougher. Henc
 \begin{table}[!htb]
 \centering\small
 \input{tab_nu}
-\caption{Form 2, $c=1.5$: roughness of the exchange potential for different strengths $\nu$ of the gradient term. Listed is the total variation of $v_x(r)$ beyond its net
+\caption{Gaussian-filtered Laplacian, $c=1.5$: roughness of the exchange potential for different strengths $\nu$ of the gradient term. Listed is the total variation of $v_x(r)$ beyond its net
 change (Ha), for $\rho>10^{-4}$~bohr$^{-3}$ and $r>0.05$~bohr. It is zero for a monotonic potential. Last column: point Laplacian.}
 \label{tab:nu}
 \end{table}
@@ -364,7 +364,7 @@ slab is smooth at 80~Ry and becomes rough at the higher cutoffs. The largest spi
 
 \paragraph{Smeared forms.} With either form all these calculations converge, in 6 to 14 iterations, like r$^2$SCAN and the BR formula without a
 Laplacian. The potential inside the metal is smooth at every cutoff. The two planar averages agree within 0.02~Ha in the slab and differ only in the vacuum,
-where form~1 still ripples by about 0.3~Ha at the middle of the Pt(111) cell. The last residuals are at most $4\times10^{-4}$ electrons, in each metal below the level at which the point Laplacian stalls.
+where that of the mean-difference Laplacian still ripples by about 0.3~Ha at the middle of the Pt(111) cell. The last residuals are at most $4\times10^{-4}$ electrons, in each metal below the level at which the point Laplacian stalls.
 
 \section{Is the slab at an energy minimum?}
 
@@ -405,8 +405,8 @@ share of electrons whose local critical wave number $k_c$ lies inside the basis 
 $\nabla^2\rho$. It stops self-consistency in simple metals
 at practical cutoffs. In a dense $d$ metal such as Pt it is hidden up to 100~Ry and shows at 120~Ry.
 \item Replacing $\nabla^2\rho$ by either smeared form is enough. No other change of the BR formula is needed for the systems tested here.
-\item Form~2 has the larger margin and the later onset, $r_s=19$ against $3.6$. Form~1 changes the energy of H less.
-\item The gradient term in the width of form~2 limits the error of the Laplacian in tails. It must stay weak, $\nu\approx0.1$, to keep the potential smooth.
+\item The Gaussian-filtered Laplacian has the larger margin and the later onset, $r_s=19$ against $3.6$. The mean-difference Laplacian changes the energy of H less.
+\item The gradient term in the width of the Gaussian-filtered Laplacian limits the error of the Laplacian in tails. It must stay weak, $\nu\approx0.1$, to keep the potential smooth.
 \item Regions of very low density remain formally unstable with a smearing length that follows $k_F^{-1}$. In the slabs they lie in the vacuum tail, hold very few
 electrons and did not disturb the calculations.
 \end{enumerate}
