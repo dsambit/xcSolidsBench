@@ -3,7 +3,8 @@
     dE2 = sum_s int rho_s |grad h|^2 (1 + v_tau) / 2  +  [E_xc(X + dX) + E_xc(X - dX) - 2 E_xc(X)] / (2 eps^2)  +  E_H[d rho] / eps^2
 
 with the first-order field changes d rho = 2 eps h rho, d tau = 2 eps h tau + eps grad h . grad rho / 2 (the remaining second-order
-terms cancel against the orthonormality of the orbitals at a stationary state; left out: the nonlocal pseudopotential's
+terms cancel against the orthonormality of the orbitals at a stationary state; on another density, e.g. the PBE one, it is the
+second variation alone; left out: the nonlocal pseudopotential's
 commutator, which has no factor k^2). h = W(r) cos(k z), W = 1 ("all") or a Gaussian of width S at the point where the energy
 density is most concave in the Laplacian ("spot"). R = (xc + Hartree + v_tau part) / kinetic: R < -1 means that the ripple lowers
 the total energy, i.e. the state is not a minimum.
@@ -46,6 +47,7 @@ def test(name, path, comm):
     e0, vt = o0.extra["e"], o0.d_tau.reshape(rho.shape)
     grad = x0.grad.reshape((2, 3) + g.shape)
     z = g.points()[2]
+    kcut = np.sqrt(float(d["ecutrho"]) / 4)
     spots = {"all": np.ones(g.shape)}
     if lap_on:                                                  # concavity at a point: q = -4 rho e_LL, 1/k_c^2 of a local ripple
         s = 1e-3 * np.maximum(x0.rho, 1e-9) ** (5 / 3)
@@ -59,6 +61,10 @@ def test(name, path, comm):
         spots["spot"] = W / W.max()
         if comm.Get_rank() == 0:
             p = g.points()[:, i[0], i[1], i[2]]
+            f = float(np.sum(rho[0] * (q > 0)) / np.sum(rho[0]))
+            over = [float(np.sum(rho[0] * (q * k ** 2 > 1)) / np.sum(rho[0])) for k in (0.5 * kcut, kcut)]
+            print(f"{os.path.basename(path)} [{name}] electron fraction with e concave in L: {f:.4f}; with a local critical wave below "
+                  f"kmax/2: {over[0]:.4f}, below kmax = {kcut:.1f}: {over[1]:.4f}", flush=True)
             print(f"{os.path.basename(path)} [{name}] spot at z = {p[2]:.2f} bohr, rho_s {rho[0][i]:.2e}, local k_c "
                   f"{1 / np.sqrt(max(smooth[i], 1e-12)):.2f} 1/bohr", flush=True)
     c, kmax = g.lattice[2, 2], np.sqrt(float(d["ecutrho"]) / 4)
