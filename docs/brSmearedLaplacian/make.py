@@ -108,7 +108,7 @@ for f, n in KEY.items():
     y = np.array([np.nan if v is None else v for v in h["L_over_n"][f]], float)
     for a in ax:
         a.plot(r, y, color=C[n], label=LAB[n])
-ax[0].set_xlim(0, 0.6); ax[0].set_ylim(-60, 3); ax[1].set_xlim(0.6, 6); ax[1].set_ylim(-3, 11)
+ax[0].set_xlim(0, 0.6); ax[0].set_ylim(-60, 3); ax[1].set_xlim(0.6, 12); ax[1].set_ylim(-3, 18)
 for a in ax:
     a.set_xlabel("distance from the nucleus (bohr)")
 ax[0].set_ylabel(r"$\tilde L/\rho$ (bohr$^{-2}$)"); ax[0].legend(loc="lower right")

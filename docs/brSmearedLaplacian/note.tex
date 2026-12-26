@@ -282,7 +282,7 @@ strengths used in this note. Last line: a Laplacian that does not respond to the
 
 \begin{figure}[!htb]
 \centering\includegraphics[width=0.95\textwidth]{fig_hydrogen}
-\caption{Laplacian of the hydrogen density divided by the density, near the nucleus (left) and in the tail (right).}
+\caption{Laplacian of the hydrogen density divided by the density, near the nucleus (left) and in the tail (right), without the numerical tolerance.}
 \label{fig:h}
 \end{figure}
 
@@ -297,13 +297,13 @@ For the H atom with the point Laplacian the BR hole is exact, apart from the cap
 stays finite at the nucleus, where $\nabla^2\rho\to-4\rho/r$ diverges. The mean-difference Laplacian is closer to the point value there. It changes the energy of H by $-1.5$~mHa, the Gaussian-filtered one by $+5.9$~mHa.
 For Ne the point Laplacian gives an exchange energy that is too low by 76~mHa. The mean-difference Laplacian is too low by 45~mHa and the Gaussian-filtered one too high by 46~mHa.
 
-\paragraph{Tail.} In the tail the mean-difference Laplacian falls below the point value and the Gaussian-filtered one rises above it. The Gaussian of the latter is wide there and reaches into the denser region. For
+\paragraph{Tail.} In the tail the mean-difference Laplacian first falls below the point value. Beyond 10~bohr, where $\rho<10^{-9}$~bohr$^{-3}$, it rises above it and keeps growing, because its smearing length grows without limit. The Gaussian-filtered Laplacian rises above the point value from 3~bohr on. Its Gaussian is wide there and reaches into the denser region. For
 $\rho\propto\ee^{-2\zeta r}$ the average of the exponential enhances the Laplacian by $\ee^{\zeta^2/A}$. Without the gradient term $A$ goes to zero with the
 density, and the enhancement grows without limit. With it $A\to4c\nu\zeta^2$, and the enhancement stays below
 \begin{equation}
 \ee^{1/4c\nu}=5.3
 \end{equation}
-for every decay rate, as long as the density is well above the tolerance.
+for every decay rate, as long as the density is well above the tolerance. In Figure~\ref{fig:h} the curve levels off accordingly; at 12~bohr the enhancement is 4.5.
 
 \paragraph{Why the gradient term must be weak.} The gradient in the width adds a divergence term to the exchange potential, which contains one more derivative of the density.
 Table~\ref{tab:nu} shows its effect on fixed densities of atoms. With $\nu=1$ the potential oscillates between the shells. Up to $\nu=0.1$ it is about as smooth as
