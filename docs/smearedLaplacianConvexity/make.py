@@ -84,7 +84,7 @@ num = lambda x, n: f"${x:.{n}f}$"
 table("tab_ordinary", "llrrrrrrr", r"smallest left side & $e_{\tau L}$ & " + " & ".join(f"$k={q:.0f}$" for q in O[0]["k"]) + r" & limit",
       [" & ".join([num(q["target"], 1), f"{q['e_Lt']:.0f}"] + [num(x, 3) for x in (q["eig"] if q["target"] > 0 else q["slope"])] + ["" if q["target"] > 0 else num(q["limit"], 3)]) for q in O])
 table("tab_nuclei", "l" + "r" * len(A["nuclei"]), "$Z$ & " + " & ".join(str(q["Z"]) for q in A["nuclei"]),
-      ["without saturation & " + " & ".join(f"${q['without']:.3f}$" for q in A["nuclei"]), "with saturation & " + " & ".join(f"${q['with']:.3f}$" for q in A["nuclei"])])
+      ["$\\tilde q$ & " + " & ".join(f"${q['with']:.3f}$" for q in A["nuclei"])])
 table("tab_core", "lrrrr", r"density & $r$ (bohr) & $\nabla^2\rho_s$ & one-point width & two-point width",
       [f"{q['case']} & {q['r']:.2f} & {100 * q['ordinary']:.0f} & {100 * q['one_point']:.0f} & {100 * q['symmetric']:.0f}" for q in A["core"]])
 rows = []

@@ -10,14 +10,15 @@ import numpy as np
 from scipy.interpolate import CubicSpline
 
 from atoms import br, dA, on_axis, radial_grid, shell, uhf
+from planar import XC
 
 NUS = (0.0, 0.05, 0.1, 0.2, 0.5, 1.0)
 
 
 def a_nu(rho, w, c, nu, floor=1e-7):
     n = rho + floor
-    y = ((6 * jnp.pi ** 2 * n) ** (2 / 3) + nu * w ** 2 / n ** 2) / 100
-    return 50 * c * (1 - jnp.exp(-(y + y ** 2 / 2 + y ** 3 / 3)))
+    y = ((6 * jnp.pi ** 2 * n) ** (2 / 3) + nu * w ** 2 / n ** 2) / XC
+    return -0.5 * c * XC * jnp.expm1(-(y + y ** 2 / 2 + y ** 3 / 3))
 
 
 def potential(rho, w, tau, lap, r, wq, c, nu, point=False):

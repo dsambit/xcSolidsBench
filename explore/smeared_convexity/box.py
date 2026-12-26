@@ -12,14 +12,14 @@ import numpy as np
 from scipy import optimize
 from scipy.sparse.linalg import LinearOperator, eigsh
 
-from planar import a_of
+from planar import XC, a_of
 
 jax.config.update("jax_enable_x64", True)
 CXS = 0.75 * (6 / np.pi) ** (1 / 3)
-J = 22                                                                        # Chebyshev nodes in ln a
+J = 56                                                                        # Chebyshev nodes in ln a
 STEPS = (2e-4, 1e-4)
 BOX = (5.0, 3.0)                                                               # edge and well depth of the bound test
-LO, HI = np.log(5e-5), np.log(75.1)
+LO, HI = np.log(5e-5), np.log(0.75 * XC + 1)
 
 
 class Box:
@@ -133,7 +133,11 @@ def basis(m2, kind):
         u = V @ x.reshape(nv, no)
         f = 2 * (O * u).sum(1)
         return de * x.ravel() + (V.T @ (np.asarray(hv(jnp.asarray(f)))[:, None] * O)).ravel()   # 1/2 d2Q: K f times f / 2
-    val = eigsh(LinearOperator((no * nv,) * 2, matvec=mv, dtype=float), k=1, which="SA", tol=1e-5, ncv=60, v0=np.random.default_rng(3).normal(size=no * nv))[0][0]
+    N = no * nv
+    if N < 500:                                                                # small: the full matrix
+        val = np.linalg.eigvalsh(np.stack([mv(x) for x in np.eye(N)]))[0]
+    else:
+        val = eigsh(LinearOperator((N, N), matvec=mv, dtype=float), k=1, which="SA", tol=1e-5, ncv=60, v0=np.random.default_rng(3).normal(size=N))[0][0]
     return {"task": "basis", "m2": m2, "kind": kind, "k_max": 2 * np.pi / 6 * np.sqrt(m2), "waves": len(box.e), "gap": box.e[no] - box.e[no - 1], "eig": float(val),
             "rho": [float(rho.min()), float(rho.max())]}
 

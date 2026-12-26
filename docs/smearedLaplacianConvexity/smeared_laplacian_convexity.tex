@@ -262,11 +262,11 @@ a measure of how fast the density changes:
 \begin{equation}\label{eq:kappa}
 \kappa_s^2=(6\pi^2n_s)^{2/3}+\nu\,\frac{|\nabla\rho_s|^2}{n_s^2},\qquad n_s=\rho_s+\epsilon,\qquad\nu=0.1 .
 \end{equation}
-The number $\epsilon=10^{-7}$~bohr$^{-3}$ is a numerical tolerance for empty space. Near nuclei $\kappa_s^2$ becomes very large. A smooth function limits it,
+The number $\epsilon=10^{-7}$~bohr$^{-3}$ is a numerical tolerance for empty space. A second tolerance keeps the exponent finite where $\kappa_s^2$ is extremely large. A smooth function limits it,
 \begin{equation}
-\sigma(x)=x_c\Bigl[1-\exp\Bigl(-\sum_{m=1}^3\frac{(x/x_c)^m}m\Bigr)\Bigr],\qquad x_c=100\ \text{bohr}^{-2},
+\sigma(x)=x_c\Bigl[1-\exp\Bigl(-\sum_{m=1}^3\frac{(x/x_c)^m}m\Bigr)\Bigr],\qquad x_c=10^5\ \text{bohr}^{-2},
 \end{equation}
-which equals $x$ for $x\ll x_c$. Each point contributes
+which equals $x$ for $x\ll x_c$. The value of $x_c$ lies above $\kappa_s^2$ at the nucleus of every atom up to $Z=110$. Each point contributes
 \begin{equation}\label{eq:width}
 a_s=\frac c2\,\sigma(\kappa_s^2),\qquad c=1.5,
 \end{equation}
@@ -307,8 +307,7 @@ more derivatives.
 
 \subsection{Nuclei and tails}
 \emph{Nuclei.} The ordinary Laplacian diverges as $-4Z\rho_s(0)/r$. The smeared one is finite. Table~\ref{tab:nuclei} lists the reduced value
-$\tilde q=\Lt_s/4k_{F,s}^2\rho_s$ with $k_{F,s}=(6\pi^2\rho_s)^{1/3}$. Without saturation it is the same for every $Z$, as the scaling law demands. With
-saturation it tends to zero for heavy nuclei.
+$\tilde q=\Lt_s/4k_{F,s}^2\rho_s$ with $k_{F,s}=(6\pi^2\rho_s)^{1/3}$. It is the same for every $Z$, as the scaling law demands. The tolerances do not change it.
 
 \begin{table}[!htb]
 \centering\small\input{tab_nuclei}
@@ -667,8 +666,8 @@ roughness we take the total variation of $v_x(r)$ minus $|v_x({\rm end})-v_x({\r
 excess variation is 8 to 48~Ha in N, Ne, P and Ar.}\label{tab:strength}
 \end{table}
 
-A strong term ($\nu=1$) roughens the potential considerably, by 5~Ha for the minority spin of N. Up to $\nu=0.1$ the potential is as smooth as without the gradient, or smoother, except for the
-minority spin of P, where the excess variation rises from 0.02 to 0.18~Ha. The tail needs some gradient term: without it $\Lt/\nabla^2\rho$ grows without limit.
+A strong term ($\nu=1$) roughens the potential considerably, by 4~Ha for the minority spin of N. Up to $\nu=0.1$ the potential is about as smooth as without the gradient: the
+excess variation changes by at most 0.04~Ha. The tail needs some gradient term: without it $\Lt/\nabla^2\rho$ grows without limit.
 The value $\nu=0.1$ is the compromise used here. The uniform gas has no say in this choice, by Proposition~\ref{thm:gas}.
 
 \section{Core and valence}\label{sec:core}
@@ -745,7 +744,7 @@ in the sum.
 \item If the width is interpolated between fixed values in a program, the weights need two continuous derivatives for a second variation. One is enough for the potential.
 \end{enumerate}
 
-\emph{Limits of this note.} The proofs keep $\epsilon>0$ fixed. The conditions from the uniform gas are design rules, not proofs for an inhomogeneous system. The tests use model
+\emph{Limits of this note.} The proofs keep $\epsilon>0$ and $x_c$ fixed. The conditions from the uniform gas are design rules, not proofs for an inhomogeneous system. The tests use model
 integrands, exchange only, and small periodic cells; no molecule was tested with the full Hessian. Functionals with the gradient of the spin polarization are not treated.
 
 \appendix

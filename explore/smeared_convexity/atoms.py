@@ -8,7 +8,7 @@ import jax.numpy as jnp
 import numpy as np
 from pyscf import dft, gto, scf
 
-from planar import NU, Q, a_of
+from planar import NU, Q, XC, a_of
 from xcsb.functional.becke_roussel import C_E, C_U, SHARPNESS, X_CAP, solve_x
 
 jax.config.update("jax_enable_x64", True)
@@ -26,8 +26,8 @@ def radial_grid(n=900, a=1e-4, b=22.0):
 def width(rho, w, sat=True, floor=Q, c=C):
     """a = (c/2) h(kappa^2)."""
     k2 = (6 * np.pi ** 2 * (rho + floor)) ** (2 / 3) + NU * w ** 2 / (rho + floor) ** 2
-    y = k2 / 100
-    return 0.5 * c * (100 * (1 - np.exp(-(y + y * y / 2 + y ** 3 / 3))) if sat else k2)
+    y = k2 / XC
+    return 0.5 * c * (-XC * np.expm1(-(y + y * y / 2 + y ** 3 / 3)) if sat else k2)
 
 
 def shell(A, r, wq):

@@ -11,14 +11,14 @@ import jax.numpy as jnp
 import numpy as np
 
 jax.config.update("jax_enable_x64", True)
-C, XC, Q, NU = 1.5, 100.0, 1e-7, 0.1
+C, XC, Q, NU = 1.5, 1e5, 1e-7, 0.1
 PER = 8.0                                                                     # period (bohr)
 
 
 def a_of(r, w, c=C):
     n = r + Q
     y = ((6 * jnp.pi ** 2 * n) ** (2 / 3) + NU * w ** 2 / n ** 2) / XC
-    return 0.5 * c * XC * (1 - jnp.exp(-(y + y ** 2 / 2 + y ** 3 / 3)))
+    return -0.5 * c * XC * jnp.expm1(-(y + y ** 2 / 2 + y ** 3 / 3))
 
 
 def e_of(r, w, L):
