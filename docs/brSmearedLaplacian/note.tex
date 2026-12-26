@@ -321,8 +321,11 @@ change (Ha), for $\rho>10^{-4}$~bohr$^{-3}$ and $r>0.05$~bohr. It is zero for a 
 
 The calculations use Quantum ESPRESSO 7.6 with the functional supplied from outside, SG15 norm-conserving pseudopotentials, $10\times10$ $k$ points per
 surface cell ($10^3$ for bulk) and a density cutoff of four times the orbital cutoff. The slabs have five layers and 12~\AA\ of vacuum. Every run starts
-from the converged PBE state and uses Broyden mixing, with at most 60 iterations. The convergence threshold is the usual estimated energy error of $10^{-8}$~Ry. This measure hardly sees short waves, so we also give the
-residual $\int|\rho_{\rm out}-\rho_{\rm in}|$.
+from the converged PBE state and uses Broyden mixing, with at most 60 iterations. The convergence threshold is the usual estimated energy error of $10^{-8}$~Ry. This measure hardly sees short waves, so we also give two norms of the density residual,
+\begin{equation}
+L^1=\int|\rho_{\rm out}-\rho_{\rm in}|\,\dd^3r,\qquad L^2=\Bigl[\int(\rho_{\rm out}-\rho_{\rm in})^2\,\dd^3r\Bigr]^{1/2}.
+\end{equation}
+The tables list the first. For a run that does not converge the last iteration is a snapshot: its potential and residual keep fluctuating.
 
 \begin{table}[!htb]
 \centering\small
@@ -342,7 +345,7 @@ last iteration, on the line through the atoms inside the slab and in the whole c
 
 \begin{figure}[!htb]
 \centering\includegraphics[width=\textwidth]{fig_scf}
-\caption{Residual during self-consistency at 100~Ry. The vertical axis is logarithmic because the residual falls by several decades.}
+\caption{Density residual during self-consistency at 100~Ry: $L^1$ norm (top) and $L^2$ norm (bottom). The vertical axes are logarithmic because the residual falls by several decades.}
 \label{fig:scf}
 \end{figure}
 
@@ -353,7 +356,7 @@ last iteration, on the line through the atoms inside the slab and in the whole c
 \end{figure}
 
 \paragraph{Point Laplacian.} Al(111) does not converge at 80, 100 or 120~Ry (Table~\ref{tab:slab}). The residual levels off after 20 to 40 iterations, at
-$3\times10^{-3}$ to $2\times10^{-2}$ electrons (Figure~\ref{fig:scf}). The exchange potential inside the metal is rough on the scale of the grid and swings between $-8$ and $+5$~Ha, where the other
+$3\times10^{-3}$ to $2\times10^{-2}$ electrons (Figure~\ref{fig:scf}). The $L^2$ norm shows the same plateau. The exchange potential inside the metal is rough on the scale of the grid and swings between $-9$ and $+5$~Ha, where the other
 functionals give a smooth curve between $-1.9$ and $-0.2$~Ha (Figure~\ref{fig:pot}). Bulk Al and bulk Li behave in the same way at 100~Ry
 (Table~\ref{tab:bulk}). For the bulk metals the outcome depends erratically on the cutoff. Aluminium needs 46 iterations at 40~Ry and 31 at 120~Ry, and does not
 converge at 80 or 100~Ry. Lithium needs 34 iterations at 50~Ry and 16 at 120~Ry, and does not converge at 30, 80 or 100~Ry. At 100~Ry the functionals without a point
@@ -364,7 +367,7 @@ slab is smooth at 80~Ry and becomes rough at the higher cutoffs. The largest spi
 
 \paragraph{Smeared forms.} With either form all these calculations converge, in 6 to 14 iterations, like r$^2$SCAN and the BR formula without a
 Laplacian. The potential inside the metal is smooth at every cutoff. The two planar averages agree within 0.02~Ha in the slab and differ only in the vacuum,
-where that of the mean-difference Laplacian still ripples by about 0.3~Ha at the middle of the Pt(111) cell. The last residuals are at most $4\times10^{-4}$ electrons, in each metal below the level at which the point Laplacian stalls.
+where that of the mean-difference Laplacian still ripples by about 0.3~Ha at the middle of the Pt(111) cell. The last residuals are at most $4\times10^{-4}$ electrons, in each metal below the level at which the point Laplacian stalls. In the $L^2$ norm they are at least ten times below it at 100~Ry.
 
 \section{Is the slab at an energy minimum?}
 

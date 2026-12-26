@@ -78,15 +78,15 @@ ax[0].set_ylabel("$R(k)$"); ax[2].text(11.8, -1.35, "unstable below", ha="right"
 legend(fig, ax[0], "fig_gas")
 
 # 2: SCF residual
-fig, ax = plt.subplots(1, 3, figsize=(7.0, 2.6), sharey=True)
-for a, sy in zip(ax, ("Al", "Li", "Al111x5")):
+fig, ax = plt.subplots(2, 3, figsize=(7.0, 4.4), sharex=True, sharey="row")
+for j, sy in enumerate(("Al", "Li", "Al111x5")):
     for f in ("BR", "BR-avg", "BR-gauss", "BR-noLapl", "r2SCAN"):
         r = run(sy, f, 100)
-        if r:
-            a.semilogy(range(1, r["iterations"] + 1), r["l1"], color=C[f], label=LAB[f], lw=2.2 if f == "BR" else 1.5)
-    a.set_title(SYS[sy]); a.set_xlabel("iteration"); a.set_xlim(1, 60)
-ax[0].set_ylabel(r"$\int|\rho_{\rm out}-\rho_{\rm in}|$ (electrons)")
-legend(fig, ax[0], "fig_scf")
+        for a, key in zip(ax[:, j], ("l1", "l2")):
+            a.semilogy(range(1, r["iterations"] + 1), r[key], color=C[f], label=LAB[f], lw=2.2 if f == "BR" else 1.5)
+    ax[0, j].set_title(SYS[sy]); ax[1, j].set_xlabel("iteration"); ax[1, j].set_xlim(1, 60)
+ax[0, 0].set_ylabel(r"$L^1$ residual (electrons)"); ax[1, 0].set_ylabel(r"$L^2$ residual (bohr$^{-3/2}$)")
+legend(fig, ax[0, 0], "fig_scf")
 
 # 3: the exchange potential along the surface normal
 fig, ax = plt.subplots(2, 2, figsize=(7.0, 3.9), sharex="col")
