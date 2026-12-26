@@ -1,5 +1,5 @@
-"""Figures and tables of the note from data/: summary.json (explore/br_ripple/collect.py), analytic.json (analytic.py), tune.json
-(tune.py), etest/ (energy_test.py).    python make.py"""
+"""Figures and tables of the note from data/: hole.json (explore/br_ripple/hole.py), summary.json (collect.py), analytic.json (analytic.py), tune.json
+(tune.py), etest/ (energy_test.py); strength.json of the convexity note (strength.py).    python make.py"""
 import glob
 import json
 import re
@@ -10,9 +10,10 @@ import numpy as np
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-S, A, T = (json.load(open(f"data/{n}.json")) for n in ("summary", "analytic", "tune"))
-C = {"BR": "#f47230", "BR-avg": "#257de0", "BR-gauss": "#00b894", "BR-gauss15": "#6a4ce2", "BR-noLapl": "#8a8a8a", "r2SCAN": "#191919"}
-LAB = {"BR": "point Laplacian", "BR-avg": "form 1", "BR-gauss": "form 2", "BR-gauss15": "form 2, tuned", "BR-noLapl": "no Laplacian",
+S, A, T, H = (json.load(open(f"data/{n}.json")) for n in ("summary", "analytic", "tune", "hole"))
+V = json.load(open("../smearedLaplacianConvexity/data/strength.json"))
+C = {"BR": "#f47230", "BR-avg": "#257de0", "BR-gauss": "#00b894", "BR-noLapl": "#8a8a8a", "r2SCAN": "#191919"}
+LAB = {"BR": "point Laplacian", "BR-avg": "form 1", "BR-gauss": "form 2", "BR-noLapl": "no Laplacian",
        "r2SCAN": "r$^2$SCAN"}
 KEY = {"point": "BR", "avg": "BR-avg", "gauss": "BR-gauss"}
 SYS = {"Al111x5": "Al(111)", "Pt111x5": "Pt(111)", "Al": "bulk Al", "Li": "bulk Li", "Ne": "Ne atom"}
@@ -48,9 +49,23 @@ def run(system, f, ecut, simple=False):
     return S.get(f"{system}_{f}_{ecut}" + ("_simple" if simple else ""))
 
 
+# 0: the capped hole
+fig, ax = plt.subplots(1, 3, figsize=(7.2, 2.6))
+h = H["hole"]; key = {float(k): k for k in h if k != "u"}
+for x, col, lab in ((H["x_gas"], "#257de0", "uniform gas, $x=0.93$"), (2.0, "#191919", "$x=2$"), (4.0, "#f47230", "$x=4$")):
+    ax[0].plot(h["u"], h[key[min(key, key=lambda q: abs(q - x))]], color=col, label=lab)
+ax[0].set_xlim(0, 1.2); ax[0].set_ylim(0, 2.6); ax[0].legend(fontsize=7.5); ax[0].set_xlabel(r"$u\,\rho_s^{1/3}$"); ax[0].set_ylabel(r"$-h(u)/\rho_s$"); ax[0].set_title("hole")
+ax[1].plot(H["Fx"]["x"], H["Fx"]["raw"], color="#8a8a8a", ls="--", label="without cap"); ax[1].plot(H["Fx"]["x"], H["Fx"]["capped"], color="#00b894", label="capped")
+ax[1].set_xlim(0, 14); ax[1].set_ylim(0, 8); ax[1].set_xlabel("$x$"); ax[1].set_ylabel(r"$F=e/e_x^{\rm LDA}$"); ax[1].legend(fontsize=7.5, loc="upper left"); ax[1].set_title("energy")
+t, c = (np.array(H["curvature"][k]) for k in ("t", "rho2_eLL")); i = t <= H["inflections_capped"][0]
+ax[2].plot(t, 1e4 * c, color="#191919"); ax[2].fill_between(t[i], 1e4 * c[i], 0, color="#f47230", alpha=0.3, lw=0)
+ax[2].plot([H["t_gas"]], [1e4 * H["rho2_eLL_gas"]], "o", ms=6, color="#257de0"); ax[2].annotate("uniform gas", (H["t_gas"], 1e4 * H["rho2_eLL_gas"]), (0.2, -2.45), fontsize=8, color="#191919")
+ax[2].axhline(0, color="#444444", lw=0.9); ax[2].set_xlim(-8, 8); ax[2].set_ylim(-3.1, 1.8); ax[2].set_xlabel(r"$\hat Q$"); ax[2].set_ylabel(r"$10^4\,\rho_s^2\,e_{LL}$"); ax[2].set_title("curvature in $L$")
+save(fig, "fig_hole")
+
 # 1: uniform gas
 fig, ax = plt.subplots(1, 3, figsize=(7.0, 2.5), sharey=True)
-for a, rs in zip(ax, (2.07, 4.0, 6.0)):
+for a, rs in zip(ax, (2.07, 4.0, 8.0)):
     g = next(x for x in A["gas"] if x["rs"] == rs)
     for f, n in KEY.items():
         a.plot(g["k"], g[f]["R"], color=C[n], label=LAB[n])
@@ -90,7 +105,7 @@ for f, n in KEY.items():
     y = np.array([np.nan if v is None else v for v in h["L_over_n"][f]], float)
     for a in ax:
         a.plot(r, y, color=C[n], label=LAB[n])
-ax[0].set_xlim(0, 0.6); ax[0].set_ylim(-60, 3); ax[1].set_xlim(0.6, 6); ax[1].set_ylim(-3, 7)
+ax[0].set_xlim(0, 0.6); ax[0].set_ylim(-60, 3); ax[1].set_xlim(0.6, 6); ax[1].set_ylim(-3, 11)
 for a in ax:
     a.set_xlabel("distance from the nucleus (bohr)")
 ax[0].set_ylabel(r"$\tilde L/\rho$ (bohr$^{-2}$)"); ax[0].legend(loc="lower right")
@@ -119,18 +134,32 @@ for a in ("H", "Ne"):
 table("tab_atoms", "lrrrr", "atom & exact/HF & point Laplacian & form 1 & form 2", rows)
 
 rows = []
-sel = [t for t in T if t["form"] == "gauss" and (t.get("chosen") or (t["n_ref"] in (3e-3, 1e-4, 0.0) and t["c"] in (3.0, 2.0, 1.0)))]
-for t in sorted(sel, key=lambda t: (-t["n_ref"], -t["c"])):
-    p = int(np.floor(np.log10(t["n_ref"]) + 1e-9)) if t["n_ref"] else 0
-    n = "0" if not t["n_ref"] else "$%d\\times10^{%d}$" % (round(t["n_ref"] / 10.0 ** p), p)
-    row = [n, f"{t['c']:g}", f"{t['onset']:.1f}", f"${1e3 * (t['H'] - t['H_point']):+.1f}$", f"${1e3 * (t['Ne'] - t['Ne_point']):+.0f}$"]
-    rows.append(" & ".join("\\textbf{%s}" % c if t.get("chosen") and "$" not in c else c for c in row))
-table("tab_tune", "lrrrr", r"$n_{\rm ref}$ (bohr$^{-3}$) & $c$ & onset $r_s$ & $\Delta E_x$(H) & $\Delta E_x$(Ne)", rows)
+for t in T:
+    if t["form"] == "none":
+        rows.append(f"no response of $\\tilde L$ & & {t['onset']:.1f} & & ")
+        continue
+    row = [{"avg": "form 1, $\\lambda$", "gauss": "form 2, $c$"}[t["form"]], f"{t['par']:g}", f"{t['onset']:.1f}", f"${1e3 * t['dE']['H']:+.1f}$", f"${1e3 * t['dE']['Ne']:+.0f}$"]
+    rows.append(" & ".join([row[0]] + ["\\textbf{%s}" % c if t["chosen"] and "$" not in c else c for c in row[1:]]))
+table("tab_tune", "lrrrr", r" & & onset $r_s$ & $\Delta E_x$(H) & $\Delta E_x$(Ne)", rows[1:] + rows[:1])
+
+
+def excess(d):
+    """Total variation of the point-Laplacian potential beyond its net change, on the points of strength.py."""
+    r, n, v = (np.array(d[k]) for k in ("r", "rho", "v_point"))
+    v = v[(n > 1e-4) & (r > 0.05)]
+    return np.abs(np.diff(v)).sum() - abs(v[-1] - v[0])
+
+
+rows = []
+for a, lab in (("H", "H"), ("N maj.", "N, majority spin"), ("N min.", "N, minority spin"), ("Ne", "Ne"), ("P min.", "P, minority spin"), ("Ar", "Ar")):
+    q = [V["atoms"][a]["rows"][f"1.5_{n}"] for n in V["nus"]]
+    rows.append(lab + " & " + " & ".join(f"{abs(x['tv'] - x['net']):.2f}" for x in q) + f" & {excess(V['atoms'][a]):.2f}")
+table("tab_nu", "l" + "r" * (len(V["nus"]) + 1), r"$\nu$ & " + " & ".join(f"{n:g}" for n in V["nus"]) + " & point", rows)
 
 rows = []
 for sy in ("Al111x5", "Pt111x5"):
     for ec in (80, 100, 120):
-        for f in ("BR", "BR-avg", "BR-gauss", "BR-gauss15", "BR-noLapl", "r2SCAN"):
+        for f in ("BR", "BR-avg", "BR-gauss", "BR-noLapl", "r2SCAN"):
             r = run(sy, f, ec)
             if r:
                 it = str(r["iterations"]) if r["status"] == "converged" else f"none in {r['iterations']}"
@@ -142,7 +171,7 @@ table("tab_slab", "lrlrrrr", r"slab & $E_{\rm cut}$ & exchange & iterations & $v
 
 rows = []
 for sy in ("Al", "Li"):
-    for f in ("BR", "BR-avg", "BR-gauss", "BR-gauss15", "BR-noLapl", "r2SCAN"):
+    for f in ("BR", "BR-avg", "BR-gauss", "BR-noLapl", "r2SCAN"):
         r = run(sy, f, 100, True)
         if r:
             m, x = f"{r['l1'][-1]:.1e}".split("e")
@@ -174,7 +203,7 @@ for a, sy in zip(ax[0], have):
 ax[0, 0].set_ylabel("$R$ (local ripple)"); legend(fig, ax[0, 0], "fig_etest")
 rows = []
 for sy in have:
-    for f in ("BR", "BR-avg", "BR-gauss", "BR-gauss15"):
+    for f in ("BR", "BR-avg", "BR-gauss"):
         c = []
         for st in (f"{sy}_PBE_100", f"{sy}_{f}_100"):
             c += [f"${R[st, f, w][1].min():.2f}$" if (st, f, w) in R else "--" for w in ("all", "spot")] + [f"{100 * frac[st, f]:.1f}" if f == "BR" and (st, f) in frac else ""]

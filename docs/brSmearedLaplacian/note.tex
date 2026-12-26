@@ -22,9 +22,12 @@
 
 The Becke--Roussel (BR) exchange hole takes its curvature from $\nabla^2\rho$. We ask whether this makes the plane-wave calculation of a metal or a
 metal surface unstable against short density ripples, and whether a smeared Laplacian removes the problem. The functional is the plain capped BR
-exchange, without correlation and without any fitted part. Two smeared forms replace $\nabla^2\rho_s$ and nothing else.
+exchange of Section~\ref{sec:hole}, without correlation and without any fitted part. Two smeared forms replace $\nabla^2\rho_s$ and nothing else. The exchange hole of an
+electron belongs to its own spin, so both forms use the density of that spin only.
 
 \begin{itemize}
+\item \textbf{The capped hole is a proper hole.} The cap limits the shape parameter of the hole. The on-top value, the norm and the sign stay exact. It acts only on very compact, distant holes
+and has nothing to do with the instability.
 \item \textbf{The point Laplacian is unstable.} The energy density is concave in $\nabla^2\rho_s$ in the uniform gas at every density, and for
 60 to 70\% of the electrons in the slabs studied here. A ripple of wave number $k$ then gains energy as $k^4$ and costs only $k^2$. In the uniform gas the total energy falls for every
 ripple beyond a critical $k$, at any density.
@@ -32,43 +35,101 @@ ripple beyond a critical $k$, at any density.
 exchange potential inside the metal is rough by several hartree. Pt(111) does converge, because its dense $5d$ shell moves the critical ripples out of the
 usual basis, but it needs 37 iterations at 120~Ry instead of 15.
 \item \textbf{Both smeared forms cure it.} All these systems converge in 7 to 15 iterations, and the potential inside the metal is smooth.
-\item \textbf{Neither form is stable at every density.} For any smearing length that follows the local Fermi wavelength the smallest ratio of gained to
-paid energy is exactly proportional to $r_s$ (Proposition~\ref{prop:scale}). The onset is $r_s=3.6$ for form~1 and $5.0$ for form~2. The Gaussian
-form can be tuned to an onset beyond $15$, at a price in the exchange energy of atoms.
+\item \textbf{Neither form is stable at every density.} For a smearing length that follows the local Fermi wavelength the smallest ratio of gained to
+paid energy is exactly proportional to $r_s$ (Proposition~\ref{prop:scale}). The onset is $r_s=3.6$ for form~1 and $19$ for form~2. More smearing moves the
+onset further out, at a price in the exchange energy of atoms.
+\item \textbf{The gradient helps form 2 in tails, but only a weak gradient term is allowed.} A strong one makes the exchange potential rough.
 \end{itemize}
 
-\section{The functional}
+\section{The capped Becke--Roussel hole}\label{sec:hole}
 
-Atomic units are used, and each spin $s$ is treated alone: $E_x=\sum_s\int e(\rho_s,\nabla\rho_s,\tau_s,L_s)\,\dd^3r$ with
-$\tau_s=\frac12\sum_i|\nabla\varphi_{is}|^2$. The hole of an exponential orbital with the correct on-top value, norm and curvature gives
-\cite{br}
+Atomic units are used, and each spin $s$ is treated alone; the spin label is dropped where it is not needed.
+
+\paragraph{What the exact hole looks like.} Let $h(u)$ be the exchange hole of an electron of spin $s$, averaged over the directions of the distance $u$. It contains
+electrons of the same spin only. It is never positive, it holds exactly one electron, and near the electron it is fixed by the local variables \cite{br}:
 \begin{gather}
-Q=\tfrac16\Bigl[L-4\Bigl(\tau-\frac{|\nabla\rho|^2}{8\rho}\Bigr)\Bigr],\qquad
-\frac{(x-2)\,\ee^{2x/3}}{x}=\frac{Q}{\frac23\pi^{2/3}\rho^{5/3}},\\
-e=-\tfrac12\,\rho\,(8\pi\rho)^{1/3}\,G(x_c),\qquad G(x)=\frac{\ee^{x/3}}{x}\Bigl(1-\ee^{-x}-\tfrac12x\,\ee^{-x}\Bigr).
+\int h\,\dd^3u=-1,\qquad h(u)=-\bigl[\rho_s+Q\,u^2+O(u^4)\bigr],
+\label{eq:exact}\\
+Q=\tfrac16\Bigl[L-4\Bigl(\tau_s-\frac{|\nabla\rho_s|^2}{8\rho_s}\Bigr)\Bigr],\qquad L=\nabla^2\rho_s,\quad\tau_s=\tfrac12\sum_i|\nabla\varphi_{is}|^2 .
+\label{eq:Q}
 \end{gather}
-The cap $x_c=X-\frac18\ln\bigl(1+\ee^{8(X-x)}\bigr)$ limits the energy per electron where $x$ becomes large. It acts only where the hole is very
-compact, and it is far from active in the uniform gas. In the original functional $L=\nabla^2\rho$, the \emph{point Laplacian}.
+The Laplacian enters through the curvature $Q$ and nowhere else.
 
-\paragraph{Form 1: difference from a local average.} With $n=\rho_\uparrow+\rho_\downarrow$ and $w=\lambda n^{-1/3}$, $\lambda=0.10$,
+\paragraph{The model.} Becke and Roussel take the density of a normalized exponential, $\frac{a^3}{8\pi}\ee^{-ar}$, seen from a point at the distance $b$ from its
+centre. Its average over directions is
+\begin{equation}
+h(u)=-\frac{a}{16\pi b\,u}\Bigl[(a|b-u|+1)\,\ee^{-a|b-u|}-(a(b+u)+1)\,\ee^{-a(b+u)}\Bigr].
+\label{eq:brhole}
+\end{equation}
+Its norm is one by construction. The two numbers $a$ and $b$ follow from the on-top value $\rho_s$ and the curvature $Q$. With $x=ab$ these conditions read
+\begin{equation}
+b^3=\frac{x^3\ee^{-x}}{8\pi\rho_s},\qquad \frac{(x-2)\,\ee^{2x/3}}{x}=\hat Q:=\frac{Q}{\frac23\pi^{2/3}\rho_s^{5/3}} .
+\label{eq:x}
+\end{equation}
+The left side of the second equation has the derivative $\frac{2(x^2-2x+3)}{3x^2}\,\ee^{2x/3}>0$ and runs from $-\infty$ to $\infty$. There is exactly one solution $x>0$ for
+every $Q$. The exchange energy density is
+\begin{equation}
+e=\tfrac12\rho_s\int\frac{h}{u}\,\dd^3u=-\tfrac12\,\rho_s\,(8\pi\rho_s)^{1/3}\,G(x),\qquad G(x)=\frac{\ee^{x/3}}{x}\Bigl(1-\ee^{-x}-\tfrac12x\,\ee^{-x}\Bigr).
+\label{eq:e}
+\end{equation}
+For one electron in a 1s orbital the model hole is the exact hole, with $x=2r$ in hydrogen. A small $x$ means an electron at the centre of its hole, a large $x$ an electron far outside of
+it (Figure~\ref{fig:hole}, left). The uniform gas has $\hat Q=-2.12$ and $x=0.93$; its energy is 0.974 of the exact one.
+
+\paragraph{The cap.} For large $x$ the energy relative to LDA exchange, $F(x)=e/e_x^{\rm LDA}$, grows as $\ee^{x/3}/x$. This is correct in the tail of an atom, where the hole stays behind. But where the
+density is close to zero and the curvature is not, for example in the vacuum of a plane-wave cell, the potential grows roughly as $(Q/\rho_s)^{1/2}$, without limit. The cap replaces $x$ by
+\begin{equation}
+x_{\rm c}=X-\tfrac18\ln\bigl(1+\ee^{8(X-x)}\bigr),\qquad F(X)=5,\quad X=10.53,
+\label{eq:cap}
+\end{equation}
+in Eq.~\eqref{eq:e} and in the first equation of \eqref{eq:x}. It is a cap on the hole, not only on the energy: the capped hole is Eq.~\eqref{eq:brhole} with $x_{\rm c}$, so it keeps
+the exact on-top value, the norm and the sign. Only its curvature is limited, and $e$ never exceeds five times the LDA value. The function is smooth.
+
+The cap acts only on very compact, distant holes, $x>10.5$ or $\hat Q>907$. In hydrogen this is the region beyond 5.3~bohr with 0.2\% of the electron, and the energy changes by
+0.03~mHa. In the uniform gas $x_{\rm c}=x$ to machine precision.
+
+\begin{figure}[!htb]
+\centering\includegraphics[width=\textwidth]{fig_hole}
+\caption{The Becke--Roussel hole. Left: shape for three values of $x$, all with the same on-top value and norm. Centre: energy relative to LDA exchange, with and without the cap.
+Right: second derivative of the capped energy density with respect to the Laplacian. In the shaded range the energy is concave.}
+\label{fig:hole}
+\end{figure}
+
+\paragraph{Where the ripple problem comes from.} With Eq.~\eqref{eq:Q} the second derivative with respect to the Laplacian is
+\begin{equation}
+\rho_s^2\,e_{LL}=-\frac34\Bigl(\frac6\pi\Bigr)^{1/3}\frac{F''(\hat Q)}{16\,\pi^{4/3}} ,
+\label{eq:eLL}
+\end{equation}
+where $F$ is taken as a function of $\hat Q$. It is negative for $\hat Q<-0.86$ and positive above (Figure~\ref{fig:hole}, right). The uniform gas lies close to the
+minimum of the curve, and 60 to 70\% of the electrons in the slabs below are on the negative side. This part of the curve is far from the cap. The cap therefore neither causes the instability studied below nor cures it.
+
+\section{Two smeared Laplacians}
+
+A smeared Laplacian replaces $L$ in Eq.~\eqref{eq:Q}, and nothing else. The on-top value, the norm and the cap of the hole stay as they are; the hole only gets a slightly different
+curvature. With $L=\nabla^2\rho_s$ we speak of the \emph{point Laplacian}.
+
+\paragraph{Form 1: difference from a local average.} With $n_s=2\rho_s$ and $w=\lambda n_s^{-1/3}$, $\lambda=0.10$,
 \begin{equation}
 \Lt=\frac{2\,(\langle\rho_s\rangle-\rho_s)}{w^2},\quad
 \langle f\rangle(\rr)=\frac{\int Kf(\rr')\,\dd^3r'}{\int K\,\dd^3r'},\quad
-K=n(\rr')^{5/6}\exp\Bigl[-\frac{|\rr-\rr'|^2}{4}\Bigl(\frac1{w(\rr)^2}+\frac1{w(\rr')^2}\Bigr)\Bigr].
+K=n_s(\rr')^{5/6}\exp\Bigl[-\frac{|\rr-\rr'|^2}{4}\Bigl(\frac1{w(\rr)^2}+\frac1{w(\rr')^2}\Bigr)\Bigr].
 \label{eq:avg}
 \end{equation}
 
 \paragraph{Form 2: Laplacian of a Gaussian.} The Laplacian acts on the Gaussian, whose exponent is symmetric in the two points,
-\begin{equation}
+\begin{gather}
 \Lt(\rr)=\int\bigl[\nabla^2g_A\bigr](\rr-\rr')\,\rho_s(\rr')\,\dd^3r',\quad g_A(\mathbf d)=\Bigl(\frac A\pi\Bigr)^{3/2}\ee^{-Ad^2},\quad
 A=\frac c2\bigl[\hat\kappa^2(\rr)+\hat\kappa^2(\rr')\bigr],
-\label{eq:gauss}
-\end{equation}
-with $\kappa^2=(6\pi^2\rho_s)^{2/3}+k_{\rm ref}^2$, $k_{\rm ref}^2=(3\pi^2n_{\rm ref})^{2/3}$, $c=3$ and $n_{\rm ref}=3\times10^{-3}$. The hat is a
-smooth upper limit of 100~bohr$^{-2}$ that matters only near nuclei. The interpolation between 12 fixed widths is part of the definition.
+\label{eq:gauss}\\
+\kappa^2=(6\pi^2\rho_s)^{2/3}+\nu\,\frac{|\nabla\rho_s|^2}{\rho_s^2},\qquad c=1.5,\quad\nu=0.1.
+\label{eq:kappa}
+\end{gather}
+The hat is a smooth upper limit of 100~bohr$^{-2}$ that matters only near nuclei. The first term of $\kappa^2$ is $k_F^2$ of the spin density. The second one
+keeps the Gaussian from growing without limit in density tails (Section~\ref{sec:atoms}). In both forms a tolerance of $10^{-8}$ to
+$10^{-7}$~bohr$^{-3}$ is added to the density in the width.
 
-Both forms are exact for slowly varying densities, $\Lt=\nabla^2\rho_s+O(\nabla^4)$, and vanish in the uniform gas. The potential is the exact
-derivative of the discretized energy in all calculations. It agrees with finite differences of the energy to nine digits.
+Both forms are exact for slowly varying densities, $\Lt=\nabla^2\rho_s+O(\nabla^4)$, and vanish in the uniform gas. Both scale like $\nabla^2\rho_s$ under
+uniform scaling, apart from the upper limit and the tolerance. The potential is the exact derivative of the discretized energy in all calculations. It
+agrees with finite differences of the energy to nine digits.
 
 \section{When does a ripple lower the energy?}
 
@@ -80,7 +141,8 @@ T=\begin{cases}1&\text{point}\\[2pt] (1-\ee^{-q})/q,\quad q=\frac12k^2w^2&\text{
 \sigma=\frac{\rho}{\hat\kappa^2}\frac{\dd\hat\kappa^2}{\dd\rho}.
 \label{eq:T}
 \end{equation}
-Without the floor and the upper limit $\sigma=\frac23$. The factor with $\sigma$ comes from the change of the width at the source point.
+Without the upper limit $\sigma=\frac23$. The factor with $\sigma$ comes from the change of the width at the source point. The gradient term of
+Eq.~\eqref{eq:kappa} is of second order in the ripple. In the gas it multiplies $\int\partial_A\nabla^2g_A\,\dd^3d=0$, so $\nu$ has no influence here.
 
 The width also depends on the density, so $\Lt$ has a mean change in second order. Let $M(k)$ be this mean divided by
 $\frac14\varepsilon^2\rho k^2$. It is zero for the point Laplacian. For form~2
@@ -117,7 +179,7 @@ Eq.~\eqref{eq:R}.
 
 \emph{Equation \eqref{eq:M}.} Write the mean of $\Lt$ as a double integral and symmetrize it: $\overline{\iint}F_A(\rr-\rr')\frac12(\rho+\rho')$ with
 $F_A=\nabla^2g_A$ and $\delta A=\frac c2\frac{\dd\hat\kappa^2}{\dd\rho}(\delta\rho+\delta\rho')$. Terms with $\delta\rho^2$ at one point vanish because
-$\int F_A\,\dd^3d=0$ for every $A$. The products $\delta\rho\,\delta\rho'$ remain. They give the first and second derivative with respect to $A$ of the
+$\int F_A\,\dd^3d=0$ for every $A$, and so do the terms with $|\nabla\rho_s|^2$. The products $\delta\rho\,\delta\rho'$ remain. They give the first and second derivative with respect to $A$ of the
 Fourier transform $-k^2\ee^{-k^2/4A}$, which are $-4y^2\ee^{-y}$ and $4y^2(2-y)\ee^{-y}/A$. Collecting the factors gives Eq.~\eqref{eq:M}.
 \end{proof}
 
@@ -127,7 +189,7 @@ about $k_c=(4\rho|e_{LL}|)^{-1/2}$. The same estimate holds locally in any regio
 and the short waves are harmless.
 
 \begin{proposition}\label{prop:scale}
-Let the smearing length be proportional to the local $k_F^{-1}$ (form~1, and form~2 with $k_{\rm ref}=0$ away from the upper limit), or zero. Then for
+Let the smearing length be proportional to the local $k_F^{-1}$ (form~1, and form~2 away from the upper limit), or zero. Then for
 exchange and Hartree energy $R(k)=r_s\,f(k/k_F)$ with a function $f$ that does not depend on the density. If $f$ is negative somewhere, the gas is
 unstable for all $r_s>1/|\min f|$.
 \end{proposition}
@@ -138,13 +200,12 @@ as $\gamma$. The ratio $R$ at fixed $k/k_F$ is therefore proportional to $\gamma
 \end{proof}
 
 A fixed smearing strength can thus move the onset but cannot remove it. Even a Laplacian that ignores the ripple completely leaves an onset at
-$r_s=47$, from the other terms. The floor $k_{\rm ref}$ of form~2 stops the growth of the smearing length at low density, and the gas then becomes
-unstable earlier.
+$r_s=47$, from the other terms.
 
 \begin{figure}[!htb]
 \centering\includegraphics[width=\textwidth]{fig_gas}
 \caption{Uniform gas: energy change of a density ripple relative to its kinetic energy, Eq.~\eqref{eq:R}, evaluated from the full energy of the rippled
-gas, without the interpolation of widths in form~2. Curves start at $2k_F$. Below the dashed line the ripple lowers the total energy.}
+gas. Curves start at $2k_F$. Below the dashed line the ripple lowers the total energy.}
 \label{fig:gas}
 \end{figure}
 
@@ -158,22 +219,21 @@ A dash means that no ripple lowers the energy.}
 
 Figure~\ref{fig:gas} and Table~\ref{tab:gas} show the numbers. At the density of aluminium, $r_s=2.07$, ripples beyond $k=3.5$~bohr$^{-1}$ lower the
 energy with the point Laplacian. An orbital cutoff of 20~Ry already contains the orbitals $k_c+k_F$ that build them, so cutoffs of 80 to 120~Ry are far
-beyond the limit. Both smeared forms are stable there, with a margin of a factor 1.8 (form~1) and 4 (form~2).
+beyond the limit. Both smeared forms are stable there, with a margin of a factor 1.8 (form~1) and 9 (form~2).
 
-\paragraph{Tuning form 2.} Table~\ref{tab:tune} lists the onset for other values of $c$ and $n_{\rm ref}$. A smaller $c$ smears more. The floor is what
-limits the onset: with $n_{\rm ref}=3\times10^{-3}$ even $c=1$ gives only $8.1$. A lower floor costs almost nothing in the energy of atoms, but it lets the smearing length grow
-in the density tail. The choice $c=1.3$, $n_{\rm ref}=2\times10^{-5}$ gives an onset of $15.9$. Its price is a shift of the exchange energy
-that is larger by a factor of 1.6 (Ne) to 2.1 (H) than for the default $c=3$.
+\paragraph{Strength of the smearing.} Table~\ref{tab:tune} lists the onset for other strengths. A larger $\lambda$ or a smaller $c$ smears more. The onset moves
+to lower density, and the exchange energy of Ne moves away from that of the point Laplacian. At a similar change of the Ne energy, form~2 with $c=1.5$ has an onset of
+$19$ and form~1 with $\lambda=0.20$ one of $13.5$. Form~1 changes the energy of H less.
 
 \begin{table}[!htb]
 \centering\small
 \input{tab_tune}
-\caption{Form 2: onset of the instability in the uniform gas and the change of the exchange energy against the point Laplacian (mHa), on fixed
-densities. Bold: the tuned setting used below. For comparison, form~1 has an onset of 3.6.}
+\caption{Onset of the instability in the uniform gas and change of the exchange energy against the point Laplacian (mHa), on fixed densities. Bold: the
+strengths used in this note. Last line: a Laplacian that does not respond to the ripple.}
 \label{tab:tune}
 \end{table}
 
-\section{Effect on the hole of atoms}
+\section{Effect on the hole of atoms}\label{sec:atoms}
 
 \begin{figure}[!htb]
 \centering\includegraphics[width=0.95\textwidth]{fig_hydrogen}
@@ -188,9 +248,29 @@ densities. Bold: the tuned setting used below. For comparison, form~1 has an ons
 \label{tab:atoms}
 \end{table}
 
-For one electron with the point Laplacian the BR hole is exact. Smearing breaks this (Figure~\ref{fig:h}, Table~\ref{tab:atoms}). The smeared Laplacian
-stays finite at the nucleus, where $\nabla^2\rho\to-4\rho/r$ diverges. Form~1 is closer to the point value there. In the tail form~1 falls below the point
-value, and form~2 rises above it beyond 3.5~bohr, because its Gaussian reaches into the denser region. The energy of H changes by $-1.6$ and $+3.6$~mHa.
+For the H atom with the point Laplacian the BR hole is exact, apart from the cap. Smearing breaks this (Figure~\ref{fig:h}, Table~\ref{tab:atoms}). The smeared Laplacian
+stays finite at the nucleus, where $\nabla^2\rho\to-4\rho/r$ diverges. Form~1 is closer to the point value there. The energy of H changes by $-1.5$ and $+5.9$~mHa.
+For Ne the point Laplacian gives an exchange energy that is too low by 76~mHa. Form~1 is too low by 45~mHa and form~2 too high by 46~mHa.
+
+\paragraph{Tail.} In the tail form~1 falls below the point value and form~2 rises above it. The Gaussian of form~2 is wide there and reaches into the denser region. For
+$\rho_s\propto\ee^{-2\lambda r}$ the average of the exponential enhances the Laplacian by $\ee^{\lambda^2/A}$. Without the gradient term $A$ goes to zero with the
+density, and the enhancement grows without limit. With it $A\to4c\nu\lambda^2$, and the enhancement stays below
+\begin{equation}
+\ee^{1/4c\nu}=5.3
+\end{equation}
+for every decay rate, as long as the density is well above the tolerance.
+
+\paragraph{Why the gradient term must be weak.} The gradient in the width adds a divergence term to the exchange potential, which contains one more derivative of the density.
+Table~\ref{tab:nu} shows its effect on fixed densities of atoms. With $\nu=1$ the potential oscillates between the shells. Up to $\nu=0.1$ it is about as smooth as
+without the gradient. Only the minority spin of P becomes somewhat rougher. Hence the choice $\nu=0.1$.
+
+\begin{table}[!htb]
+\centering\small
+\input{tab_nu}
+\caption{Form 2, $c=1.5$: roughness of the exchange potential for different strengths $\nu$ of the gradient term. Listed is the total variation of $v_x(r)$ beyond its net
+change (Ha), for $\rho_s>10^{-4}$~bohr$^{-3}$ and $r>0.05$~bohr. It is zero for a monotonic potential. Last column: point Laplacian.}
+\label{tab:nu}
+\end{table}
 
 \section{Plane-wave calculations}
 
@@ -242,7 +322,7 @@ at the higher cutoffs. The largest spikes lie in the vacuum, where the density i
 
 \paragraph{Smeared forms.} With either form all these calculations converge, in 7 to 15 iterations, like r$^2$SCAN and the BR formula without a
 Laplacian. The potential inside the metal is smooth at every cutoff. The two planar averages agree closely in the slab and differ only in the vacuum,
-where form~1 still shows a weak ripple at the middle of the Pt(111) cell. With simple mixing the residual falls steadily by three to five decades. For
+where form~1 still shows a weak ripple at the middle of the Pt(111) cell. With simple mixing the residual falls steadily by three to six decades. For
 bulk Li it falls more slowly with form~1 than with form~2.
 
 \section{Is the slab at an energy minimum?}
@@ -284,9 +364,10 @@ share of electrons whose local critical wave number $k_c$ lies inside the basis 
 $\nabla^2\rho$. It stops or delays self-consistency in simple metals
 at practical cutoffs. In a dense $d$ metal such as Pt it lies outside the usual basis.
 \item Replacing $\nabla^2\rho$ by either smeared form is enough. No other change of the BR formula is needed for the systems tested here.
-\item Form~2 has the larger margin and a later onset, and its onset can be moved beyond $r_s=15$. Form~1 changes the energies of H and Ne less.
-\item Regions of very low density remain formally unstable in all variants with a smearing length that follows $k_F^{-1}$. In the slabs they lie in the
-vacuum tail, hold very few electrons and did not disturb the calculations.
+\item Form~2 has the larger margin and the later onset, $r_s=19$ against $3.6$. Form~1 changes the energy of H less.
+\item The gradient term in the width of form~2 limits the error of the Laplacian in tails. It must stay weak, $\nu\approx0.1$, to keep the potential smooth.
+\item Regions of very low density remain formally unstable with a smearing length that follows $k_F^{-1}$. In the slabs they lie in the vacuum tail, hold very few
+electrons and did not disturb the calculations.
 \end{enumerate}
 
 \noindent\emph{Limits.} The study uses exchange only. Correlation, and further terms with the same Laplacian, change the curvature and must be tested
