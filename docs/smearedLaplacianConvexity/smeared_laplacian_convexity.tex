@@ -66,7 +66,7 @@ the energy as $k^4$, while the kinetic energy rises only as $k^2$. The integrand
 \subsection{Results}
 \begin{enumerate}[label=(\roman*),nosep]
 \item With the ordinary Laplacian the integrand must be convex in $\nabla^2\rho_s$ (Proposition~\ref{thm:k4}). No exchange hole that depends on
-$\nabla^2\rho_s$ has this property for all densities (Proposition~\ref{thm:nohole}).
+$\nabla^2\rho_s$ has this property for all densities (Proposition~\ref{thm:nohole}). Convexity in $\nabla^2\rho_s$ prevents the collapse at short waves but does not guarantee a minimum.
 \item The smeared Laplacian vanishes in the uniform gas, equals $\nabla^2\rho_s$ to second order in the gradients, and uses one spin only
 (Sec.~\ref{sec:2}).
 \item The second variation has a closed form (Theorem~\ref{thm:second}).
@@ -196,7 +196,37 @@ It remains to bound $\delta\tau$. At each point write $\nabla u_i=\varphi_i\,\bm
 $\|\bm c\|\le C(\|\nabla f\|+\|u\|)$. In $\delta\tau=\frac12\nabla\rho\cdot\bm c+\sum_i\nabla\varphi_i\cdot\bm b_i$ the first part is absorbed as before. The square of the second is at most $2(\tau-\tau_W)\,|\nabla u|^2$, by
 Eq.~\eqref{eq:trace} and the Cauchy--Schwarz inequality. Equation~\eqref{eq:suffL} leaves $\frac12\vartheta\|\nabla u\|^2$, and $\eta$ is chosen to use up at most half of it.
 \end{proof}
-For a functional without $\tau$, $e_{LL}\ge c_0$ alone is enough. By Proposition~\ref{thm:nohole} no exchange hole has this property for all $L$. The way out is to change the variable. If the Laplacian is averaged with a Gaussian of exponent
+For a functional without $\tau$, $e_{LL}\ge c_0$ alone is enough. If $e_{LL}\ge0$ has zeros, nothing is guaranteed. Where $e_{LL}=0$ the $k^4$ term gives no protection, and the terms of order $k^2$ from $\nabla\rho$ and $\tau$ must be
+compared with the kinetic energy, as for a functional without the Laplacian.
+
+\subsection{Is convexity in the Laplacian sufficient?}
+It is sufficient against the collapse at short waves, in the sense of Proposition~\ref{thm:conv}. It is not sufficient for a minimum. The lowest eigenvalue is bounded from below, but it may still be negative, because $e_{LL}$ controls only
+short waves. At ordinary wavelengths the negative curvature of exchange in the density itself decides.
+
+\emph{Example.} Take LDA exchange and add a term that is convex in the Laplacian,
+\begin{equation}\label{eq:exlda}
+e=\sum_s\Bigl[-\frac34\Bigl(\frac6\pi\Bigr)^{1/3}\rho_s^{4/3}+\frac{c_0}2L_s^2\Bigr],\qquad c_0>0 .
+\end{equation}
+Then $e_{LL}=c_0$ everywhere, and there is no $\tau$. In the uniform gas with spin density $\rho$ and Fermi wave vector $k_F$ choose $u_{i\uparrow}=\varphi_i\cos\kk\cdot\rr$ and $u_{i\downarrow}=-\varphi_i\cos\kk\cdot\rr$ with $k\ge2k_F$. These functions are
+orthogonal to the occupied orbitals. The total density does not change, so there is no Hartree energy. Per volume
+\begin{equation}
+\Q[u]=\frac{\rho k^2}2\Bigl[1-\frac43\Bigl(\frac6\pi\Bigr)^{1/3}\frac{\rho^{1/3}}{k^2}+4c_0\,\rho\,k^2\Bigr].
+\end{equation}
+The last term secures the bound for $k\to\infty$. At $k=2k_F$ the first two terms give $1-r_s/18.1$. At every $r_s>18.1$ the gas is therefore unstable against a spin wave of ordinary wavelength if $c_0$ is small enough, although the integrand is convex in the
+Laplacian.
+
+A condition that does give a minimum is convexity in all variables together.
+\begin{proposition}[Joint convexity]\label{thm:joint}
+Let $e$ be a convex function of all variables $(\rho_s,\w_s,\tau_s,L_s)_s$ together, and let the state have a gap $\Delta>0$ between the occupied and the empty levels of each spin. Then $\Q[u]\ge\Delta\|u\|^2$.
+\end{proposition}
+\begin{proof}
+In Eq.~\eqref{eq:Qord} the matrix $\mathsf H$ has no negative eigenvalue and the Hartree energy is not negative. The first sum is at least $\Delta\|u\|^2$, because $u_{is}$ contains only empty orbitals.
+\end{proof}
+This condition is too strong for real functionals. LDA exchange already violates it, since it is concave in $\rho_s$, and many of its ground states are stable all the same. A useful condition must allow negative curvature and compare it with the gap
+and the kinetic energy. Section~\ref{sec:5} gives such a condition for the smeared Laplacian.
+
+\subsection{The way out}
+By Proposition~\ref{thm:nohole} no exchange hole is convex in $L$ for all $L$. We therefore change the variable. If the Laplacian is averaged with a Gaussian of exponent
 $A$, the factor $k^2$ in $\delta L$ becomes $k^2\ee^{-k^2/4A}$, which is bounded. The $k^4$ term disappears, and the sign of $e_{LL}$ is free.
 
 \section{The smeared Laplacian}\label{sec:2}
