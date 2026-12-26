@@ -1,8 +1,8 @@
-"""Checks of smeared.py: potential against finite differences (hexagonal cell, odd and even meshes, both spins); hydrogen atom
-against the note's values L/lap = 84 % at 3 bohr, 53 % at 5 bohr; a weak ripple of the uniform gas against (1 - e^-q)/q."""
+"""Checks of smeared.py: potential against finite differences (hexagonal cell, odd and even meshes, both spins); a smooth
+atom-like density against the exact integral (argument: points per edge); a weak ripple of the uniform gas against (1 - e^-q)/q."""
 import sys
 import numpy as np
-from smeared import FORMS, SmearedLaplacian, evaluate, operator
+from smeared import FORMS, GaussLaplacian, evaluate, operator
 from xcsb.grid.spectral import SpectralGrid
 from xcsb.parallel.mpi import SerialComm
 
@@ -37,21 +37,28 @@ for form in FORMS:
 n, q = np.full((2, g.npts), 0.01), 3
 k = 2 * np.pi * q / 9.0
 dn = 1e-5 * np.cos(k * z).ravel()
-L = SmearedLaplacian(lat, g.shape, 0.1, C).forward(n * (1 + dn))
+g2 = np.stack([(1e-5 * 0.01 * k * np.sin(k * z).ravel()) ** 2] * 2)
 kap = 0.5 * k * k * 0.01 * (0.02 + 1e-8) ** (-2 / 3)
-print("gas ripple: L/lap", np.dot(L[0], dn) / np.dot(-k * k * 0.01 * dn, dn), "expected", (1 - np.exp(-kap)) / kap)
-L = operator("BR-gauss", lat, g.shape, C).forward(n * (1 + dn))
-op = operator("BR-gauss", lat, g.shape, C)
-q, dq = (float(v) for v in op._width(np.array(0.01)))
-x = k * k / (4 * 3.0 * q)
-print("gas ripple, gauss: L/lap", np.dot(L[0], dn) / np.dot(-k * k * 0.01 * dn, dn), "expected", np.exp(-x) * (1 + x * 0.01 * dq / (2 * q)))
-op._set(np.logspace(-9, 2, 50))
-print("nodes", op._nodes(range(12)).round(3), "sum of weights - 1:", np.abs(op.P.sum(0) - 1).max(), "smallest weight", op.P.min())
+a, da, _ = (float(v) for v in GaussLaplacian.width(np.array(0.01), 0.0))
+y = k * k / (4 * FORMS["BR-gauss"][1] * a)
+for form, want in (("BR-avg", (1 - np.exp(-kap)) / kap), ("BR-gauss", np.exp(-y) * (1 + y * 0.01 * da / (2 * a)))):
+    L = operator(form, lat, g.shape, C).forward(n * (1 + dn), g2)
+    print(f"{form}: gas ripple L/lap {np.dot(L[0], dn) / np.dot(-k * k * 0.01 * dn, dn):.6f} expected {want:.6f}")
+two, g2 = rho.reshape(2, -1), (gr ** 2).sum(1).reshape(2, -1)
+for form in FORMS:                                                # spin s answers to its own density only
+    f = operator(form, lat, g.shape, C).forward
+    d = np.abs(f(two, g2)[0] - f(np.stack([two[0], 3 * two[1]]), np.stack([g2[0], 9 * g2[1]]))[0]).max()
+    print(f"{form}: change of L_up when rho_down is replaced: {d:.1e}")
 if len(sys.argv) > 1:
-    N = 90; a = 14.0; ax = (np.arange(N) - N // 2) * a / N + 0.5 * a / N * 0
+    N, a = int(sys.argv[1]), 14.0
+    ax = (np.arange(N) - N // 2) * a / N
     X = np.meshgrid(ax, ax, ax, indexing="ij"); R = np.sqrt(sum(x ** 2 for x in X))
-    n = np.exp(-2 * R) / np.pi
-    L = SmearedLaplacian(a * np.eye(3), (N,) * 3, 0.1, C).forward(np.stack([n.ravel(), 0 * n.ravel()]))[0].reshape(n.shape)
-    line = N // 2
-    for i in range(line, N - 8, 6):
-        print(f"H atom r {R[i, line, line]:.3f}  L/n {L[i, line, line] / n[i, line, line]:.4f}  lap/n {4 - 4 / max(R[i, line, line], 1e-9):.4f}")
+    import analytic as an                                         # a smooth density with an exponential tail, against the exact integral
+    n = np.exp(-2 * np.sqrt(R ** 2 + 1)) / np.pi
+    r, w = an.radial_grid()
+    d = np.exp(-2 * np.sqrt(r ** 2 + 1)) / np.pi
+    line = [(i, N // 2, N // 2) for i in range(N // 2, N - 10, 6)]
+    for form in FORMS:
+        L = operator(form, a * np.eye(3), (N,) * 3, C).forward(np.stack([n.ravel()] * 2), np.stack([(4 * R ** 2 / (R ** 2 + 1) * n ** 2).ravel()] * 2))[0].reshape(n.shape)
+        x = np.interp([R[i] for i in line], r, an.smear(form[3:], r, w, d, -2 * r / np.sqrt(r ** 2 + 1) * d) / d)
+        print(f"{form}, L/n at r, grid (exact): " + "  ".join(f"{R[i]:.2f}: {L[i] / n[i]:.3f} ({y:.3f})" for i, y in zip(line, x)))

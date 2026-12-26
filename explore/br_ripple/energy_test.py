@@ -39,7 +39,7 @@ def test(name, path, comm):
     def point(r, t):
         gr, lap, _ = g.derivatives(r, laplacian=lap_on and op is None, hessian=False)
         flat = np.ascontiguousarray(r.reshape(2, n))
-        L = op.forward(flat) if op else (lap.reshape(2, n) if lap_on else np.zeros((2, n)))
+        L = op.forward(flat, np.ascontiguousarray((gr ** 2).sum(1).reshape(2, n))) if op else (lap.reshape(2, n) if lap_on else np.zeros((2, n)))
         return PointInputs(flat, np.ascontiguousarray(gr.reshape(2, 3, n)), np.ascontiguousarray(t.reshape(2, n)),
                            np.ascontiguousarray(L), zero)
     x0 = point(rho, tau)

@@ -1,23 +1,21 @@
 """Plain capped BR exchange with the point Laplacian replaced by a smeared one, and its exact potential on the FFT grid.
+The exchange hole of spin s depends on spin s alone: every quantity below is built from rho_s (user 2026-12-26).
 
-Form "avg" (functional_note.pdf, Eqs. 25, 26, 30, 31; lam = 0.10):
+Form 1, "avg" (lam = 0.10): the difference from a local average,
 
-    L_s(r) = 2 [<rho_s>(r) - rho_s(r)] / w(r)^2,      w = lam n^(-1/3),   n = total density + N_FLOOR
-    <f>(r) = int K f / int K,   K(r, r') = n(r')^(5/6) exp[-|r - r'|^2 (a(r) + a(r')) / (4 lam^2)],   a = n^(2/3)
+    L_s(r) = 2 [<rho_s>(r) - rho_s(r)] / w(r)^2,      w = lam n_s^(-1/3),   n_s = 2 rho_s + N_FLOOR
+    <f>(r) = int K f / int K,   K(r, r') = n_s(r')^(5/6) exp[-|r - r'|^2 (a(r) + a(r')) / (4 lam^2)],   a = n_s^(2/3)
 
-Form "gauss" (second note, Eqs. 2.2-2.10; c = 3): the Laplacian acts on the Gaussian,
+Form 2, "gauss" (c = 1.5): the Laplacian acts on the Gaussian, whose width follows the shorter of the Fermi wavelength and the
+decay length of the density,
 
-    L_s(r) = int [lap g_A](r - r') rho_s(r') d3r',   g_A(d) = (A/pi)^(3/2) exp(-A d^2),   A = (c/2) [q_s(r) + q_s(r')],
-    q_s = h[(6 pi^2 (rho_s + 1e-8))^(2/3) + k_ref^2],   h(x) = x_c [1 - exp(-sum_{m=1..3} (x/x_c)^m / m)],   x_c = 100,
+    L_s(r) = int [lap g_A](r - r') rho_s(r') d3r',   g_A(d) = (A/pi)^(3/2) exp(-A d^2),   A = (c/2) [a(r) + a(r')],
+    a = h[(6 pi^2 n_s)^(2/3) + |grad rho_s|^2 / n_s^2],   n_s = rho_s + Q_FLOOR,   h(x) = x_c [1 - exp(-sum_{m=1..3} (x/x_c)^m / m)],  x_c = 100.
 
-with k_ref^2 = (3 pi^2 0.003)^(2/3) and the interpolation between J = 12 fixed Chebyshev points in ln q as the definition.
-Its smeared density (a normalization in that note) is not used: only the Laplacian of the BR formula is replaced.
-
-Evaluation: in "avg" the Gaussian's dependence on a(r) and a(r') is interpolated on a ladder a_i = exp(i H) with C1 cubic convolution weights
-p_i (four neighbours), so every term is a convolution with one Gaussian, done in reciprocal space (exact also where w is below
-the grid spacing). In "avg" the interpolated kernel multiplies numerator and denominator alike: constants are averaged exactly.
-The potential is the derivative of this discrete energy (reverse mode by hand). Collective over comm: ladder rungs are shared
-among the ranks for the FFTs, reciprocal-space slices for the rung-by-rung products.
+The floors are numerical (vacuum noise). Evaluation: the Gaussian's dependence on a(r) and a(r') is interpolated on a ladder a_i = exp(i H)
+with C1 cubic convolution weights p_i (four neighbours), so every term is a convolution with one Gaussian, done in reciprocal space (exact
+also where the Gaussian is narrower than the grid spacing). The potential is the derivative of this discrete energy (reverse mode by hand).
+Collective over comm: ladder rungs are shared among the ranks for the FFTs, reciprocal-space slices for the rung-by-rung products.
 """
 import numpy as np
 from scipy import fft as sfft
@@ -26,8 +24,8 @@ from xcsb.functional.becke_roussel import BeckeRoussel
 from xcsb.host.evaluate import GridResult, density_stats, point_inputs
 
 H, N_FLOOR, BETA = 0.30, 1e-8, 5.0 / 6.0
-FORMS = {"BR-avg": ("avg", 0.10), "BR-gauss": ("gauss", (3.0, 3e-3)),       # par: lam;  (c, n_ref)
-         "BR-gauss15": ("gauss", (1.3, 2e-5))}                             # tuned: uniform gas stable up to r_s = 15 (tune.py)
+Q_FLOOR, X_C = 1e-7, 100.0
+FORMS = {"BR-avg": ("avg", 0.10), "BR-gauss": ("gauss", 1.5)}                 # par: lam; c
 
 
 def _weights(t):
@@ -89,102 +87,101 @@ class SmearedLaplacian:                                        # form "avg"
             full = np.concatenate([got[r][l] for r in range(size)], axis=1)
             yield rungs[q], sfft.irfftn(full.reshape((nc, self.shape[0], self.shape[1], -1)), s=self.shape, axes=(1, 2, 3)).reshape(nc, -1)
 
+    def _ladder(self, a):
+        """Rungs, weights p_i and dp_i/da at the inverse squared widths a."""
+        t = np.log(a) / H
+        self.i0 = np.floor(t).astype(int)
+        self.W, dW = _weights(t - self.i0)
+        self.dW = dW / (H * a)
+        self.rungs = [int(i) for i in np.unique(self.i0[None] + np.arange(-1, 3)[:, None])]
+
     def _p(self, i):
-        """p_i(a(r)) and dp_i/dn on the points where the rung is active (index, value, derivative)."""
+        """p_i and its derivative on the points where the rung is active (index, value, derivative)."""
         k = i - self.i0 + 1                                       # position among the four neighbours, 0..3
         idx = np.nonzero((k >= 0) & (k <= 3))[0]
         return idx, self.W[k[idx], idx], self.dW[k[idx], idx]
 
-    def forward(self, rho):
-        """L (2, N) on every rank from rho (2, N)."""
-        comm = self.comm
-        self.rho = rho
-        self.n = rho.sum(0) + N_FLOOR
+    def _set(self, rho, g2):
+        """Ladder position, weights and n^(5/6) of one spin channel (g2 = |grad rho|^2 is used by form 2 only)."""
+        self.n = 2.0 * rho + N_FLOOR
         self.a = self.n ** (2.0 / 3.0)
-        t = np.log(self.a) / H
-        self.i0 = np.floor(t).astype(int)
-        self.W, dW = _weights(t - self.i0)
-        self.dW = dW * 2.0 / (3.0 * H * self.n)                    # d/dn: t = (2/3) ln n / H
-        self.rungs = [int(i) for i in np.unique(self.i0[None] + np.arange(-1, 3)[:, None])]
+        self._ladder(self.a)
+        self.dW *= 2.0 * self.a / (3.0 * self.n)                   # d/dn
         self.nb = self.n ** BETA
-        c = np.stack([np.ones(self.npts), rho[0], rho[1]])
+
+    def _forward(self, rho, g2):
+        self._set(rho, g2)
+        c = np.stack([np.ones(self.npts), rho])
 
         def make(j):
             idx, p, _ = self._p(j)
-            S = np.zeros((3, self.npts))
+            S = np.zeros((2, self.npts))
             S[:, idx] = p * self.nb[idx] * c[:, idx]
             return S
-        A, B = np.zeros((3, self.npts)), np.zeros((3, self.npts))  # sum p_i T_i and sum p_i' T_i
-        for i, T in self._convolve(make, 3, self.rungs):
+        A, B = np.zeros((2, self.npts)), np.zeros((2, self.npts))  # sum p_i T_i and sum p_i' T_i
+        for i, T in self._convolve(make, 2, self.rungs):
             idx, p, dp = self._p(i)
             A[:, idx] += p * T[:, idx]
             B[:, idx] += dp * T[:, idx]
-        self.A, self.B = _sum(comm, A), _sum(comm, B)
-        self.avg = self.A[1:] / self.A[0]
-        return 2.0 * (self.avg - rho) * self.a / self.lam ** 2
+        A, B = _sum(self.comm, A), _sum(self.comm, B)
+        return 2.0 * (A[1] / A[0] - rho) * self.a / self.lam ** 2, (A, B)
 
-    def backward(self, e_l):
-        """d E / d rho_s (2, N) through L, per grid weight, from e_l = d e / d L_s (2, N)."""
-        c2 = 2.0 / self.lam ** 2
-        gN = e_l * c2 * self.a / self.A[0]
-        g = np.concatenate([-np.sum(gN * self.avg, 0)[None], gN])
-        dn = np.sum(e_l * c2 * (self.avg - self.rho), 0) * 2.0 * self.a / (3.0 * self.n) + np.sum(g * self.B, 0)
+    def _backward(self, rho, g2, state, e_l):
+        self._set(rho, g2)
+        A, B = state
+        c2, avg = 2.0 / self.lam ** 2, A[1] / A[0]
+        gN = e_l * c2 * self.a / A[0]
+        g = np.stack([-gN * avg, gN])
+        dn = e_l * c2 * (avg - rho) * 2.0 * self.a / (3.0 * self.n) + np.sum(g * B, 0)
 
         def make(j):
             idx, p, _ = self._p(j)
-            S = np.zeros((3, self.npts))
+            S = np.zeros((2, self.npts))
             S[:, idx] = p * g[:, idx]
             return S
-        out = np.zeros((3, self.npts))                             # common (dn) part, then the two spin parts
-        for j, U in self._convolve(make, 3, self.rungs):
+        out = np.zeros((2, self.npts))                             # through n = 2 rho_s, and the averaged density itself
+        for j, U in self._convolve(make, 2, self.rungs):
             idx, p, dp = self._p(j)
             u = U[:, idx]
-            out[0, idx] += (dp * self.nb[idx] + p * BETA * self.nb[idx] / self.n[idx]) * (u[0] + np.sum(self.rho[:, idx] * u[1:], 0))
-            out[1:, idx] += p * self.nb[idx] * u[1:]
+            out[0, idx] += (dp * self.nb[idx] + p * BETA * self.nb[idx] / self.n[idx]) * (u[0] + rho[idx] * u[1])
+            out[1, idx] += p * self.nb[idx] * u[1]
         out = _sum(self.comm, out)
-        return out[1:] + out[0] + dn - e_l * c2 * self.a
+        return out[1] + 2.0 * (out[0] + dn) - e_l * c2 * self.a, np.zeros(self.npts)
+
+    def forward(self, rho, g2):
+        """L (2, N) on every rank from rho and |grad rho|^2 (2, N); each spin channel from its own density."""
+        self.rho, self.g2 = rho, g2
+        self.same = bool(np.array_equal(rho[0], rho[1]) and np.array_equal(g2[0], g2[1]))
+        q = [self._forward(rho[0], g2[0])]
+        q.append(q[0] if self.same else self._forward(rho[1], g2[1]))
+        self.state = [x[1] for x in q]
+        return np.stack([x[0] for x in q])
+
+    def backward(self, e_l):
+        """d E / d rho_s and d E / d |grad rho_s|^2, each (2, N), through L, per grid weight, from e_l = d e / d L_s (2, N)."""
+        same = self.same and np.array_equal(e_l[0], e_l[1])
+        out = [self._backward(self.rho[0], self.g2[0], self.state[0], e_l[0])]
+        out.append(out[0] if same else self._backward(self.rho[1], self.g2[1], self.state[1], e_l[1]))
+        return tuple(np.stack(x) for x in zip(*out))
 
 
-class GaussLaplacian(SmearedLaplacian):                         # form "gauss"
-    def __init__(self, lattice, shape, par, comm):
-        super().__init__(lattice, shape, par[0], comm)          # lam holds c
-        self.K_REF2 = (3 * np.pi ** 2 * par[1]) ** (2.0 / 3.0)
-
+class GaussLaplacian(SmearedLaplacian):                         # form "gauss"; lam holds c
     def _kernel(self, k2, a, b):
         return -k2 * np.exp(-k2 / (2 * self.lam * (a + b)))
 
-    J, X_C, K_REF2, EPS = 12, 100.0, (3 * np.pi ** 2 * 3e-3) ** (2.0 / 3.0), 1e-8
-
-    def _nodes(self, rungs):
-        lo, hi = np.log(self.K_REF2), np.log(self.X_C)
-        x = -np.cos(np.pi * np.asarray(rungs) / (self.J - 1))
-        return np.exp(lo + 0.5 * (x + 1) * (hi - lo))
-
-    def _width(self, rho):
-        """q_s and d q_s / d rho_s."""
-        r = np.maximum(rho, 0.0) + self.EPS
-        kf2 = (6 * np.pi ** 2 * r) ** (2.0 / 3.0)
-        y = (kf2 + self.K_REF2) / self.X_C
+    @staticmethod
+    def width(rho, g2, floor=Q_FLOOR):
+        """a, da/drho, da/d|grad rho|^2."""
+        n = np.maximum(rho, 0.0) + floor
+        kf2 = (6 * np.pi ** 2 * n) ** (2.0 / 3.0)
+        y = (kf2 + g2 / n ** 2) / X_C
         ex = np.exp(-(y + y ** 2 / 2 + y ** 3 / 3))
-        return self.X_C * (1 - ex), ex * (1 + y + y ** 2) * 2.0 * kf2 / (3.0 * r)
+        d = ex * (1 + y + y ** 2)
+        return X_C * (1 - ex), d * (2.0 * kf2 / (3.0 * n) - 2.0 * g2 / n ** 3), d / n ** 2
 
-    def _set(self, rho):
-        q, dq = self._width(rho)
-        J, lo, hi = self.J, np.log(self.K_REF2), np.log(self.X_C)
-        x = 2 * (np.log(q) - lo) / (hi - lo) - 1
-        T, dT = [np.ones_like(x), x], [np.zeros_like(x), np.ones_like(x)]
-        for _ in range(2, J):
-            dT.append(2 * T[-1] + 2 * x * dT[-1] - dT[-2])
-            T.append(2 * x * T[-1] - T[-2])
-        xj = -np.cos(np.pi * np.arange(J) / (J - 1))
-        c = np.ones(J); c[[0, -1]] = 2.0
-        M = 2.0 / (J - 1) * np.cos(np.arange(J)[:, None] * np.arccos(np.clip(xj, -1, 1))[None]) / c[:, None] / c[None]     # (k, j)
-        self.P = M.T @ np.stack(T)
-        self.dP = (M.T @ np.stack(dT)) * (2.0 / (hi - lo) * dq / q)
-        self.rungs = list(range(J))
-
-    def _p(self, i):
-        return slice(None), self.P[i], self.dP[i]
+    def _set(self, rho, g2):
+        self.a, self.da_n, self.da_g = self.width(rho, g2)
+        self._ladder(self.a)
 
     def _apply(self, f):
         """sum p_i G_ij * (p_j f) and sum p_i' G_ij * (p_j f)."""
@@ -200,27 +197,16 @@ class GaussLaplacian(SmearedLaplacian):                         # form "gauss"
             A[1, idx] += dp * T[0, idx]
         return _sum(self.comm, A)
 
-    def forward(self, rho):
-        self.rho, self.same = rho, bool(np.array_equal(rho[0], rho[1]))
-        L, self.B = np.empty_like(rho), np.empty_like(rho)
-        for s in range(2):
-            if s and self.same:
-                L[1], self.B[1] = L[0], self.B[0]
-                continue
-            self._set(rho[s])
-            L[s], self.B[s] = self._apply(rho[s])
-        return L
+    def _forward(self, rho, g2):
+        self._set(rho, g2)
+        L, B = self._apply(rho)
+        return L, B
 
-    def backward(self, e_l):
-        out = np.empty_like(e_l)
-        for s in range(2):
-            if s and self.same:
-                out[1] = out[0]
-                continue
-            self._set(self.rho[s])
-            U = self._apply(e_l[s])                             # the operator is symmetric
-            out[s] = e_l[s] * self.B[s] + U[0] + self.rho[s] * U[1]
-        return out
+    def _backward(self, rho, g2, B, e_l):
+        self._set(rho, g2)
+        U = self._apply(e_l)                                     # the operator is symmetric
+        d = e_l * B + rho * U[1]                                 # d E / d a
+        return U[0] + d * self.da_n, d * self.da_g
 
 
 def _sum(comm, x):
@@ -242,22 +228,26 @@ def evaluate(grid, rho, tau, comm, name, par=None, op=None):
     root = comm.Get_rank() == 0
     head = comm.bcast((grid.lattice, grid.shape) if root else None, root=0)
     op = op or operator(name, head[0], head[1], comm, par)
-    r = np.ascontiguousarray(rho.reshape(2, -1)) if root else np.empty((2, op.npts))
-    if comm.Get_size() > 1:
-        comm.Bcast(r, root=0)
-    L = op.forward(r)
-    e_l = np.empty((2, op.npts))
+    r, g2 = np.empty((2, op.npts)), np.empty((2, op.npts))
     if root:
         x, grad = point_inputs(grid, rho, tau, False, False)
+        r = np.ascontiguousarray(rho.reshape(2, -1))
+        g2 = np.ascontiguousarray((x.grad ** 2).sum(1))
+    if comm.Get_size() > 1:
+        comm.Bcast(r, root=0)
+        comm.Bcast(g2, root=0)
+    L = op.forward(r, g2)
+    e_l = np.empty((2, op.npts))
+    if root:
         x.lapl = np.ascontiguousarray(L)
         out = BeckeRoussel("BR").evaluate(x)
         e_l = np.ascontiguousarray(out.d_lapl)
     if comm.Get_size() > 1:
         comm.Bcast(e_l, root=0)
-    extra = op.backward(e_l)
+    extra, extra_g = op.backward(e_l)
     if not root:
         return None
     shp = grid.shape
-    v = np.stack([grid.assemble((out.d_rho[s] + extra[s]).reshape(shp), out.d_grad[s].reshape((3,) + shp)) for s in range(2)])
+    v = np.stack([grid.assemble((out.d_rho[s] + extra[s]).reshape(shp), (out.d_grad[s] + 2 * extra_g[s] * x.grad[s]).reshape((3,) + shp)) for s in range(2)])
     vt = np.stack([grid.project(out.d_tau[s].reshape(shp)) for s in range(2)])
     return GridResult(grid.weight * out.e_sum, v, vt, density_stats(grid, rho, tau, grad))
