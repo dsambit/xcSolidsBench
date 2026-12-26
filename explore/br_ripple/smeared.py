@@ -25,7 +25,13 @@ from xcsb.host.evaluate import GridResult, density_stats, point_inputs
 
 H, N_FLOOR, BETA = 0.30, 1e-8, 5.0 / 6.0
 Q_FLOOR, X_C, NU = 1e-7, 100.0, 0.1
-FORMS = {"BR-avg": ("avg", 0.10), "BR-gauss": ("gauss", 1.5)}                 # par: lam; c
+FORMS = {"BR-avg": ("avg", 0.10), "BR-gauss": ("gauss", 1.5), "BR-avg-H": ("avg", 0.10), "BR-gauss-H": ("gauss", 1.5)}       # par: lam; c
+ETA = {"BR-avg-H": -0.02321, "BR-gauss-H": 0.04954}      # modulation of the solved x (becke_roussel.py): self-consistent E(H) = -1/2 Ha (hydrogen.py)
+
+
+def base(name):
+    """The BR formula behind a smeared form."""
+    return BeckeRoussel("BR", ETA.get(name, 0.0))
 
 
 def _weights(t):
@@ -240,7 +246,7 @@ def evaluate(grid, rho, tau, comm, name, par=None, op=None):
     e_l = np.empty((2, op.npts))
     if root:
         x.lapl = np.ascontiguousarray(L)
-        out = BeckeRoussel("BR").evaluate(x)
+        out = base(name).evaluate(x)
         e_l = np.ascontiguousarray(out.d_lapl)
     if comm.Get_size() > 1:
         comm.Bcast(e_l, root=0)

@@ -62,7 +62,7 @@ def main():
     case = Case(make(), a.ecut, kmesh=k, occupations=occ, start="pbe-scaffold", mixing_beta=a.beta)
     wd = os.path.join(a.root, f"{a.system}_{a.functional}_{a.ecut:g}" + ("_simple" if a.mixer == "simple" else ""))
     f = a.functional if a.functional in smeared.FORMS else get(a.functional)
-    prov = {"name": f, "smeared": smeared.FORMS[f], "base": get("BR").provenance} if isinstance(f, str) else f.provenance
+    prov = {"name": f, "smeared": smeared.FORMS[f], "base": smeared.base(f).provenance} if isinstance(f, str) else f.provenance
     rec = {"system": a.system, "functional": prov, "case": case.as_dict(), "provenance": code_provenance(),
            "ranks": comm.Get_size(), "npool": a.npool, "mixer": a.mixer, "status": "running", "phases": {}}
     t0 = time.time()

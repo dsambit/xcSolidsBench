@@ -4,6 +4,9 @@
     (x - 2) e^(2x/3) / x = u,      x_c = X - softplus(k (X - x)) / k      with F(X) = f_max, k = 8
     e = -(1/2) rho (8 pi rho)^(1/3) G(x_c),    G(x) = e^(x/3) (1 - e^(-x) - x e^(-x)/2) / x
 
+With eta != 0 the solved x is multiplied by 1 + eta m, m = 2 tau_W^2 / (tau_W^2 + tau^2 + TAU_FLOOR^2), before the cap (m = 1 for one
+orbital, 0 in the uniform gas; tau_W = |grad rho|^2 / (8 rho)).
+
 Names: "BR" (w_L = 1, the model) and "BR-noLapl" (w_L = 0, a control: the same formula without the Laplacian).
 Points with rho_sigma < RHO_MIN carry no energy and no potential.
 """
@@ -13,7 +16,7 @@ import numpy as np
 
 from .contract import PointFunctional, PointInputs, PointOutputs
 
-F_MAX, SHARPNESS, RHO_MIN = 5.0, 8.0, 1e-9
+F_MAX, SHARPNESS, RHO_MIN, TAU_FLOOR = 5.0, 8.0, 1e-9, 1e-8
 C_U = (2.0 / 3.0) * np.pi ** (2.0 / 3.0)
 C_E = -0.5 * (8.0 * np.pi) ** (1.0 / 3.0)
 CX_SPIN = -0.75 * (6.0 / np.pi) ** (1.0 / 3.0)       # e_x^LDA = CX_SPIN rho_sigma^(4/3)
@@ -60,13 +63,13 @@ class BeckeRoussel(PointFunctional):
     uses_laplacian = True
     is_meta = True
 
-    def __init__(self, name: str):
-        self.name, self.w_lapl = name, NAMES[name]
+    def __init__(self, name: str, eta: float = 0.0):
+        self.name, self.w_lapl, self.eta = name, NAMES[name], eta
 
     @property
     def provenance(self) -> dict:
         return {"name": self.name, "kind": "becke_roussel", "w_lapl": self.w_lapl, "lambda": 1.0, "f_max": F_MAX,
-                "sharpness": SHARPNESS, "rho_min": RHO_MIN}
+                "sharpness": SHARPNESS, "rho_min": RHO_MIN, "eta": self.eta}
 
     def evaluate(self, x: PointInputs) -> PointOutputs:
         ok = x.rho > RHO_MIN
@@ -76,17 +79,23 @@ class BeckeRoussel(PointFunctional):
         r53 = r ** (5.0 / 3.0)
         u = q / (C_U * r53)
         z = solve_x(u)
-        t = SHARPNESS * (X_CAP - z)
+        tw = g2 / (8.0 * r)
+        s = tw ** 2 + x.tau ** 2 + TAU_FLOOR ** 2
+        f = 1.0 + 2.0 * self.eta * tw ** 2 / s                                  # the modulation; z below is the modulated x
+        t = SHARPNESS * (X_CAP - z * f)
         xc = X_CAP - np.logaddexp(0.0, t) / SHARPNESS
         dxc = 1.0 / (1.0 + np.exp(-np.clip(t, -700, 700)))
-        dxdu = 3.0 * z * z * np.exp(-2.0 * z / 3.0) / (2.0 * (z * z - 2.0 * z + 3.0))
+        dxdu = f * 3.0 * z * z * np.exp(-2.0 * z / 3.0) / (2.0 * (z * z - 2.0 * z + 3.0))
         g, dg = _g(xc)
         e = C_E * r ** (4.0 / 3.0) * g
-        e_u = C_E * r ** (4.0 / 3.0) * dg * dxc * dxdu
+        e_z = C_E * r ** (4.0 / 3.0) * dg * dxc                                 # d e / d (modulated x)
+        e_u = e_z * dxdu
+        e_w = e_z * z * 4.0 * self.eta * tw * (s - tw ** 2) / s ** 2             # d e / d tau_W and d e / d tau through the modulation
+        e_t = -e_z * z * 4.0 * self.eta * tw ** 2 * x.tau / s ** 2
         e_q = e_u / (C_U * r53)
         dq_r = -g2 / (12.0 * r * r)                                             # d Q / d rho at fixed grad, tau, lap
         m = ok.astype(float)
-        d_rho = m * (4.0 / 3.0 * e / r - 5.0 / 3.0 * u * e_u / r + e_q * dq_r)
-        d_grad = (m * e_q / (6.0 * r))[:, None] * x.grad
-        return PointOutputs(float(np.sum(m * e)), d_rho, d_grad, -2.0 / 3.0 * m * e_q, m * e_q * self.w_lapl / 6.0,
+        d_rho = m * (4.0 / 3.0 * e / r - 5.0 / 3.0 * u * e_u / r + e_q * dq_r - e_w * tw / r)
+        d_grad = (m * (e_q / 6.0 + e_w / 4.0) / r)[:, None] * x.grad
+        return PointOutputs(float(np.sum(m * e)), d_rho, d_grad, m * (e_t - 2.0 / 3.0 * e_q), m * e_q * self.w_lapl / 6.0,
                             np.zeros_like(x.hess), extra={"e": np.sum(m * e, axis=0)})

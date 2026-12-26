@@ -4,6 +4,7 @@ import pytest
 
 from xcsb.bench.structures import fcc, fcc111_slab, neighbours
 from xcsb.functional import get
+from xcsb.functional.becke_roussel import BeckeRoussel
 from xcsb.functional.contract import PointInputs
 
 
@@ -16,9 +17,9 @@ def inputs(n=400, seed=1):
     return PointInputs(rho, grad, tau, r.normal(size=(2, n)) * 3 * rho * kf ** 2, np.zeros((2, 6, n)))
 
 
-@pytest.mark.parametrize("name", ["BR", "BR-noLapl"])
-def test_derivatives(name):
-    f, x = get(name), inputs()
+@pytest.mark.parametrize("name, eta", [("BR", 0.0), ("BR-noLapl", 0.0), ("BR", -0.1), ("BR", 0.1)])
+def test_derivatives(name, eta):
+    f, x = BeckeRoussel(name, eta), inputs()
     out = f.evaluate(x).validate(x.n)
     for field, d in (("rho", out.d_rho), ("tau", out.d_tau), ("lapl", out.d_lapl), ("grad", out.d_grad)):
         a = getattr(x, field)
@@ -41,6 +42,15 @@ def test_hydrogen_uncapped_region_exact():
                     np.stack([(4 - 4 / r) * n, z]), np.zeros((2, 6, 20)))
     exact = -0.5 * n * (1 / r - np.exp(-2 * r) * (1 + 1 / r))
     assert np.max(np.abs(get("BR").evaluate(x).extra["e"] / exact - 1)) < 1e-9
+
+
+def test_modulation_vanishes_in_the_gas():
+    """No change of the energy up to second order in the gradient: the change falls with its fourth power."""
+    rho = np.full((2, 1), 0.03)
+    tau = 0.3 * (6 * np.pi ** 2) ** (2 / 3) * rho ** (5 / 3)
+    e = lambda f, g: f.evaluate(PointInputs(rho, np.full((2, 3, 1), g), tau, np.zeros((2, 1)), np.zeros((2, 6, 1)))).e_sum
+    d = [e(BeckeRoussel("BR", 0.1), g) - e(BeckeRoussel("BR"), g) for g in (0.0, 2e-3, 4e-3)]
+    assert d[0] == 0.0 and abs(d[2] / d[1] / 16 - 1) < 0.02
 
 
 def test_zero_density():

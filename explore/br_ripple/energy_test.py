@@ -29,7 +29,7 @@ SerialComm.alltoall = getattr(SerialComm, "alltoall", lambda self, x: x)
 
 def test(name, path, comm):
     d = np.load(path + "/fields.npz")
-    base = get("BR") if name in smeared.FORMS else get(name)
+    base = smeared.base(name) if name in smeared.FORMS else get(name)
     rho, tau = np.maximum(d["rho"], 1e-14), np.maximum(d["tau"], 0.0)
     g = SpectralGrid(d["lattice"], rho.shape[1:], float(d["ecutrho"]))
     op = smeared.operator(name, g.lattice, g.shape, SerialComm()) if name in smeared.FORMS else None

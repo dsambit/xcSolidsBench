@@ -60,5 +60,5 @@ if len(sys.argv) > 1:
     line = [(i, N // 2, N // 2) for i in range(N // 2, N - 10, 6)]
     for form in FORMS:
         L = operator(form, a * np.eye(3), (N,) * 3, C).forward(np.stack([n.ravel()] * 2), np.stack([(4 * R ** 2 / (R ** 2 + 1) * n ** 2).ravel()] * 2))[0].reshape(n.shape)
-        x = np.interp([R[i] for i in line], r, an.smear(form[3:], r, w, d, -2 * r / np.sqrt(r ** 2 + 1) * d) / d)
+        x = np.interp([R[i] for i in line], r, an.smear(FORMS[form][0], r, w, d, -2 * r / np.sqrt(r ** 2 + 1) * d) / d)
         print(f"{form}, L/n at r, grid (exact): " + "  ".join(f"{R[i]:.2f}: {L[i] / n[i]:.3f} ({y:.3f})" for i, y in zip(line, x)))
