@@ -141,7 +141,7 @@ It defines a local average of the density, and the difference from this average 
 \kappa^2=k_F^2+\nu\,\frac{|\nabla\rho|^2}{\rho^2},\qquad k_F=(6\pi^2\rho)^{1/3},\qquad\nu=0.1 .
 \label{eq:kappa}
 \end{equation}
-The first term follows the density. The second one keeps the smearing length finite in density tails (Section~\ref{sec:atoms}). Near nuclei $\kappa^2$ is limited smoothly to 100~bohr$^{-2}$.
+The first term follows the density. The second one keeps the smearing length finite in density tails (Section~\ref{sec:atoms}).
 The exponent of the Gaussian is again symmetric in the two points,
 \begin{equation}
 A=\frac c2\bigl[\kappa^2(\rr)+\kappa^2(\rr')\bigr],\qquad c=1.5 .
@@ -153,7 +153,9 @@ The density is averaged with the Laplacian of the normalized Gaussian,
 \label{eq:gauss}
 \end{equation}
 
-\paragraph{In the calculations} a tolerance of $10^{-8}$ (mean-difference) or $10^{-7}$~bohr$^{-3}$ (Gaussian-filtered) is added to the density in the width. The potential is the exact derivative of the
+\paragraph{In the calculations} a tolerance of $10^{-8}$ (mean-difference) or $10^{-7}$~bohr$^{-3}$ (Gaussian-filtered) is added to the density in the width. In the Gaussian-filtered form $\kappa^2$ is also limited smoothly to $10^5$~bohr$^{-2}$. This is above its value at the nucleus of every atom up to $Z=110$, so it too is only a tolerance.
+Apart from these tolerances both forms keep the uniform scaling of exchange, $E_x[\rho_\gamma]=\gamma E_x[\rho]$ with $\rho_\gamma(\rr)=\gamma^3\rho(\gamma\rr)$. With them, and with the constants of Section~\ref{sec:normed},
+the deviation for H, Ne, P and Ar is at most 0.04\% for $0.2\le\gamma\le10$. At $\gamma=0.1$ it is at most 0.02\% for Ne, P and Ar, and 0.3\% for H. The potential is the exact derivative of the
 discretized energy. It agrees with finite differences of the energy to nine digits.
 
 \section{When does a ripple lower the energy?}\label{sec:gas}
@@ -297,7 +299,7 @@ strengths used in this note. Last line: a Laplacian that does not respond to the
 
 For the H atom with the point Laplacian the BR hole is exact, apart from the cap. Smearing breaks this (Figure~\ref{fig:h}, Table~\ref{tab:atoms}). The smeared Laplacian
 stays finite at the nucleus, where $\nabla^2\rho\to-4\rho/r$ diverges. The mean-difference Laplacian is closer to the point value there. It changes the energy of H by $-1.5$~mHa, the Gaussian-filtered one by $+5.9$~mHa.
-For Ne the point Laplacian gives an exchange energy that is too low by 76~mHa. The mean-difference Laplacian is too low by 45~mHa and the Gaussian-filtered one too high by 46~mHa.
+For Ne the point Laplacian gives an exchange energy that is too low by 76~mHa. The mean-difference Laplacian is too low by 45~mHa and the Gaussian-filtered one too high by 37~mHa.
 
 \paragraph{Tail.} In the tail the mean-difference Laplacian first falls below the point value. Beyond 10~bohr, where $\rho<10^{-9}$~bohr$^{-3}$, it rises above it and keeps growing, because its smearing length grows without limit. The Gaussian-filtered Laplacian rises above the point value from 3~bohr on. Its Gaussian is wide there and reaches into the denser region. For
 $\rho\propto\ee^{-2\zeta r}$ the average of the exponential enhances the Laplacian by $\ee^{\zeta^2/A}$. Without the gradient term $A$ goes to zero with the
@@ -309,7 +311,7 @@ for every decay rate, as long as the density is well above the tolerance. In Fig
 
 \paragraph{Why the gradient term must be weak.} The gradient in the width adds a divergence term to the exchange potential, which contains one more derivative of the density.
 Table~\ref{tab:nu} shows its effect on fixed densities of atoms. With $\nu=1$ the potential oscillates between the shells. Up to $\nu=0.1$ it is about as smooth as
-without the gradient. Only the minority spin of P becomes somewhat rougher. Hence the choice $\nu=0.1$.
+without the gradient. Hence the choice $\nu=0.1$.
 
 \begin{table}[!htb]
 \centering\small
@@ -453,8 +455,8 @@ derivative, including the response of $\Lt$. More functions or grid points chang
 \end{figure}
 
 \paragraph{What it does.} A change of $x$ by 2 to 5\% is enough (Table~\ref{tab:normed}). The point Laplacian itself misses $-\tfrac12$~Ha by 1.5~mHa, because its exchange energy is exact at the exact density but not
-stationary there. For He$^+$, which is not fitted, the error falls to about 1~mHa with both forms. For the Gaussian-filtered Laplacian the exchange energies of all
-five many-electron atoms improve as well. For the mean-difference Laplacian He and Ne improve, N keeps its error with the other sign, and P and Ar become worse. The roughness of the exchange potential of these atoms changes by at
+stationary there. For He$^+$, which is not fitted, the error falls to about 1~mHa with both forms. For the Gaussian-filtered Laplacian the exchange energies of He, N, P and Ar
+improve as well, and that of Ne becomes worse. For the mean-difference Laplacian He and Ne improve, N keeps its error with the other sign, and P and Ar become worse. The roughness of the exchange potential of these atoms changes by at
 most 0.12~Ha.
 
 \paragraph{What it does not do.} The condition fixes one number, the energy. It does not make the hole of H exact at every point (Figure~\ref{fig:normed}): close to the nucleus $x$ remains too
@@ -469,8 +471,8 @@ at practical cutoffs. In a dense $d$ metal such as Pt it is hidden up to 100~Ry 
 \item Replacing $\nabla^2\rho$ by either smeared form is enough. No other change of the BR formula is needed for the systems tested here.
 \item The Gaussian-filtered Laplacian has the larger margin and the later onset, $r_s=19$ against $3.6$. The mean-difference Laplacian changes the energy of H less.
 \item The gradient term in the width of the Gaussian-filtered Laplacian limits the error of the Laplacian in tails. It must stay weak, $\nu\approx0.1$, to keep the potential smooth.
-\item A modulation of the solved hole in one-orbital regions, with one constant per form, gives the exact self-consistent energy of H. It improves all atoms tested with the Gaussian-filtered Laplacian, but not P and Ar
-with the mean-difference Laplacian.
+\item A modulation of the solved hole in one-orbital regions, with one constant per form, gives the exact self-consistent energy of H. With the Gaussian-filtered Laplacian it also improves He$^+$, He, N, P and Ar, but not Ne. With the mean-difference Laplacian P and Ar
+become worse.
 \item Regions of very low density remain formally unstable with a smearing length that follows $k_F^{-1}$. In the slabs they lie in the vacuum tail, hold very few
 electrons and did not disturb the calculations.
 \end{enumerate}
