@@ -36,8 +36,8 @@
 \noindent We ask when the total Kohn--Sham (KS) or generalized Kohn--Sham energy is locally convex at its self-consistent ground state, for
 exchange--correlation (XC) functionals that use the Laplacian of the spin density in a smeared form. The Laplacian acts on a Gaussian whose width
 depends on the density and, mildly, on its gradient at both points of the average. The width uses one spin only, so the form can be used in an
-exchange hole. A negative curvature with respect to the ordinary Laplacian lowers the energy as $k^4$ for short waves. With the smeared Laplacian all
-XC terms grow at most as $k^2$. The gradient in the width leaves a definite $k^2$ term, which we give in closed form. It enters the short-wave
+exchange hole. With the ordinary Laplacian the integrand must be convex in it, because a negative curvature lowers the energy as $k^4$ for short waves.
+We show that no exchange hole can be convex for all values of the Laplacian. With the smeared Laplacian all XC terms grow at most as $k^2$. The gradient in the width leaves a definite $k^2$ term, which we give in closed form. It enters the short-wave
 condition on the same footing as the curvature with respect to $\nabla\rho_s$. In atoms it takes less than 1\% of the kinetic energy for
 Becke--Roussel exchange. We prove the expansion of the energy to second order, a lower bound for the second variation, and a sufficient condition for
 local convexity. In the uniform gas the gradient drops out, and the tolerated negative curvature is one number for each strength of the smearing. The
@@ -60,13 +60,13 @@ The question concerns the total energy, not the XC energy alone. LDA exchange is
 curvature the gap, the kinetic energy and the Hartree energy can absorb.
 
 \subsection{Why the Laplacian is smeared}
-A change of an orbital with wave number $k$ changes $\nabla\rho$ and $\tau$ in proportion to $k$, and $\nabla^2\rho$ in proportion to $k^2$. A negative
-second derivative of the integrand with respect to $\nabla^2\rho$ therefore lowers the energy as $k^4$, while the kinetic energy rises only as $k^2$.
-No gap can compensate this, and the lowest eigenvalue runs to $-\infty$ as the basis grows. If the Laplacian is averaged with a Gaussian of exponent
-$A$, the factor $k^2$ becomes $k^2\ee^{-k^2/4A}$, which is bounded.
+A change of an orbital with wave number $k$ changes $\nabla\rho$ and $\tau$ in proportion to $k$, and $\nabla^2\rho$ in proportion to $k^2$. A negative second derivative of the integrand with respect to $\nabla^2\rho$ therefore lowers
+the energy as $k^4$, while the kinetic energy rises only as $k^2$. The integrand must be convex in the Laplacian. An exchange hole cannot be, because its energy is never positive (Sec.~\ref{sec:ord}). Smearing removes the $k^4$ term.
 
 \subsection{Results}
 \begin{enumerate}[label=(\roman*),nosep]
+\item With the ordinary Laplacian the integrand must be convex in $\nabla^2\rho_s$ (Proposition~\ref{thm:k4}). No exchange hole that depends on
+$\nabla^2\rho_s$ has this property for all densities (Proposition~\ref{thm:nohole}).
 \item The smeared Laplacian vanishes in the uniform gas, equals $\nabla^2\rho_s$ to second order in the gradients, and uses one spin only
 (Sec.~\ref{sec:2}).
 \item The second variation has a closed form (Theorem~\ref{thm:second}).
@@ -81,9 +81,127 @@ depend on the density (Sec.~\ref{sec:gas}).
 \item The strength of the gradient term is limited by the smoothness of the potential, not by convexity (Sec.~\ref{sec:nu}).
 \end{enumerate}
 
+\section{The ordinary Laplacian}\label{sec:ord}
+Atomic units are used. This section asks what a functional of the ordinary Laplacian must satisfy, and shows that no exchange hole can satisfy it.
+
+\subsection{Energy and second variation}
+Let $\varphi_{is}$ be the occupied orbitals of spin $s$, $\rho_s=\sum_i|\varphi_{is}|^2$ their density, $\w_s=\nabla\rho_s$ and $\tau_s=\frac12\sum_i|\nabla\varphi_{is}|^2$. The total energy is
+\begin{equation}\label{eq:energy}
+E=\sum_{is}\tfrac12\|\nabla\varphi_{is}\|^2+\int v_{\rm ext}n\,\dd^3r+\tfrac12J(n,n)+\int e(\rho_s,\w_s,\tau_s,L_s)\,\dd^3r,
+\end{equation}
+with $n=\rho_\uparrow+\rho_\downarrow$ and $J(f,g)=\iint f(\rr)g(\rr')\,|\rr-\rr'|^{-1}\,\dd^3r\,\dd^3r'$. Here $L_s=\nabla^2\rho_s$. No model form of $e$ is assumed. Subscripts denote its derivatives, for example
+$e_L=\partial e/\partial L$.
+
+Fix one spin and drop its label. Let $U=(u_1,\dots)$ be functions orthogonal to the occupied orbitals $\Phi$, with overlap matrix $S=U^\dagger U$. Then
+\begin{equation}\label{eq:path}
+\Phi(u)=(\Phi+U)(1+S)^{-1/2}
+\end{equation}
+is a row of orthonormal orbitals, and every determinant near the ground state has this form. Along the path $tu$ the local variables change in first order by
+\begin{equation}\label{eq:first}
+f=\delta\rho=2\,\mathrm{Re}\sum_i\bar\varphi_iu_i,\qquad \delta\w=\nabla f,\qquad\delta\tau=\mathrm{Re}\sum_i\nabla\bar\varphi_i\cdot\nabla u_i,\qquad\delta L=\nabla^2f .
+\end{equation}
+With $\delta j=(f,\nabla f,\delta\tau,\delta L)$, the matrix $\mathsf H$ of second derivatives of $e$, and the KS operator $h$ the coefficient of $t^2$ in the energy is
+\begin{equation}\label{eq:Qord}
+\Q[u]=\sum_{is}\langle u_{is}|h_s-\varepsilon_{is}|u_{is}\rangle+\tfrac12J(\delta n,\delta n)+\tfrac12\int\sum_{ss'}\delta j_s^{\mathsf T}\mathsf H^{ss'}\delta j_{s'}\,\dd^3r .
+\end{equation}
+
+\subsection{The condition for short waves}
+Near the points considered below the occupied orbitals are smooth and real, and $e$ is a smooth function of its variables.
+\begin{proposition}[Convexity in the Laplacian]\label{thm:k4}
+If $\Q[u]\ge-C\|u\|^2$ for all admissible $u$, then the matrix $e_{L_sL_{s'}}$ has no negative eigenvalue at any point where the spin densities are positive. For one spin this means $e_{LL}\ge0$.
+\end{proposition}
+\begin{proof}
+Let $\chi$ be a smooth function concentrated near the point and $c_s$ two real numbers. Take $u_{is}=c_s\varphi_{is}\,\chi\cos\kk\cdot\rr$. The projection that makes $u$ orthogonal to the occupied orbitals changes it by less than every
+inverse power of $k$. Then $\delta L_s=-2k^2c_s\rho_s\chi\cos\kk\cdot\rr+O(k)$, while $\nabla f$, $\delta\tau$ and $\nabla u$ are $O(k)$. All terms of Eq.~\eqref{eq:Qord} without two factors $\delta L$ are at most of order $k^3$. The
+mean of $\cos^2$ is $\frac12$, so
+\begin{equation}\label{eq:k4}
+\frac{\Q[u]}{k^4}\longrightarrow\int\chi^2\sum_{ss'}c_sc_{s'}\,\rho_s\rho_{s'}\,e_{L_sL_{s'}}\,\dd^3r .
+\end{equation}
+$\|u\|$ stays bounded. The limit must not be negative, for any $\chi$ and $c_s$.
+\end{proof}
+The violation cannot be repaired by the gap, the kinetic energy or the Hartree energy, which grow at most as $k^2$. A small region with $e_{LL}<0$ is enough to send the lowest eigenvalue to $-\infty$ in a growing basis. A finite basis
+can hide it. The kinetic energy of the same wave is $\frac14k^2\rho$ per volume, so the energy is lowered from about $4\rho\,|e_{LL}|\,k^2=1$ on.
+
+\subsection{No exchange hole can satisfy it}
+An exchange hole $h$ is never positive. This fixes the sign of its energy density,
+\begin{equation}\label{eq:holee}
+e=\frac\rho2\int\frac{h(u)}u\,\dd^3u\le0 ,
+\end{equation}
+for every value of the variables that enter the hole.
+\begin{proposition}[No convex exchange hole]\label{thm:nohole}
+Let $h\le0$ for all real $L$, at fixed $\rho$, $\w$ and $\tau$. If $e$ is convex in $L$ on the whole real line, it does not depend on $L$. If $e$ depends on $L$ and is twice differentiable, then $e_{LL}<0$ on some interval.
+\end{proposition}
+\begin{proof}
+Suppose $e$ is convex and not constant. Then it has a supporting line with a slope $m\ne0$ at some $L_0$, $e(L)\ge e(L_0)+m(L-L_0)$. The right side grows beyond every bound for $L\to\infty$ or $L\to-\infty$. This contradicts
+Eq.~\eqref{eq:holee}. If $e_{LL}\ge0$ everywhere, $e$ is convex, which gives the second statement.
+\end{proof}
+All values of $L$ do occur. At a point, $L=2\sum_i(|\nabla\varphi_i|^2+\varphi_i\nabla^2\varphi_i)$, and $\nabla^2\varphi_i$ can take any value while $\rho$, $\w$ and $\tau$ stay fixed.
+
+Propositions~\ref{thm:k4} and \ref{thm:nohole} together say: an exchange hole that depends on the ordinary Laplacian is unstable against short waves for every density that enters its concave range. The proof uses only that $e$ is
+bounded from above. No other formula for the hole removes the problem. It can only move the concave range to values of $L$ that are rare. The Becke--Roussel hole \cite{br} is an example. Its variable is
+\begin{equation}\label{eq:Qhat}
+\hat Q=\frac{L-4\,(\tau-|\w|^2/8\rho)}{4\pi^{2/3}\rho^{5/3}} ,
+\end{equation}
+and $e$ is concave for $\hat Q<-0.86$. The uniform gas has $\hat Q=-2.12$ at every density and lies inside this range.
+
+\subsection{The second condition, with the kinetic energy density}
+Orbital changes that leave the density unchanged escape the $k^4$ term. They change only $\tau$. If $e$ depends on $\tau$, a condition of order $k^2$ remains.
+\begin{proposition}\label{thm:k2}
+Let $e_{LL}>0$ near a point where one spin with at least two occupied orbitals is considered, and let $\Q[u]\ge-C\|u\|^2$. Then at this point, for every unit vector $\hat\kk$,
+\begin{equation}\label{eq:k2}
+1+e_\tau+\Bigl(e_{\tau\tau}-\frac{e_{\tau L}^2}{e_{LL}}\Bigr)\Bigl[\sum_i(\hat\kk\cdot\nabla\varphi_i)^2-\frac{(\hat\kk\cdot\nabla\rho)^2}{4\rho}\Bigr]\ge0 .
+\end{equation}
+\end{proposition}
+\begin{proof}
+Choose smooth functions $b_i$ with $\sum_i\varphi_ib_i=0$ near the point, a smooth function $p$, and
+\[
+u_i=\chi\Bigl[b_i\cos\kk\cdot\rr+\frac{p\,\varphi_i}{2\rho\,k}\sin\kk\cdot\rr\Bigr].
+\]
+The first part does not change the density, and $f=\chi\,p\,k^{-1}\sin\kk\cdot\rr$. Hence $\nabla f=O(1)$, and with $q=\sum_ib_i\,\hat\kk\cdot\nabla\varphi_i$
+\[
+\delta L=-k\,\chi\,p\,\sin\kk\cdot\rr+O(1),\qquad\delta\tau=-k\,\chi\,q\,\sin\kk\cdot\rr+O(1).
+\]
+The kinetic part of $h$ contains $\frac12(1+e_\tau)|\nabla u|^2$. In the limit
+\begin{equation}
+\frac{\Q[u]}{k^2}\longrightarrow\frac14\int\chi^2\Bigl[(1+e_\tau)\sum_ib_i^2+e_{LL}\,p^2+2e_{\tau L}\,pq+e_{\tau\tau}\,q^2\Bigr]\dd^3r .
+\end{equation}
+The energy chooses the best $p=-e_{\tau L}q/e_{LL}$, which leaves $(e_{\tau\tau}-e_{\tau L}^2/e_{LL})\,q^2$. The largest $q^2$ for $\sum_ib_i^2=1$ and $\sum_i\varphi_ib_i=0$ is the squared length of the vector
+$\hat\kk\cdot\nabla\varphi_i$ after its component along $\varphi_i$ is removed. This is the bracket in Eq.~\eqref{eq:k2}.
+\end{proof}
+Without $\tau$ the condition reads $1\ge0$. For one orbital the bracket is zero.
+
+A slightly stronger form of the two conditions is also sufficient for a bound in every basis. We show this where no nuclei or density tails interfere. Both conditions must hold with a margin, and the bracket of Eq.~\eqref{eq:k2} is replaced by its sum over three orthogonal directions,
+\begin{equation}\label{eq:trace}
+\sum_i|\nabla\varphi_i|^2-\frac{|\nabla\rho|^2}{4\rho}=2\,(\tau-\tau_W),\qquad\tau_W=\frac{|\nabla\rho|^2}{8\rho}.
+\end{equation}
+\begin{proposition}[Converse]\label{thm:conv}
+Consider one spin in a periodic cell with smooth real orbitals, positive density and bounded external potential. Write $G=e_{\tau\tau}-e_{\tau L}^2/e_{LL}$, and let $e$ be smooth. If there are constants $c_0,\vartheta>0$ with
+\begin{equation}\label{eq:suffL}
+e_{LL}\ge c_0,\qquad 1+e_\tau+2\min(G,0)\,(\tau-\tau_W)\ge\vartheta
+\end{equation}
+at every point, then $\Q[u]\ge\frac14\vartheta\|\nabla u\|^2-C\|u\|^2$ for all admissible $u$.
+\end{proposition}
+\begin{proof}
+Below, $\eta>0$ is as small as we like, and $C$ depends on $\eta$. The first term of Eq.~\eqref{eq:Qord} is at least $\frac12\int(1+e_\tau)|\nabla u|^2-\eta\|\nabla u\|^2-C\|u\|^2$, and the Hartree term is not negative. Completing the square,
+\[
+\tfrac12\bigl(e_{LL}\delta L^2+2e_{\tau L}\delta\tau\,\delta L+e_{\tau\tau}\delta\tau^2\bigr)=\tfrac12e_{LL}\Bigl(\delta L+\frac{e_{\tau L}}{e_{LL}}\delta\tau\Bigr)^2+\tfrac12G\,\delta\tau^2 .
+\]
+A small part of the square bounds $\delta L$ itself: it is at least $\kappa\|\delta L\|^2-\eta\|\delta\tau\|^2$ for some $\kappa>0$ that depends on $\eta$. All other second derivatives multiply $f$ or $\nabla f$. They cost at most
+$\frac12\kappa\|\delta L\|^2+\eta\|\delta\tau\|^2+C(\|\nabla f\|^2+\|f\|^2)$. Since $\|\nabla f\|^2=-\int f\,\delta L$, the gradient is absorbed by $\frac14\kappa\|\delta L\|^2+C\|f\|^2$. With $\|f\|\le C\|u\|$ and
+$\|\delta\tau\|\le C\|\nabla u\|$ this gives
+\[
+\Q[u]\ge\tfrac12\int\bigl[(1+e_\tau)|\nabla u|^2+G\,\delta\tau^2\bigr]\dd^3r+\tfrac14\kappa\|\delta L\|^2-\eta\|\nabla u\|^2-C\|u\|^2 .
+\]
+It remains to bound $\delta\tau$. At each point write $\nabla u_i=\varphi_i\,\bm c+\bm b_i$ with $\sum_i\varphi_i\bm b_i=0$. Then $\sum_i|\bm b_i|^2\le|\nabla u|^2$ and $\bm c=(\frac12\nabla f-\sum_iu_i\nabla\varphi_i)/\rho$, so
+$\|\bm c\|\le C(\|\nabla f\|+\|u\|)$. In $\delta\tau=\frac12\nabla\rho\cdot\bm c+\sum_i\nabla\varphi_i\cdot\bm b_i$ the first part is absorbed as before. The square of the second is at most $2(\tau-\tau_W)\,|\nabla u|^2$, by
+Eq.~\eqref{eq:trace} and the Cauchy--Schwarz inequality. Equation~\eqref{eq:suffL} leaves $\frac12\vartheta\|\nabla u\|^2$, and $\eta$ is chosen to use up at most half of it.
+\end{proof}
+For a functional without $\tau$, $e_{LL}\ge c_0$ alone is enough. By Proposition~\ref{thm:nohole} no exchange hole has this property for all $L$. The way out is to change the variable. If the Laplacian is averaged with a Gaussian of exponent
+$A$, the factor $k^2$ in $\delta L$ becomes $k^2\ee^{-k^2/4A}$, which is bounded. The $k^4$ term disappears, and the sign of $e_{LL}$ is free.
+
 \section{The smeared Laplacian}\label{sec:2}
 \subsection{Definition}
-Atomic units are used. Let $\rho_s$ be the density of spin $s$. How far it should be smeared at a point is decided by a local wave number $\kappa_s$. It contains the local Fermi wave vector, and
+How far the density $\rho_s$ should be smeared at a point is decided by a local wave number $\kappa_s$. It contains the local Fermi wave vector, and
 a measure of how fast the density changes:
 \begin{equation}\label{eq:kappa}
 \kappa_s^2=(6\pi^2n_s)^{2/3}+\nu\,\frac{|\nabla\rho_s|^2}{n_s^2},\qquad n_s=\rho_s+\epsilon,\qquad\nu=0.1 .
@@ -152,24 +270,10 @@ gradient term is switched off and the ratio grows again. A functional should the
 derivative $e_{L_s}$ should vanish with $\rho_s$.
 
 \subsection{Energy}
-With $\w_s=\nabla\rho_s$ and $\tau_s=\frac12\sum_i|\nabla\varphi_{is}|^2$ the total energy of the orbitals is
-\begin{equation}\label{eq:energy}
-E=\sum_{is}\tfrac12\|\nabla\varphi_{is}\|^2+\int v_{\rm ext}n\,\dd^3r+\tfrac12J(n,n)+\int e(\rho_s,\w_s,\tau_s,\Lt_s)\,\dd^3r,
-\end{equation}
-with $n=\rho_\uparrow+\rho_\downarrow$ and $J(f,g)=\iint f(\rr)g(\rr')\,|\rr-\rr'|^{-1}\,\dd^3r\,\dd^3r'$. No model form of $e$ is assumed. Subscripts denote its derivatives, for example $e_L=\partial e/\partial\Lt$.
+The total energy is Eq.~\eqref{eq:energy} with $L_s=\Lt_s$. From here on $e_L$ is the derivative with respect to $\Lt$.
 
 \section{First and second variation}\label{sec:3}
-Fix one spin and drop its label.
-
-\subsection{Path and local variables}
-Let $U=(u_1,\dots)$ be functions orthogonal to the occupied orbitals $\Phi$, with overlap matrix $S=U^\dagger U$. Then
-\begin{equation}\label{eq:path}
-\Phi(u)=(\Phi+U)(1+S)^{-1/2}
-\end{equation}
-is a row of orthonormal orbitals, and every determinant near the ground state has this form. Along the path $tu$ the local variables change in first order by
-\begin{equation}\label{eq:first}
-f=\delta\rho=2\,\mathrm{Re}\sum_i\bar\varphi_iu_i,\qquad \delta\w=\nabla f,\qquad\delta\tau=\mathrm{Re}\sum_i\nabla\bar\varphi_i\cdot\nabla u_i .
-\end{equation}
+We follow the path \eqref{eq:path} again, for one spin without its label. The changes $f$, $\nabla f$ and $\delta\tau$ of Eq.~\eqref{eq:first} stay the same. Only the change of the Laplacian is new.
 
 \subsection{First variation}
 The width is a function $a(\rho,\w)$ and changes by
@@ -327,8 +431,7 @@ $k^2$ and let $k\to\infty$. By Theorem~\ref{thm:bounds} only the terms with two 
 $q=\sum_i\hat\kk\cdot\nabla\varphi_i\,b_i$ the limit is $\frac14\int\chi^2\{m^\tau|b|^2+p^2\,\hat\kk\cdot\widetilde{\mathsf H}_{\w\w}\hat\kk+2pq\,\hat\kk\cdot\widetilde{\mathsf H}_{\w\tau}+q^2e_{\tau\tau}\}$. It must not be
 negative for any $b$. Since $(p/2,q)$ is a linear function of $b$ with the Gram matrix $\Gamma$, this is Eq.~\eqref{eq:short}.
 \end{proof}
-The sign of $e_{LL}$ is no longer restricted. For the ordinary Laplacian the same test function gives $e_{LL}\ge0$ as a necessary condition, from the order
-$k^4$.
+The sign of $e_{LL}$ is no longer restricted, in contrast to Proposition~\ref{thm:k4}.
 
 \subsection{Lower bound in every basis}
 For vectors $\bm b_{is}$ let $\bm g_s=2\,\mathrm{Re}\sum_i\bar\varphi_{is}\bm b_{is}$ and $\theta_s=\mathrm{Re}\sum_i\nabla\bar\varphi_{is}\cdot\bm b_{is}$.
@@ -525,6 +628,16 @@ $A=2a_s(\rr)$.}\label{tab:core}
 \end{table}
 
 \section{Numerical tests}\label{sec:tests}
+\subsection{The ordinary Laplacian}
+Two orbitals of one spin vary along one direction with a period of 6~bohr. The second derivatives are $e_{LL}=2$, $e_{\tau L}=0$ or 3, and $e_{\tau\tau}$ is chosen such that the smallest value of the left side of Eq.~\eqref{eq:k2} is
+$0.4$ or $-0.4$. Table~\ref{tab:ordinary} shows the lowest eigenvalue $\lambda$ of the orbital Hessian in a growing basis. If the condition holds, $\lambda$ settles. If not, $2\lambda/k^2$ must approach the negative value. It does so slowly, because the
+wave has to concentrate where the left side is smallest. A fit in powers of $k^{-2/3}$ gives the limit.
+
+\begin{table}[!htb]
+\centering\small\input{tab_ordinary}
+\caption{Lowest eigenvalue $\lambda$ of the orbital Hessian with plane waves up to $k$ (bohr$^{-1}$). First two rows: condition \eqref{eq:k2} satisfied, $\lambda$ in Ha. Last two rows: condition violated, $2\lambda/k^2$.}\label{tab:ordinary}
+\end{table}
+
 \subsection{Second variation and short waves}
 For a density that varies along one direction only, the energy and Eq.~\eqref{eq:Q} reduce to double sums, which we evaluated to machine precision. The integrand couples
 $\rho$, $|\nabla\rho|$ and $\Lt$. For four waves Eq.~\eqref{eq:Q} agrees with automatic differentiation of the energy to 15 digits.
@@ -579,7 +692,7 @@ in the sum.
 integrands, exchange only, and small periodic cells; no molecule was tested with the full Hessian. Functionals with the gradient of the spin polarization are not treated.
 
 \appendix
-\section{Proof of Theorem \texorpdfstring{\ref{thm:expansion}}{4.5}}\label{sec:A}
+\section{Proof of Theorem \texorpdfstring{\ref{thm:expansion}}{5.5}}\label{sec:A}
 Let $u$ be fixed with $\|u\|_{H^1}\le1$, and $0<t\le1$. Constants may depend on $u$. Let $\bm z^0(\rr)$ be the values $(\varphi_{is},\nabla\varphi_{is})$ and $\bm v(\rr)$ those of $u$. The orbitals
 $\Phi(\theta u)$ have the values $\bm z(\theta)=(\bm z^0+\theta\bm v)(1+\theta^2S)^{-1/2}$, so
 \begin{equation}\label{eq:A1}
