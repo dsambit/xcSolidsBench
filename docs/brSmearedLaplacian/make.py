@@ -112,6 +112,11 @@ ax[0].set_xlim(0, 0.6); ax[0].set_ylim(-60, 3); ax[1].set_xlim(0.6, 12); ax[1].s
 for a in ax:
     a.set_xlabel("distance from the nucleus (bohr)")
 ax[0].set_ylabel(r"$\tilde L/\rho$ (bohr$^{-2}$)"); ax[0].legend(loc="lower right")
+b = ax[1].twinx()                                                # the density spans eleven decades: logarithmic
+b.semilogy(r, np.exp(-2 * r) / np.pi, color="0.45", ls="--", lw=1.2, label=r"density $\rho$ (right axis)")
+b.set_ylim(1e-12, 1); b.set_yticks([1e-12, 1e-9, 1e-6, 1e-3, 1]); b.minorticks_off(); b.grid(False)
+b.spines["right"].set_visible(True); b.set_ylabel(r"$\rho$ (bohr$^{-3}$)", color="0.35"); b.tick_params(axis="y", colors="0.35")
+b.legend(loc="lower center", bbox_to_anchor=(0.5, 1.0))
 save(fig, "fig_hydrogen")
 
 
