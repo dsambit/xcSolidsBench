@@ -26,7 +26,8 @@ from xcsb.functional.becke_roussel import BeckeRoussel
 from xcsb.host.evaluate import GridResult, density_stats, point_inputs
 
 H, N_FLOOR, BETA = 0.30, 1e-8, 5.0 / 6.0
-FORMS = {"BR-avg": ("avg", 0.10), "BR-gauss": ("gauss", 3.0)}
+FORMS = {"BR-avg": ("avg", 0.10), "BR-gauss": ("gauss", (3.0, 3e-3)),       # par: lam;  (c, n_ref)
+         "BR-gauss15": ("gauss", (1.3, 2e-5))}                             # tuned: uniform gas stable up to r_s = 15 (tune.py)
 
 
 def _weights(t):
@@ -144,7 +145,11 @@ class SmearedLaplacian:                                        # form "avg"
         return out[1:] + out[0] + dn - e_l * c2 * self.a
 
 
-class GaussLaplacian(SmearedLaplacian):                         # form "gauss"; lam holds c
+class GaussLaplacian(SmearedLaplacian):                         # form "gauss"
+    def __init__(self, lattice, shape, par, comm):
+        super().__init__(lattice, shape, par[0], comm)          # lam holds c
+        self.K_REF2 = (3 * np.pi ** 2 * par[1]) ** (2.0 / 3.0)
+
     def _kernel(self, k2, a, b):
         return -k2 * np.exp(-k2 / (2 * self.lam * (a + b)))
 
