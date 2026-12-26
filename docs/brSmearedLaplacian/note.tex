@@ -459,6 +459,19 @@ stationary there. For He$^+$, which is not fitted, the error falls to about 1~mH
 improve as well, and that of Ne becomes worse. For the mean-difference Laplacian He and Ne improve, N keeps its error with the other sign, and P and Ar become worse. The roughness of the exchange potential of these atoms changes by at
 most 0.12~Ha.
 
+\paragraph{Metals.} The modulation does not disturb self-consistency (Table~\ref{tab:normedpw}). At each cutoff from 80 to 120~Ry all four metals converge with both normed
+forms. The number of iterations differs by at most two from that without the modulation. The potential inside the slabs is as smooth as before. The energy
+test on the slabs gives the same smallest $R$ as in Table~\ref{tab:etest}. Only in the vacuum does the potential of the mean-difference form still ripple, at the middle of the Pt(111) cell by about 0.6~Ha in the planar average.
+
+\begin{table}[!htb]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\input{tab_normed_pw}
+\caption{Metals with the normed forms: iterations to convergence at 80, 100 and 120~Ry. The other columns are for 100~Ry: range of the exchange potential (Ha), last
+residual ($10^{-3}$ electrons), and smallest $R$ of a local ripple on the PBE density and on the form's own density.}
+\label{tab:normedpw}
+\end{table}
+
 \paragraph{What it does not do.} The condition fixes one number, the energy. It does not make the hole of H exact at every point (Figure~\ref{fig:normed}): close to the nucleus $x$ remains too
 large, and further out the errors of both signs cancel.
 
@@ -472,7 +485,7 @@ at practical cutoffs. In a dense $d$ metal such as Pt it is hidden up to 100~Ry 
 \item The Gaussian-filtered Laplacian has the larger margin and the later onset, $r_s=19$ against $3.6$. The mean-difference Laplacian changes the energy of H less.
 \item The gradient term in the width of the Gaussian-filtered Laplacian limits the error of the Laplacian in tails. It must stay weak, $\nu\approx0.1$, to keep the potential smooth.
 \item A modulation of the solved hole in one-orbital regions, with one constant per form, gives the exact self-consistent energy of H. With the Gaussian-filtered Laplacian it also improves He$^+$, He, N, P and Ar, but not Ne. With the mean-difference Laplacian P and Ar
-become worse.
+become worse. The metals converge as well with the modulation as without it.
 \item Regions of very low density remain formally unstable with a smearing length that follows $k_F^{-1}$. In the slabs they lie in the vacuum tail, hold very few
 electrons and did not disturb the calculations.
 \end{enumerate}

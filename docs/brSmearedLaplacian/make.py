@@ -236,4 +236,17 @@ for sy in have:
 while rows[-1] == r"\addlinespace":
     rows.pop()
 table("tab_etest", "llrrrrrr", r" & & \multicolumn{3}{c}{on the PBE density} & \multicolumn{3}{c}{on its own SCF density} \\ slab & Laplacian & all & local & \% & all & local & \%", rows)
+
+# the two normed forms in the metals: iterations at 80, 100, 120 Ry; at 100 Ry the potential and, for the slabs, the smallest R of a local ripple
+rows = []
+for sy in ("Al111x5", "Pt111x5", "Al", "Li"):
+    for f in ("BR-avg-H", "BR-gauss-H"):
+        q = [run(sy, f, ec) for ec in (80, 100, 120)]
+        assert all(r["status"] == "converged" for r in q)
+        slab = "111" in sy; r = q[1]
+        rows.append(f"{SYS[sy]} & {LAB[f[:-2]]} & " + " / ".join(str(r["iterations"]) for r in q) + f" & {in_slab(r) if slab else '--'} & {rng(r['v_min'][-1], r['v_max'][-1])} & ${r['l1'][-1] * 1e3:.2f}$ & "
+                    + (f"${R[f'{sy}_PBE_100', f, 'spot'][1].min():.2f}$ & ${R[f'{sy}_{f}_100', f, 'spot'][1].min():.2f}$" if slab else "-- & --"))
+    rows.append(r"\addlinespace")
+table("tab_normed_pw", "llrrrrrr", r"metal & normed form & iterations & $v_x$ in the slab & $v_x$, whole cell & residual & $R$, PBE & $R$, own", rows[:-1])
+print(open("tab_normed_pw.tex").read())
 print(open("tab_slab.tex").read(), open("tab_etest.tex").read())
