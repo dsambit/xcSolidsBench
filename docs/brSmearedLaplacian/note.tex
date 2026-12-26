@@ -38,6 +38,8 @@ basis. At 120~Ry it no longer converges.
 \item \textbf{Neither form is stable at every density.} For a smearing length that follows the local Fermi wavelength the smallest ratio of gained to
 paid energy is exactly proportional to $r_s$ (Proposition~\ref{prop:scale}). The onset is $r_s=3.6$ for the mean-difference and $19$ for the Gaussian-filtered Laplacian. More smearing moves the
 onset further out, at a price in the exchange energy of atoms.
+\item \textbf{The energy of the H atom can be restored.} One constant per form, which changes the solved hole only where the density comes from one orbital, gives the self-consistent H atom its exact energy.
+The gas analysis does not change (Section~\ref{sec:normed}).
 \item \textbf{The gradient helps the Gaussian-filtered Laplacian in tails, but only a weak gradient term is allowed.} A strong one makes the exchange potential rough.
 \end{itemize}
 
@@ -154,7 +156,7 @@ The density is averaged with the Laplacian of the normalized Gaussian,
 \paragraph{In the calculations} a tolerance of $10^{-8}$ (mean-difference) or $10^{-7}$~bohr$^{-3}$ (Gaussian-filtered) is added to the density in the width. The potential is the exact derivative of the
 discretized energy. It agrees with finite differences of the energy to nine digits.
 
-\section{When does a ripple lower the energy?}
+\section{When does a ripple lower the energy?}\label{sec:gas}
 
 \paragraph{The ripple.} Take the uniform gas with equal spin densities and multiply all occupied orbitals by $1+\varepsilon\cos\mathbf k\cdot\rr$ with $k\ge2k_F$. The added functions contain only
 plane waves outside the Fermi sphere. They are orthogonal to all occupied orbitals and to each other, because $\mathbf p$ and $\mathbf p\pm2\mathbf k$ are never both occupied. The normalized orbitals are
@@ -345,7 +347,7 @@ last iteration, on the line through the atoms inside the slab and in the whole c
 
 \begin{figure}[!htb]
 \centering\includegraphics[width=\textwidth]{fig_scf}
-\caption{Density residual during self-consistency at 100~Ry: $L^1$ norm (top) and $L^2$ norm (bottom). The vertical axes are logarithmic because the residual falls by several decades.}
+\caption{Density residual during self-consistency at 100~Ry: $L^1$ norm (top) and $L^2$ norm (bottom). Both are absolute, not divided by the number of electrons or by the first residual. The vertical axes are logarithmic because the residual falls by several decades.}
 \label{fig:scf}
 \end{figure}
 
@@ -401,6 +403,63 @@ share of electrons whose local critical wave number $k_c$ lies inside the basis 
 \label{tab:etest}
 \end{table}
 
+\section{A fourth form: smeared Laplacian normed on hydrogen}\label{sec:normed}
+
+With the exact density the BR hole gives the exact exchange energy of the H atom, apart from the cap. A smeared Laplacian loses this
+(Section~\ref{sec:atoms}). We now restore the energy of H without giving up the smearing. The hole equation is solved as before, and its solution is then modulated where the
+density comes from one orbital.
+
+\paragraph{One-orbital indicator.} For one orbital $\tau$ equals
+\begin{equation}
+\tau_W=\frac{|\nabla\rho|^2}{8\rho},
+\end{equation}
+and otherwise it is larger. A smooth and bounded measure of this is
+\begin{equation}
+m=\frac{2\,\tau_W^2}{\tau_W^2+\tau^2}.
+\label{eq:m}
+\end{equation}
+It is 1 for one orbital, where $\tau=\tau_W$, and 0 where the gradient vanishes and $\tau>0$. It needs no density scale. In the calculations a tolerance of $(10^{-8}~{\rm Ha\,bohr}^{-3})^2$ is added to the denominator.
+
+\paragraph{Modulated hole.} Let $x$ be the solution of Eq.~\eqref{eq:x} with the smeared Laplacian. We replace it by
+\begin{equation}
+\hat x=x\,(1+\eta\,m)
+\label{eq:mod}
+\end{equation}
+with one constant $\eta$ for each smeared Laplacian. The cap~\eqref{eq:cap} then acts on $\hat x$ instead of $x$, and $a$, $b$ and the energy follow as before. The result is
+again a hole of the form~\eqref{eq:brhole}, so its sign, norm and on-top value stay exact. Only its curvature is no longer the smeared $Q$.
+
+\paragraph{The gas is untouched.} In the ripple of Section~\ref{sec:gas}, $\tau_W$ is of second order in $\varepsilon$. By Eq.~\eqref{eq:m}, $m$ is then of fourth order. The energy ratio
+$R(k)$, the margins and the onsets of Table~\ref{tab:gas} are therefore the same with and without the modulation.
+
+\paragraph{The norm.} The constant is fixed by one condition: the \emph{self-consistent} total energy of the H atom, with one electron, the Hartree energy
+and this exchange, is $-\tfrac12$~Ha. We solve it numerically. The orbital is expanded in 14 Laguerre functions, and the energy is minimized with its exact
+derivative, including the response of $\Lt$. More functions or grid points change the energy by about $10^{-6}$~Ha. The result is
+\begin{equation}
+\eta=-0.0232\ \text{(mean-difference)},\qquad \eta=+0.0495\ \text{(Gaussian-filtered)}.
+\end{equation}
+
+\begin{table}[!htb]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\input{tab_normed}
+\caption{Self-consistent energies of H and He$^+$, and exchange energies of atoms on fixed Hartree--Fock densities. Errors in mHa. Only the energy of H is used to fix $\eta$.}
+\label{tab:normed}
+\end{table}
+
+\begin{figure}[!htb]
+\centering\includegraphics[width=0.6\textwidth]{fig_normed}
+\caption{Solution of the hole equation on the exact density of H, relative to the exact value $x=2r$. Dashed: with the modulation~\eqref{eq:mod}.}
+\label{fig:normed}
+\end{figure}
+
+\paragraph{What it does.} A change of $x$ by 2 to 5\% is enough (Table~\ref{tab:normed}). The point Laplacian itself misses $-\tfrac12$~Ha by 1.5~mHa, because its exchange energy is exact at the exact density but not
+stationary there. For He$^+$, which is not fitted, the error falls to about 1~mHa with both forms. For the Gaussian-filtered Laplacian the exchange energies of all
+five many-electron atoms improve as well. For the mean-difference Laplacian He and Ne improve, N keeps its error with the other sign, and P and Ar become worse. The roughness of the exchange potential of these atoms changes by at
+most 0.12~Ha.
+
+\paragraph{What it does not do.} The condition fixes one number, the energy. It does not make the hole of H exact at every point (Figure~\ref{fig:normed}): close to the nucleus $x$ remains too
+large, and further out the errors of both signs cancel.
+
 \section{Conclusions and limits}
 
 \begin{enumerate}
@@ -410,6 +469,8 @@ at practical cutoffs. In a dense $d$ metal such as Pt it is hidden up to 100~Ry 
 \item Replacing $\nabla^2\rho$ by either smeared form is enough. No other change of the BR formula is needed for the systems tested here.
 \item The Gaussian-filtered Laplacian has the larger margin and the later onset, $r_s=19$ against $3.6$. The mean-difference Laplacian changes the energy of H less.
 \item The gradient term in the width of the Gaussian-filtered Laplacian limits the error of the Laplacian in tails. It must stay weak, $\nu\approx0.1$, to keep the potential smooth.
+\item A modulation of the solved hole in one-orbital regions, with one constant per form, gives the exact self-consistent energy of H. It improves all atoms tested with the Gaussian-filtered Laplacian, but not P and Ar
+with the mean-difference Laplacian.
 \item Regions of very low density remain formally unstable with a smearing length that follows $k_F^{-1}$. In the slabs they lie in the vacuum tail, hold very few
 electrons and did not disturb the calculations.
 \end{enumerate}

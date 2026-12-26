@@ -85,7 +85,8 @@ for j, sy in enumerate(("Al", "Li", "Al111x5")):
         for a, key in zip(ax[:, j], ("l1", "l2")):
             a.semilogy(range(1, r["iterations"] + 1), r[key], color=C[f], label=LAB[f], lw=2.2 if f == "BR" else 1.5)
     ax[0, j].set_title(SYS[sy]); ax[1, j].set_xlabel("iteration"); ax[1, j].set_xlim(1, 60)
-ax[0, 0].set_ylabel(r"$L^1$ residual (electrons)"); ax[1, 0].set_ylabel(r"$L^2$ residual (bohr$^{-3/2}$)")
+ax[0, 0].set_ylabel(r"$\int|\rho_{\rm out}-\rho_{\rm in}|\,d^3r$  (electrons)", fontsize=8)
+ax[1, 0].set_ylabel(r"$[\int(\rho_{\rm out}-\rho_{\rm in})^2d^3r]^{1/2}$  (bohr$^{-3/2}$)", fontsize=8)
 legend(fig, ax[0, 0], "fig_scf")
 
 # 3: the exchange potential along the surface normal
@@ -119,6 +120,17 @@ b.spines["right"].set_visible(True); b.set_ylabel(r"$\rho$ (bohr$^{-3}$)", color
 b.legend(loc="lower center", bbox_to_anchor=(0.5, 1.0))
 save(fig, "fig_hydrogen")
 
+# 5: the solved shape parameter in hydrogen, with and without the modulation
+HY = json.load(open("data/hydrogen.json"))
+fig, a = plt.subplots(figsize=(4.2, 2.5))
+r = np.array(HY["shape"]["r"])
+for f in ("avg", "gauss"):
+    for s, ls, lab in (("", "-", ""), ("-H", "--", ", normed")):
+        a.plot(r, np.array(HY["shape"][f + s]) / (2 * r), color=C["BR-" + f], ls=ls, label=LAB["BR-" + f] + lab)
+a.axhline(1, color="0.45", lw=0.8); a.set_xlim(0, 5); a.set_ylim(0.8, 1.6)
+a.set_xlabel("distance from the nucleus (bohr)"); a.set_ylabel("$x$ / exact $x$"); a.legend(loc="upper right")
+save(fig, "fig_normed")
+
 
 def table(name, spec, head, rows):
     open(name + ".tex", "w").write("\\begin{tabular}{" + spec + "}\n\\toprule\n" + head + " \\\\\n\\midrule\n" + "\n".join(r + (" \\\\" if not r.startswith("\\") else "") for r in rows)
@@ -148,6 +160,13 @@ for t in T:
         continue
     row = [{"avg": "mean-difference, $\\lambda$", "gauss": "Gaussian-filtered, $c$"}[t["form"]], f"{t['par']:g}", f"{t['onset']:.1f}", f"${1e3 * t['dE']['H']:+.1f}$", f"${1e3 * t['dE']['Ne']:+.0f}$"]
     rows.append(" & ".join([row[0]] + ["\\textbf{%s}" % c if t["chosen"] and "$" not in c else c for c in row[1:]]))
+hy = []
+for f, lab in (("point", LAB["BR"]), ("avg", LAB["BR-avg"]), ("avg-H", LAB["BR-avg"] + ", normed"), ("gauss", LAB["BR-gauss"]), ("gauss-H", LAB["BR-gauss"] + ", normed")):
+    eta = HY["eta"].get(f[:-2]) if f.endswith("-H") else None
+    he = HY["He+"].get(f)
+    hy.append(" & ".join([lab, f"${eta:+.4f}$" if eta else "", f"${HY['scf'][f]['E']:.5f}$", f"${1e3 * (HY['scf'][f]['E'] + 0.5):+.1f}$".replace("-0.0", "0.0").replace("+0.0", "0.0"), f"${1e3 * (he + 2):+.1f}$" if he else ""]
+                         + [f"${1e3 * (d['E_x'][f] - d['reference']):+.0f}$" for d in HY["atoms"].values()]))
+table("tab_normed", "lrrrr" + "r" * len(HY["atoms"]), r" & & \multicolumn{3}{c}{self-consistent energy} & \multicolumn{%d}{c}{exchange energy, error} \\ & $\eta$ & H (Ha) & H, error & He$^+$, error & " % len(HY["atoms"]) + " & ".join(HY["atoms"]), hy)
 table("tab_tune", "lrrrr", r" & & onset $r_s$ & $\Delta E_x$(H) & $\Delta E_x$(Ne)", rows[1:] + rows[:1])
 
 

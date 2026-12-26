@@ -31,12 +31,17 @@ def _root(p, t):
     return z, 3 * z * z * jnp.exp(-2 * z / 3) / (2 * (z * z - 2 * z + 3)) * t[0]
 
 
-def e_x(d, g2, tau, L, eta=0.0):
-    """Energy density of one spin channel."""
+def shape(d, g2, tau, L, eta=0.0):
+    """Modulated and capped shape parameter x of the hole."""
     z = root((L - 4 * (tau - g2 / (8 * d))) / (6 * C_U * d ** (5 / 3)))
     tw2 = (g2 / (8 * d)) ** 2
     z = z * (1 + 2 * eta * tw2 / (tw2 + tau ** 2 + TAU_FLOOR ** 2))
-    x = X_CAP - jnp.logaddexp(0.0, SHARPNESS * (X_CAP - z)) / SHARPNESS
+    return X_CAP - jnp.logaddexp(0.0, SHARPNESS * (X_CAP - z)) / SHARPNESS
+
+
+def e_x(d, g2, tau, L, eta=0.0):
+    """Energy density of one spin channel."""
+    x = shape(d, g2, tau, L, eta)
     p, m = jnp.exp(x / 3), jnp.exp(-2 * x / 3)
     return C_E * d ** (4 / 3) * ((p - m) / x - 0.5 * m)
 
@@ -62,10 +67,10 @@ def smeared(form, r, w, d, g2):
 
 
 class Atom:
-    def __init__(self, nb=14, n=500, a=1e-4, b=22.0):
+    def __init__(self, nb=14, n=500, a=1e-4, b=22.0, Z=1.0):
         x, wx = np.polynomial.legendre.leggauss(n)
         lo, hi = np.log(a), np.log(b)
-        r = np.exp(lo + 0.5 * (x + 1) * (hi - lo)); w = 0.5 * (hi - lo) * wx * r
+        r = np.exp(lo + 0.5 * (x + 1) * (hi - lo)); w = 0.5 * (hi - lo) * wx * r            # in units of 1/Z
         P = legvander(x, n)                                          # cumulative integral of the interpolating polynomial, node to node
         D = np.concatenate([x[:, None] + 1, P[:, 2:] - P[:, :-2]], 1)  # (2 k + 1) int_-1^x P_k
         self.cum = jnp.asarray((D @ P[:, :n].T) * 0.5 * (hi - lo) * 0.5 * wx * r)
@@ -75,7 +80,9 @@ class Atom:
         d2 = np.array([N[k] * np.exp(-r) * (eval_genlaguerre(k, 2, 2 * r) + 4 * (eval_genlaguerre(k - 1, 3, 2 * r) if k else 0)
                                             + 4 * (eval_genlaguerre(k - 2, 4, 2 * r) if k > 1 else 0)) for k in range(nb)])
         self.r, self.w, self.f, self.d1, self.d2, self.nb = map(jnp.asarray, (r, w, f, d1, d2, nb))
-        self.nb = nb
+        self.nb, self.Z = nb, Z
+        self.r, self.w, self.cum = self.r / Z, self.w / Z, self.cum / Z
+        self.f, self.d1, self.d2 = self.f * Z ** 1.5, self.d1 * Z ** 2.5, self.d2 * Z ** 3.5
         self.vg = {k: jax.jit(jax.value_and_grad(lambda c, eta, k=k: self.energy(c, eta, k)[0])) for k in ("point", "avg", "gauss")}
         self.parts = {k: jax.jit(lambda c, eta, k=k: self.energy(c, eta, k)[1]) for k in ("point", "avg", "gauss")}
 
@@ -91,7 +98,7 @@ class Atom:
         L = lap if form == "point" else smeared(form, r, self.w, d, g2)
         q = self.cum @ (4 * jnp.pi * r ** 2 * d)                       # Hartree energy = int q(r) rho / r with the enclosed charge q
         e = e_x(d, g2, tau, L, eta)
-        T, V, EH, EX = jnp.sum(w * tau), -jnp.sum(w * d / r), jnp.sum(w * d * q / r), jnp.sum(w * e)
+        T, V, EH, EX = jnp.sum(w * tau), -self.Z * jnp.sum(w * d / r), jnp.sum(w * d * q / r), jnp.sum(w * e)
         return T + V + EH + EX, (T, V, EH, EX)
 
     def scf(self, form, eta, c0=None):
@@ -127,7 +134,12 @@ def main(path):
         eta = out["eta"][f] = round(brentq(lambda x: at.scf(f, x)[0] + 0.5, -0.3, 0.3, xtol=1e-9), 5)
         out["scf"][f + "-H"] = fmt(*at.scf(f, eta), f, eta)
         out["basis"][f] = {f"{nb} functions, {n} points": Atom(nb, n).scf(f, eta)[0] for nb, n in ((8, 500), (20, 500), (14, 1000))}
-    print(json.dumps({k: out[k] for k in ("eta", "scf", "basis")}, indent=1), flush=True)
+    ion = Atom(Z=2.0)
+    out["He+"] = {"point": ion.scf("point", 0.0)[0]} | {f + s: ion.scf(f, e)[0] for f in ("avg", "gauss") for s, e in (("", 0.0), ("-H", out["eta"][f]))}
+    d, g, tau, lap = at.fields(np.eye(at.nb)[0])                      # the solved x on the exact density, where x = 2 r is exact
+    out["shape"] = {"r": np.asarray(at.r).tolist()} | {f + s: np.asarray(shape(d, g * g, tau, smeared(f, at.r, at.w, d, g * g), e)).tolist()
+                                                       for f in ("avg", "gauss") for s, e in (("", 0.0), ("-H", out["eta"][f]))}
+    print(json.dumps({k: out[k] for k in ("eta", "scf", "basis", "He+")}, indent=1), flush=True)
     from pyscf import dft, gto, scf
     r = np.geomspace(1e-3, 14.0, 700); h = np.log(r[1] / r[0]); w = r * h; w[[0, -1]] *= 0.5
     for sym, spin, basis in (("He", 0, "unc-aug-cc-pvqz"), ("N", 3, "unc-aug-cc-pvtz"), ("Ne", 0, "unc-aug-cc-pvtz"), ("P", 3, "unc-aug-cc-pvtz"), ("Ar", 0, "unc-aug-cc-pvtz")):
@@ -148,7 +160,7 @@ def main(path):
             res["E_x"][f], res["excess"][f] = ex, rough
         out["atoms"][sym] = res
         print(sym, " ".join(f"{f} {1e3 * (x - res['reference']):+.1f} ({'/'.join(f'{q:.2f}' for q in res['excess'][f])})" for f, x in res["E_x"].items()), flush=True)
-    json.dump(out, open(path, "w"), indent=1)
+    json.dump(out, open(path, "w"))
 
 
 if __name__ == "__main__":
