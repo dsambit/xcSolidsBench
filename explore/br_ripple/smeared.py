@@ -10,9 +10,10 @@ Form 2, "gauss" (c = 1.5): the Laplacian acts on the Gaussian, whose width follo
 contribution of the decay length of the density (nu = 0.1; a strong one roughens the potential),
 
     L_s(r) = int [lap g_A](r - r') rho_s(r') d3r',   g_A(d) = (A/pi)^(3/2) exp(-A d^2),   A = (c/2) [a(r) + a(r')],
-    a = h[(6 pi^2 n_s)^(2/3) + nu |grad rho_s|^2 / n_s^2],   n_s = rho_s + Q_FLOOR,   h(x) = x_c [1 - exp(-sum_{m=1..3} (x/x_c)^m / m)],  x_c = 100.
+    a = h[(6 pi^2 n_s)^(2/3) + nu |grad rho_s|^2 / n_s^2],   n_s = rho_s + Q_FLOOR,   h(x) = x_c [1 - exp(-sum_{m=1..3} (x/x_c)^m / m)],  x_c = 1e5.
 
-The floors are numerical (vacuum noise). Evaluation: the Gaussian's dependence on a(r) and a(r') is interpolated on a ladder a_i = exp(i H)
+The floors are numerical (vacuum noise), and so is x_c: it lies above kappa^2 at the nucleus of every atom up to Z = 110, so that the
+exchange energy scales as gamma under uniform scaling. Evaluation: the Gaussian's dependence on a(r) and a(r') is interpolated on a ladder a_i = exp(i H)
 with C1 cubic convolution weights p_i (four neighbours), so every term is a convolution with one Gaussian, done in reciprocal space (exact
 also where the Gaussian is narrower than the grid spacing). The potential is the derivative of this discrete energy (reverse mode by hand).
 Collective over comm: ladder rungs are shared among the ranks for the FFTs, reciprocal-space slices for the rung-by-rung products.
@@ -24,9 +25,9 @@ from xcsb.functional.becke_roussel import BeckeRoussel
 from xcsb.host.evaluate import GridResult, density_stats, point_inputs
 
 H, N_FLOOR, BETA = 0.30, 1e-8, 5.0 / 6.0
-Q_FLOOR, X_C, NU = 1e-7, 100.0, 0.1
+Q_FLOOR, X_C, NU = 1e-7, 1e5, 0.1
 FORMS = {"BR-avg": ("avg", 0.10), "BR-gauss": ("gauss", 1.5), "BR-avg-H": ("avg", 0.10), "BR-gauss-H": ("gauss", 1.5)}       # par: lam; c
-ETA = {"BR-avg-H": -0.02321, "BR-gauss-H": 0.04954}      # modulation of the solved x (becke_roussel.py): self-consistent E(H) = -1/2 Ha (hydrogen.py)
+ETA = {"BR-avg-H": -0.02319, "BR-gauss-H": 0.04954}      # modulation of the solved x (becke_roussel.py): self-consistent E(H) = -1/2 Ha (hydrogen.py)
 
 
 def base(name):
@@ -181,9 +182,9 @@ class GaussLaplacian(SmearedLaplacian):                         # form "gauss"; 
         n = np.maximum(rho, 0.0) + floor
         kf2 = (6 * np.pi ** 2 * n) ** (2.0 / 3.0)
         y = (kf2 + NU * g2 / n ** 2) / X_C
-        ex = np.exp(-(y + y ** 2 / 2 + y ** 3 / 3))
-        d = ex * (1 + y + y ** 2)
-        return X_C * (1 - ex), d * (2.0 * kf2 / (3.0 * n) - 2.0 * NU * g2 / n ** 3), d * NU / n ** 2
+        ex = np.expm1(-(y + y ** 2 / 2 + y ** 3 / 3))
+        d = (1 + ex) * (1 + y + y ** 2)
+        return -X_C * ex, d * (2.0 * kf2 / (3.0 * n) - 2.0 * NU * g2 / n ** 3), d * NU / n ** 2
 
     def _set(self, rho, g2):
         self.a, self.da_n, self.da_g = self.width(rho, g2)

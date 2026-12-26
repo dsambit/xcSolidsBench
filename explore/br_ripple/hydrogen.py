@@ -14,7 +14,7 @@ from scipy.interpolate import CubicSpline
 from scipy.optimize import brentq, minimize
 from scipy.special import eval_genlaguerre, gammaln
 
-from smeared import FORMS, NU, X_C
+from smeared import FORMS, N_FLOOR, NU, Q_FLOOR, X_C
 from xcsb.functional.becke_roussel import C_E, C_U, SHARPNESS, TAU_FLOOR, X_CAP, solve_x
 
 jax.config.update("jax_enable_x64", True)
@@ -48,9 +48,10 @@ def e_x(d, g2, tau, L, eta=0.0):
 
 def width(form, d, g2):
     if form == "avg":
-        return (2 * d) ** (2 / 3)
+        return (2 * d + N_FLOOR) ** (2 / 3)
+    d = d + Q_FLOOR
     y = ((6 * jnp.pi ** 2 * d) ** (2 / 3) + NU * g2 / d ** 2) / X_C
-    return X_C * (1 - jnp.exp(-(y + y ** 2 / 2 + y ** 3 / 3)))
+    return -X_C * jnp.expm1(-(y + y ** 2 / 2 + y ** 3 / 3))
 
 
 def smeared(form, r, w, d, g2):
@@ -60,7 +61,7 @@ def smeared(form, r, w, d, g2):
     m, p = jnp.exp(-A * (R - P) ** 2), jnp.exp(-A * (R + P) ** 2)
     J = jnp.pi * w[None] * P / (A * R)
     if form == "avg":
-        K = (2 * d[None]) ** (5 / 6) * J * (m - p)
+        K = (2 * d[None] + N_FLOOR) ** (5 / 6) * J * (m - p)
         return 2 * ((K @ d) / K.sum(1) - d) * a / par ** 2
     lap = 4 * A * (A * (R - P) ** 2 * m - A * (R + P) ** 2 * p + m - p) - 6 * A * (m - p)
     return ((A / jnp.pi) ** 1.5 * J * lap) @ d
