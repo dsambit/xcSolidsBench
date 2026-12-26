@@ -321,15 +321,13 @@ change (Ha), for $\rho>10^{-4}$~bohr$^{-3}$ and $r>0.05$~bohr. It is zero for a 
 
 The calculations use Quantum ESPRESSO 7.6 with the functional supplied from outside, SG15 norm-conserving pseudopotentials, $10\times10$ $k$ points per
 surface cell ($10^3$ for bulk) and a density cutoff of four times the orbital cutoff. The slabs have five layers and 12~\AA\ of vacuum. Every run starts
-from the converged PBE state. Two ways of mixing are used. \emph{Broyden} is the usual one and the convergence threshold is the usual
-estimated energy error of $10^{-8}$~Ry. Its error measure hardly sees short waves. \emph{Simple} mixing damps only the long waves and passes short ripples on
-unchanged; it runs for 60 iterations and shows whether the residual
-$\int|\rho_{\rm out}-\rho_{\rm in}|$ really falls.
+from the converged PBE state and uses Broyden mixing, with at most 60 iterations. The convergence threshold is the usual estimated energy error of $10^{-8}$~Ry. This measure hardly sees short waves, so we also give the
+residual $\int|\rho_{\rm out}-\rho_{\rm in}|$.
 
 \begin{table}[!htb]
 \centering\small
 \input{tab_slab}
-\caption{Five-layer slabs, Broyden mixing: iterations to convergence, range of the exchange potential (Ha) in the
+\caption{Five-layer slabs: iterations to convergence, range of the exchange potential (Ha) in the
 last iteration, on the line through the atoms inside the slab and in the whole cell, and last residual ($10^{-3}$ electrons).
 ``No Laplacian'' sets $L=0$ in the BR formula.}
 \label{tab:slab}
@@ -338,8 +336,7 @@ last iteration, on the line through the atoms inside the slab and in the whole c
 \begin{table}[!htb]
 \centering\small
 \input{tab_bulk}
-\caption{Bulk metals at 100~Ry: iterations to convergence with Broyden mixing; residual (electrons) and range of the exchange potential (Ha) after 60
-iterations of simple mixing.}
+\caption{Bulk metals at 100~Ry: iterations to convergence, range of the exchange potential (Ha) in the last iteration, and last residual ($10^{-3}$ electrons).}
 \label{tab:bulk}
 \end{table}
 
@@ -367,9 +364,7 @@ slab is smooth at 80~Ry and becomes rough at the higher cutoffs. The largest spi
 
 \paragraph{Smeared forms.} With either form all these calculations converge, in 6 to 14 iterations, like r$^2$SCAN and the BR formula without a
 Laplacian. The potential inside the metal is smooth at every cutoff. The two planar averages agree within 0.02~Ha in the slab and differ only in the vacuum,
-where form~1 still ripples by about 0.3~Ha at the middle of the Pt(111) cell. With simple mixing the residual of the bulk metals falls steadily by three to six decades. For
-bulk Li it falls more slowly with form~1 than with form~2. For Al(111) simple mixing is slow with all three Laplacians, because it damps the long waves of a slab. After 60 iterations the residual is
-$6\times10^{-3}$ (form~1) and $4\times10^{-3}$ electrons (form~2) and still falling, against $2.6\times10^{-2}$ with the point Laplacian.
+where form~1 still ripples by about 0.3~Ha at the middle of the Pt(111) cell. The last residuals are at most $4\times10^{-4}$ electrons, in each metal below the level at which the point Laplacian stalls.
 
 \section{Is the slab at an energy minimum?}
 

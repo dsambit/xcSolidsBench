@@ -45,8 +45,8 @@ def in_slab(r):
     return rng(v.min(), v.max())
 
 
-def run(system, f, ecut, simple=False):
-    return S.get(f"{system}_{f}_{ecut}" + ("_simple" if simple else ""))
+def run(system, f, ecut):
+    return S.get(f"{system}_{f}_{ecut}")
 
 
 # 0: the capped hole
@@ -77,14 +77,14 @@ for a, rs in zip(ax, (2.07, 4.0, 8.0)):
 ax[0].set_ylabel("$R(k)$"); ax[2].text(11.8, -1.35, "unstable below", ha="right", color="#444444")
 legend(fig, ax[0], "fig_gas")
 
-# 2: SCF residual with simple mixing, and with Broyden mixing for the slab
+# 2: SCF residual
 fig, ax = plt.subplots(1, 3, figsize=(7.0, 2.6), sharey=True)
-for a, (sy, si) in zip(ax, (("Al", True), ("Li", True), ("Al111x5", False))):
+for a, sy in zip(ax, ("Al", "Li", "Al111x5")):
     for f in ("BR", "BR-avg", "BR-gauss", "BR-noLapl", "r2SCAN"):
-        r = run(sy, f, 100, si)
+        r = run(sy, f, 100)
         if r:
             a.semilogy(range(1, r["iterations"] + 1), r["l1"], color=C[f], label=LAB[f], lw=2.2 if f == "BR" else 1.5)
-    a.set_title(f"{SYS[sy]}, {'simple' if si else 'Broyden'} mixing"); a.set_xlabel("iteration"); a.set_xlim(1, 60)
+    a.set_title(SYS[sy]); a.set_xlabel("iteration"); a.set_xlim(1, 60)
 ax[0].set_ylabel(r"$\int|\rho_{\rm out}-\rho_{\rm in}|$ (electrons)")
 legend(fig, ax[0], "fig_scf")
 
@@ -175,14 +175,11 @@ table("tab_slab", "lrlrrrr", r"slab & $E_{\rm cut}$ & exchange & iterations & $v
 rows = []
 for sy in ("Al", "Li"):
     for f in ("BR", "BR-avg", "BR-gauss", "BR-noLapl", "r2SCAN"):
-        r = run(sy, f, 100, True)
-        if r:
-            m, x = f"{r['l1'][-1]:.1e}".split("e")
-            b = run(sy, f, 100)
-            it = "" if not b else str(b["iterations"]) if b["status"] == "converged" else f"none in {b['iterations']}"
-            rows.append(f"{SYS[sy]} & {LAB[f]} & {it} & ${m}\\times10^{{{int(x)}}}$ & {rng(r['v_min'][-1], r['v_max'][-1])}")
+        r = run(sy, f, 100)
+        it = str(r["iterations"]) if r["status"] == "converged" else f"none in {r['iterations']}"
+        rows.append(f"{SYS[sy]} & {LAB[f]} & {it} & {rng(r['v_min'][-1], r['v_max'][-1])} & ${r['l1'][-1] * 1e3:.2f}$")
     rows.append(r"\addlinespace")
-table("tab_bulk", "llrrr", r"metal & exchange & iterations (Broyden) & residual (simple) & $v_x$ range", rows[:-1])
+table("tab_bulk", "llrrr", r"metal & exchange & iterations & $v_x$ range & residual", rows[:-1])
 
 # energy test: fig_etest and the table of the smallest R
 frac, R = {}, {}
