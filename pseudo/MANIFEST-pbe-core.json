@@ -1,0 +1,147 @@
+{
+ "family": "ONCV PBE with a model core of orbitals",
+ "files": {
+  "Al": {
+   "core_shells": [
+    "2s",
+    "2p"
+   ],
+   "e_cut_Ha": 18.0,
+   "file": "Al.upf",
+   "input": {
+    "debl": {
+     "0": 4.0
+    },
+    "file": "Al/Al.in",
+    "sha256": "322d50dd37b33fdc5ed7a5817a5b4957ba088c7a054405becd7cf68eb80d1548"
+   },
+   "r_m": 1.709284,
+   "sha256": "9e0375fe92bb13a4a7f63b282dd3fcf0697009a77faec7874ec3357f8ea4c3f3",
+   "z_valence": 3.0
+  },
+  "Al-sp": {
+   "core_shells": [
+    "1s"
+   ],
+   "e_cut_Ha": 38.0,
+   "file": "Al-sp.upf",
+   "input": {
+    "debl": {},
+    "file": "Al/Al-sp.in",
+    "sha256": "4124f2a9df0e015df49dc5e0c3a647b94e67e3c9162e7a68b82c5086e5308624"
+   },
+   "r_m": 1.403075,
+   "sha256": "127875fa0b3d9666b56c23a2248b7833e78765f927f9d16785cfd9d63d4a430f",
+   "z_valence": 11.0
+  },
+  "Fe-sp": {
+   "core_shells": [
+    "2s",
+    "2p"
+   ],
+   "e_cut_Ha": 43.0,
+   "file": "Fe-sp.upf",
+   "input": {
+    "debl": {},
+    "file": "Fe/Fe-sp.in",
+    "sha256": "e990dc5181dd7cabf51b015acac8499665ed2164680d8cf61a85e8f7901f2572"
+   },
+   "r_m": 1.201902,
+   "sha256": "82cd4556cd45f1ab8ff6f8501f6c7ac318b0a064fcee56d5935140a4c0e85545",
+   "z_valence": 16.0
+  },
+  "H": {
+   "core_shells": [],
+   "e_cut_Ha": 33.0,
+   "file": "H.upf",
+   "input": {
+    "debl": {},
+    "file": "H/H.in",
+    "sha256": "cac3b4d44bdc98ba504018a62c98a15024b564eb90afb4f6ef6e6189a32d3d89"
+   },
+   "r_m": null,
+   "sha256": "07ae5835876efc2c7121abf3005ad72485d6990ac14f98978db4ed4f46256245",
+   "z_valence": 1.0
+  },
+  "He": {
+   "core_shells": [],
+   "e_cut_Ha": 37.0,
+   "file": "He.upf",
+   "input": {
+    "debl": {},
+    "file": "He/He.in",
+    "sha256": "5ed16e42d9fadabfa575c8fe3d6eac4e8b03526324be25ed3b7adcb8f537eb39"
+   },
+   "r_m": null,
+   "sha256": "81f988225fb4686ca9055c2118c698896f3c73eb83acd7c4f1976b93b6d0ee9c",
+   "z_valence": 2.0
+  },
+  "Mg": {
+   "core_shells": [
+    "2s",
+    "2p"
+   ],
+   "e_cut_Ha": 12.0,
+   "file": "Mg.upf",
+   "input": {
+    "debl": {},
+    "file": "Mg/Mg.in",
+    "sha256": "cbf267910bc54db8085b34496103eda2dcce2e37a019f2ae1043606a6785d3e3"
+   },
+   "r_m": 2.112184,
+   "sha256": "fbe7acb12e980a1609ff9a5efa165783cb7277a8c62200476a9f0329bd25ea7f",
+   "z_valence": 2.0
+  },
+  "Ni-sp": {
+   "core_shells": [
+    "2s",
+    "2p"
+   ],
+   "e_cut_Ha": 44.0,
+   "file": "Ni-sp.upf",
+   "input": {
+    "debl": {},
+    "file": "Ni/Ni-sp.in",
+    "sha256": "3654caad0990efc2d8da6b92f45a5ef76170d39d92260d73ed9e3de6d9f4ae9a"
+   },
+   "r_m": 1.250392,
+   "sha256": "5135144632d98d2b0d03957e220796cd2e063e49cfdc38fecde7a94fd15289e9",
+   "z_valence": 18.0
+  },
+  "O": {
+   "core_shells": [
+    "1s"
+   ],
+   "e_cut_Ha": 38.0,
+   "file": "O.upf",
+   "input": {
+    "debl": {},
+    "file": "O/O.in",
+    "sha256": "e68defeb7e1ae37ec3b117ef256ee8c5f044c7813f4c82ee33d4f0fd37c7f28c"
+   },
+   "r_m": 1.251271,
+   "sha256": "430629f71cd0ca5c2b98084a866a08557186aa21273316149723447d0d9f065f",
+   "z_valence": 6.0
+  },
+  "Si": {
+   "core_shells": [
+    "2s",
+    "2p"
+   ],
+   "e_cut_Ha": 13.0,
+   "file": "Si.upf",
+   "input": {
+    "debl": {
+     "0": 3.3
+    },
+    "file": "Si/Si.in",
+    "sha256": "b6ad296f816d65d89b020b6cccf93e58a773b75ec6c9b88c7f3369a6d124905e"
+   },
+   "r_m": 1.606295,
+   "sha256": "4d3567f49dc32cb7d409d5615754ecf0592f1e57910c4b0da2717cdeabb0e4f9",
+   "z_valence": 4.0
+  }
+ },
+ "inputs": "https://github.com/PseudoDojo/ONCVPSP-PBE-PDv0.4 134d757178552b8228a43a848b0e53f232cdda84",
+ "oncvpsp": "cc2c22a3ef3ad966d093131c91c5b3360e4928b7"
+}
