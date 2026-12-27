@@ -61,7 +61,8 @@ class Checked(parallel.Ranks):
     def split(self, color):
         self._compare("split")
         part = super().split(color)
-        part.noise, part.group = self.noise, self.noise > 0                             # a run splits its communicator into band groups
+        if part.size > 1:
+            part.noise, part.group = self.noise, self.noise > 0                             # a run splits its communicator into band groups
         return part
 
 

@@ -1,6 +1,7 @@
 """The checks of test_parallel.py on the processes of one MPI launch (four or more): mpiexec -n 4 python tests/parallel_cases.py [--gpu]; on Perlmutter
 scripts/perlmutter/job_planewave.sh runs them with one GPU per process. Every rank compares with its own calculation in one process. All exchanges go through
 checked.Checked: ranks that call different ones, or with different sizes, are an error and not a deadlock."""
+import gc
 import os
 import sys
 
@@ -13,6 +14,7 @@ from xcsb.planewave import device, parallel
 from xcsb.planewave.crystal import Crystal, Pseudo
 from xcsb.planewave.functionals import functional
 from xcsb.planewave.kernels import SmearedGradient
+from xcsb.planewave.pairs import PairKernel
 from xcsb.planewave.solver import System, scf
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -50,6 +52,31 @@ def exchanges(comm):
     assert e == 3 and np.array_equal(device.host(u), np.arange(4.0)) and comm.largest(comm.rank) == comm.size - 1
 
 
+def pair_kernel(comm):
+    """The integral of a VV10-type kernel, whose terms the processes share, against one process."""
+    out = []
+    for c in (parallel.One(), comm):
+        cell = Crystal(FCC, np.zeros((0, 3)), [], 6.0, xp=xp, symmetry=False, comm=c)
+        n = 1e-3 + 0.03 * xp.asarray(np.random.default_rng(1).random(cell.n))
+        K = PairKernel(cell, 9.0)
+        omega, kappa = xp.sqrt(4 * np.pi / 3 * n + 1e-4), K.k0 * (n / (9 * np.pi)) ** (1 / 6)
+        out.append(K.integral(K.factors(omega, kappa), n))
+    assert abs(out[0] - out[1]).max() < 1e-12 * abs(out[0]).max()
+
+
+def freed_at_different_times(comm):
+    """Ranks that drop their communicators at different moments, as the garbage collector does, do not wait for each other."""
+    for color in (0, comm.rank % 2):
+        part = type(comm)(comm.comm.Split(color, comm.rank), xp)
+        part.total(xp.ones(3))
+        if comm.rank % 2:
+            del part
+            gc.collect()
+        assert float(comm.total(xp.ones(3))[0]) == comm.size
+        part = None
+    assert comm.split(0) is comm.split(0)
+
+
 def run(name, k, nspin, nbnd, comm=parallel.One(), grid=None, kernel=None):
     cell = Crystal(FCC * (1 + 2.3e-16 * comm.rank), [[0, 0, 0]], ["Al"], ECUT, k, xp, comm=comm)                       # the ranks' inputs differ in the last bits
     s = System(cell, {"Al": Pseudo(UPF)}, lambda c: functional(name, c), sigma=0.01, nspin=nspin, moments=[1.0] if nspin == 2 else None, nbnd=nbnd, grid=grid,
@@ -80,6 +107,8 @@ def same_result(name, k, nspin, nbnd, grids, kernel=None, tol=1e-10, noise=2e-16
 if __name__ == "__main__":
     mismatches_are_errors(world)
     exchanges(world)
+    pair_kernel(world)
+    freed_at_different_times(world)
     if os.path.exists(UPF):
         same_result("PBE", (2, 2, 2), 1, 7, [(3, 1), (1, 3), (2, 2)])                                                 # 3 k-points; 7 bands on 3 and on 2 ranks
         double = lambda qmax, xp: SmearedGradient(qmax, xp, dtype=np.complex128)                                      # noqa: E731

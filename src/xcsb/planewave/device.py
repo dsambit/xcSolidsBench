@@ -65,12 +65,15 @@ def between(a, b):
 
 class Collective:
     """Exchanges of device arrays between the ranks of an MPI communicator, one device each, by NCCL (RCCL in cupy's build for AMD). They run in the
-    device's queue: the host does not wait for them."""
+    device's queue: the host does not wait for them. ncclCommDestroy, which cupy calls when Python drops the object, is a collective call (NCCL's documentation):
+    left to the garbage collector it comes at a different moment on every rank, a deadlock. So all communicators are kept until the process ends."""
+    alive = []
 
     def __init__(self, comm):
         from cupy.cuda import nccl
         self.nccl, self.rank = nccl, comm.Get_rank()
         self.comm = nccl.NcclCommunicator(comm.Get_size(), comm.bcast(nccl.get_unique_id() if self.rank == 0 else None), self.rank)
+        self.alive.append(self.comm)
 
     def _what(self, x, count=None):
         """(count, type) of real numbers."""

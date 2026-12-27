@@ -15,7 +15,7 @@ exchange without abort. tests/parallel_cases.py checks the order and the sizes o
     deal(x, n)       (vectors, own part of n) -> (own vectors, n)
     collect(y, m)    (own vectors, n) -> (all m vectors, own part of n), its inverse
     part(n), own     the own part of n contiguous elements; the own vectors, dealt in turn: slice(rank, None, size)
-    split(color)     the communicator of the ranks with the same color
+    split(color)     the communicator of the ranks with the same color; the same colors give the same object again
     abort()          ends all ranks (One: returns, the caller goes on)
     spent()          (seconds, bytes sent) in exchanges since the last call, waiting for the other ranks included
 
@@ -74,7 +74,7 @@ class HostCollective:
 class Ranks:
     def __init__(self, comm, xp):
         self.comm, self.xp, self.rank, self.size = comm, xp, comm.Get_rank(), comm.Get_size()
-        self.own, self.marks, self.bytes = slice(self.rank, None, self.size), [], 0
+        self.own, self.marks, self.bytes, self.parts = slice(self.rank, None, self.size), [], 0, {}
         self.host = HostCollective(comm)
         self.device = self.host if xp is np else device.Collective(comm)
 
@@ -173,8 +173,11 @@ class Ranks:
         return got.reshape(m, w)[xp.asarray(np.argsort(order))]
 
     def split(self, color):
-        comm = self.comm.Split(color, self.rank)
-        return type(self)(comm, self.xp) if comm.Get_size() > 1 else One()
+        colors = tuple(self.comm.allgather(color))
+        if colors not in self.parts:                                                    # made once: communicators are never destroyed, see device.Collective
+            comm = self.comm.Split(color, self.rank)
+            self.parts[colors] = type(self)(comm, self.xp) if comm.Get_size() > 1 else One()
+        return self.parts[colors]
 
     def abort(self):
         self.comm.Abort(1)
