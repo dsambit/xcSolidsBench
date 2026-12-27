@@ -1,0 +1,8 @@
+fe_moment.py SCH-SI Fe 100 16 2.0,2.13,2.3,2.5,2.7 1
+fe_moment.py SCH-SI Ni 100 16 0.5,0.57,0.65,0.75 1
+fe_moment.py SCH-SI Co 100 16x16x10 3.0,3.2,3.4,3.6 1
+fe_moment.py SCH-SI Fe 100 16 2.13,free 1 oc_a=2.55
+fe_moment.py SCH-SI Fe 100 16 2.13,free 1 a_c=1.8
+wells.py Fe PBE 100 2.0,2.13,2.3,2.5,2.7 k=16 gpu=1
+wells.py Fe r2SCAN-reg 100 2.0,2.13,2.3,2.5,2.7 k=16 gpu=1
+fe_moment.py SCH-SI Fe 100 16 2.13,free 1 ups_p=0.5
