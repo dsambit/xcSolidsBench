@@ -56,11 +56,25 @@ def new_step(self, x, r, w, rho):
     return out
 
 
+def where(cell, r, rho):
+    """The density-weighted square of V's residual: by |q| (the residual cut into shells, cross terms left out), the part constant along the
+    surface, and by density."""
+    q, c = cell.xp.sqrt(cell.q2), cell.to_q(r)
+    d = lambda f: float((rho * f * f).sum())                                                                     # noqa: E731
+    edges = [0, 0.3, 0.8, 1.5, 3, 6, 10, 1e9]
+    b = [d(cell.to_r(c * ((q >= lo) & (q < hi)))) for lo, hi in zip(edges, edges[1:])]
+    flat = d(cell.to_r(c * ((cell.m[0] == 0) & (cell.m[1] == 0)))) / d(r)
+    n = [d(r * ((rho >= lo) & (rho < hi))) / d(r) for lo, hi in ((0, 1e-3), (1e-3, 1e-2), (1e-2, 5e-2), (5e-2, 1), (1, 1e9))]
+    g = lambda v: " ".join(f"{float(x):.2f}" for x in v)                                                         # noqa: E731
+    print(f"     V by |q| < .3 .8 1.5 3 6 10: {g([x / sum(b) for x in b])}  plane-constant {flat:.2f}  by density < 1e-3 1e-2 5e-2 1: {g(n)}", flush=True)
+
+
 def new_shares(self, r, w, rho):
     s = shares(self, r, w, rho)
     if "deep" in V:
         self.depth = 20
     print(f"     true {D['true']:.1e} Ha  ritz {D['ritz']:.1e}  solves {D['solves']}  shares " + " ".join(f"{k} {v:.2f}" for k, v in s.items()) + f"  diagnostics {D['t']:.2f} s", flush=True)
+    where(self.sys.cell, r[0, 0], rho)
     reset()
     return s
 
