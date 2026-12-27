@@ -1,35 +1,27 @@
-"""metaVV10's potential in a vacuum: python variants.py N_TAIL point|smeared CASE_LIST OUT. The Al slab with the charge n^2/(n + N_TAIL) and omega_0 and y
-from the point gradient of n or from the functional's own smeared orbital gradient."""
+"""Why the SCF of a slab is slow with a VV10-type term: python variants.py meta|std|masked CASE_LIST OUT [gpu].
+    meta     metaVV10 as installed
+    std      standard VV10 for a closed shell: no gradient factor in the local term (LAMBDA = 0)
+    masked   metaVV10 with the potential of the nonlocal part multiplied by n^2/(n^2 + N1^2). A diagnostic, not a model: the potential is then not the
+             derivative of the energy, so its converged energy is not to be used; it tells whether the spike in the vacuum slows the SCF."""
 import sys
 
-import numpy as np
 from xchole.metavv10 import local
 
-local.N_TAIL = float(sys.argv[1])
+KIND, N1 = sys.argv[1], 1e-5
+assert KIND in ("meta", "std", "masked"), KIND
+if KIND == "std":
+    local.LAMBDA = 0.0                     # before the first trace
 from xcsb.__main__ import main                                                                    # noqa: E402
 from xcsb.planewave import metavv10 as M                                                          # noqa: E402
 
+if KIND == "masked":
+    full = M.WithMetaVV10.nonlocal_part
 
-def smeared(self, spins):
-    xp, cell = self.cell.xp, self.cell
-    parts = [self.base.ingredients(x) for x in spins]
-    (ga, ta, back_a), (gb, tb, back_b) = parts[0], parts[-1]
-    g, t = ga + gb, ta + tb
-    s = (g * g).sum(0)
-    w = M.to_jax(xp, xp.full(cell.n, cell.w))
-    d = [M.to_jax(xp, x) for x in (spins[0]["rho"], spins[-1]["rho"], s, s, t)]
-    n, omega, kappa, J, _ = (M.from_jax(xp, x) for x in local.evaluate(self.p, w, d))
-    V = self.pairs.integrals(n, omega, kappa, J if len(spins) == 2 else None)
-    E, _, v = local.potential(self.p, w, d, M.to_jax(xp, V))
-    vu, vd, vs, vw, vt = (M.from_jax(xp, x) / cell.w for x in v)
-    out = []
-    for v1, back in list(zip((vu, vd), (back_a, back_b)))[:len(spins)]:
-        r, p, k = back(2 * (vs + vw) * g, vt)
-        out.append((v1 + r, p, k))
-    return float(E.sum()), out
-
-
-if sys.argv[2] == "smeared":
-    M.WithMetaVV10.nonlocal_part = smeared
-sys.argv = [sys.argv[0], "run", "--list", sys.argv[3], "--out", sys.argv[4]] + ["--gpu"] * (sys.argv[5:] == ["gpu"])
+    def masked(self, spins):
+        n2 = (spins[0]["rho"] + spins[-1]["rho"]) ** 2
+        f = n2 / (n2 + N1 * N1)
+        e, vs = full(self, spins)
+        return e, [tuple(f * x for x in v) for v in vs]
+    M.WithMetaVV10.nonlocal_part = masked
+sys.argv = [sys.argv[0], "run", "--list", sys.argv[2], "--out", sys.argv[3]] + ["--gpu"] * (sys.argv[4:] == ["gpu"])
 sys.exit(main())
