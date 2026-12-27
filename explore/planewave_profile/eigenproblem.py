@@ -63,10 +63,11 @@ def where(cell, r, rho):
     d = lambda f: float((rho * f * f).sum())                                                                     # noqa: E731
     edges = [0, 0.3, 0.8, 1.5, 3, 6, 10, 1e9]
     b = [d(cell.to_r(c * ((q >= lo) & (q < hi)))) for lo, hi in zip(edges, edges[1:])]
-    flat = d(cell.to_r(c * ((cell.m[0] == 0) & (cell.m[1] == 0)))) / d(r)
+    flat = d(cell.to_r(c * cell.xp.asarray((cell.m[0] == 0) & (cell.m[1] == 0)))) / d(r)
     n = [d(r * ((rho >= lo) & (rho < hi))) / d(r) for lo, hi in ((0, 1e-3), (1e-3, 1e-2), (1e-2, 5e-2), (5e-2, 1), (1, 1e9))]
+    rms = [float(cell.xp.sqrt((r * r * m).sum() / cell.xp.maximum(m.sum(), 1))) for m in ((rho >= lo) & (rho < hi) for lo, hi in ((0, 1e-4), (1e-4, 1e-3), (1e-3, 1e-2), (1e-2, 1e9)))]
     g = lambda v: " ".join(f"{float(x):.2f}" for x in v)                                                         # noqa: E731
-    print(f"     V by |q| < .3 .8 1.5 3 6 10: {g([x / sum(b) for x in b])}  plane-constant {flat:.2f}  by density < 1e-3 1e-2 5e-2 1: {g(n)}", flush=True)
+    print(f"     V by |q| < .3 .8 1.5 3 6 10: {g([x / sum(b) for x in b])}  plane-constant {flat:.2f}  by density < 1e-3 1e-2 5e-2 1: {g(n)}  unweighted rms, density < 1e-4 1e-3 1e-2: " + " ".join(f"{x:.0e}" for x in rms), flush=True)
 
 
 def new_shares(self, r, w, rho):
