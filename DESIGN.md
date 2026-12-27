@@ -312,6 +312,11 @@ same basis (an energy curve) take one kernel: `System(..., kernel=result["kernel
 
 **Precision.** The smeared fields (S_m ψ, G ψ, the transpose) are in single precision, everything else, the sums over bands included, in double (`SmearedGradient.dtype`).
 
+**metaVV10** (`metavv10.py`; model: `xchole.metavv10`, reports/metaVV10 of xcHoleModelMeta). `NAME+metaVV10(b)` adds the dispersion term to any functional. Its double
+integral over the crystal, all images included, is a sum of about 60 Fourier convolutions: with c = κ/ω₀ the pair function is a product of three simple poles
+in u², whose transform is analytic, and it is separated in (n, ω₀) as the filters above. A term is left out when it is below 1e-5 of the local energy density β n.
+∇n in ω₀ and y is the point gradient of n; J (polarized densities only) takes the functional's own gradient and τ, so no further orbital transforms are needed.
+
 **Transforms.** G_c ψ is formed by a 2D FFT over a₂, a₃ of the planes of the first index that the sphere fills, and one loop over planes and terms along a₁; the
 transpose likewise. It is the same discrete sum as 3D FFTs. The loop's cost grows with the number of points along a₁, so the shortest lattice vector goes first.
 

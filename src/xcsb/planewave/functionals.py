@@ -8,11 +8,13 @@ with, per spin density (one entry: both spins equal), spins = [dict(rho, p, t, d
 
     p = 2 sum_i f_i Re psi_i* G psi_i,   t = (1/2) sum_i f_i |G psi_i|^2,   dp = dp/da, dt = dt/da.
 
-v_rho contains the derivative through the width. A functional is made by factory(cell): a class with cell as its only argument, or an
+v_rho contains the derivative through the width. Optional: ingredients(spin) -> (g, tau, back), the functional's own gradient and kinetic energy density
+and the transpose back(v_g, v_tau) -> (v_rho, v_p, v_t), which a term added to it uses (metavv10.py). A functional is made by factory(cell): a class with cell as its only argument, or an
 entry of FUNCTIONALS. DESIGN.md, Sec. 4b, says how to add one."""
 from __future__ import annotations
 
 import functools
+import re
 
 import numpy as np
 
@@ -30,6 +32,9 @@ class PointModel:
 
     def width(self, rho):
         return self.cell.xp.ones_like(rho)
+
+    def ingredients(self, s):
+        return s["p"], s["t"], lambda vg, vt: (0 * s["rho"], vg, vt)
 
     def __call__(self, spins):
         from ..functional.contract import PointInputs
@@ -56,21 +61,29 @@ class SmearedFunctional:
         from xchole.core.gaussian_filter import width
         return width(rho, self.cell.xp)
 
-    def __call__(self, spins):
+    def ingredients(self, s):
         from xchole.core import smeared_gradient as SG
-        from xchole.core.gaussian_filter import laplacian, width_grad
+        from xchole.core.gaussian_filter import width_grad
+        xp = self.cell.xp
+
+        def back(vg, vt):
+            wr, wp, wt = SG.adjoint(s["rho"], s["p"], vg, vt, xp)
+            return wr + ((wp * s["dp"]).sum(0) + wt * s["dt"]) * width_grad(s["rho"], xp)[1], wp, wt
+        return SG.inputs(s["rho"], s["p"], s["t"], xp) + (back,)
+
+    def __call__(self, spins):
+        from xchole.core.gaussian_filter import laplacian
         from xchole.sch_si.grid_numerics import InputState
         xp = self.cell.xp
         fs = [self.filter.forward(s["rho"]) for s in spins]
         a, b = spins[0], spins[-1]
         Hn, total = self.filter.forward(a["rho"] + b["rho"], first=True)
-        e, vs, vn = self.energy([(s["rho"],) + SG.inputs(s["rho"], s["p"], s["t"], xp) + (laplacian(H), H) for s, (H, _) in zip(spins, fs)], Hn)
+        own = [self.ingredients(s) for s in spins]
+        e, vs, vn = self.energy([(s["rho"], g, tau, laplacian(H), H) for s, (g, tau, _), (H, _) in zip(spins, own, fs)], Hn)
         nr, out = self.filter.adjoint(total, vn), []
-        for s, (_, st), (vr, vg, vt, vl, vh) in zip(spins, fs, vs):
-            wr, wp, wt = SG.adjoint(s["rho"], s["p"], vg, vt, xp)
-            ar = width_grad(s["rho"], xp)[1]
-            va = (wp * s["dp"]).sum(0) + wt * s["dt"]
-            out.append((vr + wr + self.filter.adjoint(st, InputState._dH(vl, vh)) + nr + va * ar, wp, wt))
+        for (_, _, back), (_, st), (vr, vg, vt, vl, vh) in zip(own, fs, vs):
+            wr, wp, wt = back(vg, vt)
+            out.append((vr + wr + self.filter.adjoint(st, InputState._dH(vl, vh)) + nr, wp, wt))
         return e, out
 
 
@@ -99,8 +112,12 @@ FUNCTIONALS = {**{n: functools.partial(PointModel, n) for n in ("PBE", "r2SCAN",
 
 
 def functional(f, cell):
-    """The functional of a cell: f is a name of FUNCTIONALS, a factory f(cell), or a finished object."""
+    """The functional of a cell: f is a name of FUNCTIONALS, NAME+metaVV10(b), a factory f(cell), or a finished object."""
     if isinstance(f, str):
+        m = re.fullmatch(r"(.+)\+metaVV10\(([0-9.]+)\)", f)
+        if m:
+            from .metavv10 import WithMetaVV10
+            return WithMetaVV10(functional(m[1], cell), float(m[2]))
         if f not in FUNCTIONALS:
             raise KeyError(f"no functional {f!r}; known: {', '.join(sorted(FUNCTIONALS))}")
         f = FUNCTIONALS[f]
