@@ -75,7 +75,8 @@ class System:
         self.G = self.xc.kernel(np.sqrt(2 * cell.ecut) * 1.0001, xp)
         z = [pseudos[e].z for e in cell.elements]
         self.nel, self.e_ion = sum(z), cell.ewald(z) if z else 0.0
-        self.nbnd = nbnd or int(np.ceil(self.nel / 2 * 1.2)) + 4
+        self.nbnd = nbnd or max(int(0.6 * self.nel + 0.5), int(0.5 * self.nel + 0.5) + 4)                            # as Quantum ESPRESSO, metals
+        self.applied = 0                                                                                 # H applications, counted per band
         q, S = np.sqrt(_host(cell.q2)), {e: cell.structure_factor(e) for e in pseudos}
         on = _host(cell.sphere)
         loc = sum(np.where(on, ps.local(np.where(on, q, 0.0)), 0) * S[e] for e, ps in pseudos.items()) / cell.volume if pseudos else 0 * q
@@ -84,6 +85,12 @@ class System:
                                               / cell.volume)) if pseudos else None
         rng = np.random.default_rng(seed)
         self.k = [Orbitals(self, k, self.nbnd, rng) for k in cell.kpoints]
+
+    def now(self):
+        """The time with the device's work finished."""
+        if self.cell.xp is not np:
+            self.cell.xp.cuda.get_current_stream().synchronize()
+        return time.perf_counter()
 
     # -- transforms of orbitals: coefficients (..., q) <-> values (..., n), psi = Omega^(-1/2) sum_q c exp(iqr)
     def _to_r(self, o, c):
@@ -114,6 +121,7 @@ class System:
     def apply(self, o, c, pot):
         """H c; pot = dict(V, vp, vt, u)."""
         xp, out = self.cell.xp, o.kin * c
+        self.applied += len(c)
         if len(o.beta):
             out = out + ((c @ o.beta.conj().T) @ o.D.T) @ o.beta
         for sl in self._batches(len(c)):
@@ -169,7 +177,9 @@ class System:
         sp = self.fields(f)
         rho = sp[0]["rho"] + sp[-1]["rho"]
         vh = self.hartree(rho)
+        t = self.now()
         exc, vs = self.xc(sp)
+        self.seconds_xc = self.now() - t
         e = dict(xc=exc, hartree=0.5 * cell.w * float((rho * vh).sum()), local=cell.w * float((rho * self.v_loc).sum()), ion=self.e_ion,
                  smearing=entropy)
         e["one"] = 0.0
@@ -281,17 +291,18 @@ def scf(sys, tol=1e-6, maxiter=60, beta=0.5, depth=8, log=print):
     mix, x, res, old, status, last = Anderson(sys, beta, depth), None, 1.0, None, "not converged", None
     nocc = min(sys.nbnd, int(np.ceil(sys.nel / 2)) + 2)
     for it in range(maxiter + 1):
-        t1 = time.time()
+        t1, n0 = sys.now(), sys.applied
         out = [[sys.solve(o, s, pots[s], min(1e-2, max(0.1 * res, 0.1 * tol)), 12 if it == 0 else 6, nocc) for s in range(sys.nspin)] for o in sys.k]
         eps = np.array([[e for e, _, _ in o] for o in out])
         f, mu, ts = sys.occupations(eps)
-        t2 = time.time()
+        t2 = sys.now()
         E, sp, new = sys.evaluate(f, ts)
-        t3 = time.time()
+        t3 = sys.now()
         rho = sp[0]["rho"] + sp[-1]["rho"]
         y, w = mix.pack(new), mix.weight(sp)
         h = dict(iter=it, energy=E["total"], fermi=float(mu), davidson=max(n for o in out for _, _, n in o), band_residual=max(r for o in out for _, r, _ in o),
-                 seconds=t3 - t1, seconds_xc=t3 - t2, v_min=float(new[0]["V"].min() * 1), nel=cell.w * float(rho.sum()))
+                 seconds=t3 - t1, seconds_eigen=t2 - t1, seconds_fields=t3 - t2 - sys.seconds_xc, seconds_xc=sys.seconds_xc,
+                 applied=sys.applied - n0, v_min=float(new[0]["V"].min() * 1), nel=cell.w * float(rho.sum()))
         if old is not None:
             h["dN"] = cell.w * float(xp.abs(rho - old).sum())
         if x is None:
@@ -303,7 +314,7 @@ def scf(sys, tol=1e-6, maxiter=60, beta=0.5, depth=8, log=print):
             x = x if res < tol else mix.step(x, r, w)
         hist.append(h)
         log(f"{it:3d}  E {E['total']:.9f} Ha  residual {h.get('residual', np.nan):.2e} Ha  dN {h.get('dN', np.nan):.1e}  bands {h['band_residual']:.0e}"
-            f" ({h['davidson']})  {h['seconds']:.1f} s (fields, xc {h['seconds_xc']:.1f})")
+            f" ({h['davidson']})  {h['applied']} H, {h['seconds']:.2f} s (eigen {h['seconds_eigen']:.2f}, fields {h['seconds_fields']:.2f}, xc {h['seconds_xc']:.2f})")
         if not np.isfinite(E["total"]):
             status = "not finite"
             break
@@ -311,5 +322,5 @@ def scf(sys, tol=1e-6, maxiter=60, beta=0.5, depth=8, log=print):
             status = "converged"
             break
         old, pots = rho, mix.unpack(x)
-    return dict(status=status, iterations=it, energies=E, history=hist, seconds=time.time() - t0, fields=sp, potential=new, residual=last,
+    return dict(status=status, iterations=it, pots=pots, energies=E, history=hist, seconds=time.time() - t0, fields=sp, potential=new, residual=last,
                 eigenvalues=eps, occupations=f)

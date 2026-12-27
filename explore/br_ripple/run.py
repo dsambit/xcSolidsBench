@@ -72,7 +72,9 @@ def main():
             os.makedirs(wd, exist_ok=True)
             json.dump(rec, open(os.path.join(wd, "record.json"), "w"), indent=1, default=float)
 
+    rec["setup_seconds"] = -time.time()
     s = QESession(case, settings.CARRIER_DFT, wd, comm, iterative=True, npool=a.npool)
+    rec["setup_seconds"] += time.time()
     fields, last = {}, {}
     op = smeared.operator(f, s.lattice, s.shape, comm) if isinstance(f, str) else None
 
@@ -83,6 +85,7 @@ def main():
     def loop(func, label, simple=False):
         hist = rec["phases"].setdefault(label, {"history": [], "status": "running"})
         for it in range(1, a.maxiter + 1):
+            ti = time.time()
             rho, tau = s.spin_densities()
             rho_in, tau_in, neg = rho, tau, 0.0
             if root:
@@ -92,11 +95,14 @@ def main():
             res = (smeared.evaluate(s.grid, rho, tau, comm, func, op=op) if isinstance(func, str)
                    else evaluate_on_grid(func, s.grid, rho, tau, comm))
             s.set_potentials(res.e_xc if root else None, res.v if root else None, res.v_tau if root else None)
+            td = time.time()
             s.driver.diagonalize()
+            td = time.time() - td
             rho_out, tau_out = s.spin_densities()
             s.driver.mix(mix_coef=case.mixing_beta)
             conv = bool(s.driver.qepy_modules.control_flags.get_conv_elec())
-            h = {"iter": it, "etot_ry": float(s.driver.embed.etotal), "dr2": float(s.driver.get_scf_error())}
+            h = {"iter": it, "etot_ry": float(s.driver.embed.etotal), "dr2": float(s.driver.get_scf_error()),
+                 "seconds": time.time() - ti, "seconds_eigen": td}
             if root:
                 sp = spectrum(s.grid, rho)[1]
                 h.update(e_xc_ry=2 * res.e_xc, negative_charge=neg, spectrum=sp.tolist(), v_min=float(res.v.min()),

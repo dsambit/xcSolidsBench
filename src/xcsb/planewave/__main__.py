@@ -69,10 +69,17 @@ def main():
     s = System(cell, {e: Pseudo(check_element(e, pdir)["path"]) for e in dict.fromkeys(el)}, lambda c: functional(a.functional, c))
     print(f"xcsb.planewave: {a.system} {a.functional} {a.ecut:g} Ry: grid {cell.shape}, {len(cell.kpoints)} k, {s.nbnd} bands, "
           f"{max(o.npw for o in s.k)} plane waves, rank {s.G.rank}, set up in {time.time() - t0:.1f} s", flush=True)
+    setup = time.time() - t0
     r = scf(s, tol=a.tol, maxiter=a.maxiter, log=lambda m: print(m, flush=True))
     rec = dict(code="xcsb.planewave", system=a.system, functional=a.functional, ecut_ry=a.ecut, kmesh=list(a.kmesh or k), grid=list(cell.shape),
                kpoints=len(cell.kpoints), bands=s.nbnd, plane_waves=max(o.npw for o in s.k), rank=s.G.rank, atoms=len(x.frac),
                device="gpu" if a.gpu else "cpu", energy_ry=2 * r["energies"]["total"], **report(s, r))
+    o, t = s.k[-1], []
+    for _ in range(6):                                              # all bands of one k-point, the converged Hamiltonian
+        t1 = s.now()
+        s.apply(o, o.c[0], r["pots"][0])
+        t.append((s.now() - t1) / s.nbnd)
+    rec.update(setup_seconds=setup, seconds_per_h_band=min(t), h_applications=sum(h["applied"] for h in r["history"]), tol_ha=a.tol)
     if a.gpu:
         rec["memory_gb"] = xp.get_default_memory_pool().total_bytes() / 1e9
     os.makedirs(a.out, exist_ok=True)
