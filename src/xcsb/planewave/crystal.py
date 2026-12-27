@@ -92,9 +92,11 @@ def _fft_size(n):
 
 
 class Crystal:
-    """Grid and symmetry of a cell: ecut (Ha) of the orbitals, density sphere |q|^2/2 <= 4 ecut (the density of the orbitals lies in it)."""
+    """Grid and symmetry of a cell: ecut (Ha) of the orbitals, density sphere |q|^2/2 <= 4 ecut (the density of the orbitals lies in it).
+    kinds: one label per atom where atoms of one element are not equivalent (sublattices with different moments); the symmetry keeps them apart."""
 
-    def __init__(self, lattice, frac, elements, ecut, kmesh=(1, 1, 1), xp=np, symmetry=True):
+    def __init__(self, lattice, frac, elements, ecut, kmesh=(1, 1, 1), xp=np, symmetry=True, kinds=None):
+        self.kinds = list(elements if kinds is None else kinds)
         self.A, self.x, self.elements, self.ecut, self.xp = np.asarray(lattice, float), np.asarray(frac, float), list(elements), float(ecut), xp
         self.B, self.volume = 2 * np.pi * np.linalg.inv(self.A).T, abs(np.linalg.det(self.A))
         qmax = 2 * np.sqrt(2 * self.ecut)
@@ -133,7 +135,7 @@ class Crystal:
         g = self.A @ self.A.T
         W = np.array(np.meshgrid(*[[-1, 0, 1]] * 9, indexing="ij")).reshape(9, -1).T.reshape(-1, 3, 3)
         W = W[np.abs(W @ g @ W.transpose(0, 2, 1) - g).max((1, 2)) < 1e-6 * np.abs(g).max()]
-        ops, el = [], np.array(self.elements)
+        ops, el = [], np.array(self.kinds)
         for w in W:
             y = self.x @ w
             for b in np.flatnonzero(el == el[0]):
@@ -195,9 +197,9 @@ class Crystal:
         return np.array(pts), np.array(wts)
 
     # -- the ions
-    def structure_factor(self, el, q=None):
-        """sum_a exp(-iq.R_a) of an element on the half space."""
-        return sum(np.exp(-2j * np.pi * (self.x[a] @ self.m)) for a in range(len(self.x)) if self.elements[a] == el)
+    def structure_factor(self, el, weights=None):
+        """sum_a w_a exp(-iq.R_a) over the atoms of an element on the half space; w_a = 1 without weights (one number per atom)."""
+        return sum((1.0 if weights is None else weights[a]) * np.exp(-2j * np.pi * (self.x[a] @ self.m)) for a in range(len(self.x)) if self.elements[a] == el)
 
     def ewald(self, charges):
         """The energy of the point charges in a uniform compensating background."""

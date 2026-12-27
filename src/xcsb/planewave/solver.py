@@ -72,9 +72,9 @@ def orthonormal(c, xp):
 class System:
     """A crystal, its pseudopotentials and a functional: pseudos {element: Pseudo}; make(cell) -> the functional (functionals.py). kernel: a gradient kernel
     fitted in another run, for energies that are to be compared at the same basis (an energy curve, for example); None: scf fits it after the first step,
-    if the functional's kernel can be fitted."""
+    if the functional's kernel can be fitted. moments: the starting moment of every atom (Bohr magnetons; nspin 2)."""
 
-    def __init__(self, cell, pseudos, make, sigma=0.005, nspin=1, nbnd=None, seed=0, kernel=None):
+    def __init__(self, cell, pseudos, make, sigma=0.005, nspin=1, nbnd=None, seed=0, kernel=None, moments=None):
         xp = cell.xp
         self.cell, self.pseudos, self.nspin, self.sigma = cell, pseudos, nspin, sigma
         self.xc = make(cell)
@@ -89,8 +89,14 @@ class System:
         on = host(cell.sphere)
         loc = sum(np.where(on, ps.local(np.where(on, q, 0.0)), 0) * S[e] for e, ps in pseudos.items()) / cell.volume if pseudos else 0 * q
         self.v_loc = cell.to_r(xp.asarray(loc + 0j))
-        self.rho_atoms = cell.to_r(xp.asarray(sum(np.where(on, ps.density(np.where(on, q, 0.0)), 0) * S[e] for e, ps in pseudos.items())
-                                              / cell.volume)) if pseudos else None
+
+        def atoms(weights=None):                                                                         # the superposed atomic densities
+            return cell.to_r(xp.asarray(sum(np.where(on, ps.density(np.where(on, q, 0.0)), 0) * cell.structure_factor(e, weights) for e, ps in pseudos.items())
+                                        / cell.volume + 0j))
+        if moments is not None and (nspin != 2 or any(abs(m) > n for m, n in zip(moments, z))):
+            raise ValueError(f"starting moments {moments}: two spins are needed, and no more than the atom's valence electrons")
+        self.rho_atoms = atoms() if pseudos else None
+        self.m_atoms = atoms([m / n for m, n in zip(moments, z)]) if moments else None
         rng = np.random.default_rng(seed)
         self.k = [Orbitals(self, k, self.nbnd, rng) for k in cell.kpoints]
         N, R = cell.shape, max(int(np.abs(o.m[:, 0]).max()) for o in self.k)                              # the planes of the first index in any sphere
@@ -219,6 +225,14 @@ class System:
             out.append(dict(rho=rho, p=sym(p, True), t=sym(t), dp=sym(dp, True), dt=sym(dt), a=a))
         return out
 
+    def start(self):
+        """(spin, n) the potential of the superposed atomic densities with local exchange, -(6 rho_s/pi)^(1/3) for spin s, on the density sphere like every mixed V
+        (Anderson.pack). The atoms' starting moments enter as a share m/z of each atom's density."""
+        xp, c = self.cell.xp, self.cell
+        m = 0.0 if self.m_atoms is None else self.m_atoms
+        V = self.v_loc + self.hartree(self.rho_atoms)
+        return xp.stack([c.to_r(c.sphere * c.to_q(V - (3 * xp.maximum(self.rho_atoms + s * m, 0.0) / np.pi) ** (1 / 3))) for s in (1, -1)[:self.nspin]])
+
     def hartree(self, rho):
         c, xp = self.cell, self.cell.xp
         return c.to_r(xp.where(c.sphere & (c.q2 > 1e-12), 4 * np.pi / xp.maximum(c.q2, 1e-12), 0.0) * c.to_q(rho))
@@ -341,14 +355,12 @@ class Anderson:
 
 
 def scf(sys, tol=1e-6, maxiter=60, beta=0.8, depth=8, log=print):
-    """Cold start: the potential of superposed atomic densities with local exchange, one diagonalization, then the functional itself.
+    """Cold start: System.start, the potential of superposed atomic densities with local exchange, one diagonalization, then the functional itself.
     Converged: the residual of the potential (Anderson.norm, Ha) below tol. Returns a dict with the history and the final fields."""
     cell, xp = sys.cell, sys.cell.xp
     t0, hist = time.time(), []
-    rho = xp.maximum(sys.rho_atoms, 0.0)
-    V = sys.v_loc + sys.hartree(sys.rho_atoms) - (3 * rho / np.pi) ** (1 / 3)
-    V = cell.to_r(cell.sphere * cell.to_q(V))                              # like every mixed V (Anderson.pack)
-    pots = [dict(V=V, vp=None, vt=None, u=None)] * sys.nspin
+    V = sys.start()
+    pots = [dict(V=v, vp=None, vt=None, u=None) for v in V]
     mix, x, res, old, status, last = Anderson(sys, beta, depth), None, 1.0, None, "not converged", None
     nocc = np.full((len(sys.k), sys.nspin), min(sys.nbnd, int(np.ceil(sys.nel / 2)) + 2))           # states that must converge; later the occupied ones
     for it in range(maxiter + 1):

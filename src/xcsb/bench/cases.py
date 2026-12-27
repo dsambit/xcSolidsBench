@@ -1,13 +1,21 @@
-"""One calculation is one line of text, on the command line and in list files:
+"""The systems of the bench, and one calculation as one line of text, on the command line and in list files:
 
-    SYSTEM FUNCTIONAL ECUT [a=4.05] [k=10x10x10] [smearing=0.01] [tol=1e-6] [maxiter=60]
+    SYSTEM FUNCTIONAL ECUT [a=4.05] [k=10x10x10] [moments=Ni:0.8] [smearing=0.01] [tol=1e-6] [maxiter=60]
 
-SYSTEM: a name of SYSTEMS; FUNCTIONAL: a name known to xcsb.planewave.functionals; ECUT: cutoff of the orbitals in Ry; a: lattice constant in Angstrom
-and k: Gamma-centred mesh, both by default those of the system; smearing: Gaussian width in Ry; tol: residual of the potential in Ha."""
+SYSTEM: a name of SYSTEMS; FUNCTIONAL: a name known to xcsb.planewave.functionals; ECUT: cutoff of the orbitals in Ry. The geometry of a system is set by
+its own numbers (Angstrom): a, the lattice constant; vacuum, the distance between the outermost metal planes of neighbouring slabs; h, the height of the adsorbed
+atoms above the outermost plane. k: Gamma-centred mesh. moments: starting moments (Bohr magnetons) by atom label, LABEL:M,LABEL:M, for a spin-polarized
+calculation, or none for one without spin. What is not given is the system's own. smearing: Gaussian width in Ry; tol: residual of the potential in Ha.
+
+A number of the geometry can be a list, a=3.9,4.0,4.1, or a range START:STOP:NUMBER, a=3.9:4.1:5. The line is then a curve: its points are computed one after
+the other with the gradient kernel fitted in the first one."""
 from __future__ import annotations
 
-from dataclasses import dataclass
+import dataclasses
+from dataclasses import dataclass, field
 from typing import Callable
+
+import numpy as np
 
 from . import structures as st
 
@@ -16,65 +24,128 @@ A = st.BOHR_PER_ANGSTROM
 
 @dataclass(frozen=True)
 class System:
-    build: Callable            # lattice constant (Angstrom) -> Structure
-    a: float                   # the default lattice constant (Angstrom)
+    build: Callable                                    # geometry (Angstrom) -> Structure
+    geometry: dict                                     # the defaults
     kmesh: tuple
+    moments: dict = field(default_factory=dict)        # starting moment per label; empty: no spin polarization
+    parts: dict = field(default_factory=dict)          # {system: number}: the energy of the cell is compared with that of its parts,
+    units: int | None = None                           # per adsorbed unit; None: per area of the two faces of a slab
 
 
-SYSTEMS = {"Al": System(lambda a: st.fcc("Al", a * A), 4.05, (10, 10, 10)),
-           "Li": System(lambda a: st.bcc("Li", a * A), 3.45, (10, 10, 10)),
-           "Pt": System(lambda a: st.fcc("Pt", a * A), 3.92, (10, 10, 10)),
-           "Al111x5": System(lambda a: st.fcc111_slab("Al", a * A, 5, 12 * A), 4.05, (10, 10, 1)),        # five layers, 12 Angstrom of vacuum
-           "Pt111x5": System(lambda a: st.fcc111_slab("Pt", a * A, 5, 12 * A), 3.92, (10, 10, 1))}
+def _cubic(build, elements, a, kmesh, moments=None):
+    return System(lambda a: build(*elements, a * A), dict(a=a), kmesh, moments or {})
+
+
+def _slab(el, a, layers):
+    return System(lambda a, vacuum: st.fcc111_slab(el, a * A, layers, vacuum * A), dict(a=a, vacuum=12.0), (10, 10, 1), parts={el: layers})
+
+
+def _xe_cu(a, vacuum, h):
+    """Xe above a Cu atom of the (sqrt3 x sqrt3)R30 cell, on both faces. Seven layers: the outermost ones lie above the middle one, so that a threefold axis
+    goes through both Xe (with five it does not, and the cell has twice the k-points)."""
+    return st.on_both_faces(st.fcc111_slab("Cu", a * A, 7, vacuum * A, root3=True), [("Xe", 0, h * A)], "Xe-Cu111x7")
+
+
+def _graphene_ni(a, vacuum, h):
+    """Graphene in the lattice of the (1 x 1) cell, on both faces: one C above a Ni atom, one above the fcc hollow (over the third layer)."""
+    return st.on_both_faces(st.fcc111_slab("Ni", a * A, 5, vacuum * A), [("C", 0, h * A), ("C", 2, h * A)], "C2-Ni111x5")
+
+
+METAL, INSULATOR = (12, 12, 12), (8, 8, 8)
+NI = {"Ni": 0.8, "C": 0.0}
+
+# Lattice constants of the bulk crystals: measured value minus zero-point expansion (PBE with minus without zero-point energy), Zhang, Reilly, Tkatchenko,
+# Scheffler, New J. Phys. 20, 063020 (2018), supplementary Tables II and III; Al, Li, Pt: the round values of the project's first runs.
+SYSTEMS = {
+    **{el: _cubic(st.fcc, (el,), a, (10, 10, 10)) for el, a in dict(Al=4.05, Pt=3.92).items()},
+    **{el: _cubic(st.bcc, (el,), a, (10, 10, 10)) for el, a in dict(Li=3.45).items()},
+    **{el: _cubic(st.fcc, (el,), a, METAL) for el, a in dict(Ca=5.554, Sr=6.040, Cu=3.596, Rh=3.794, Pd=3.876, Ag=4.063).items()},
+    **{el: _cubic(st.bcc, (el,), a, METAL) for el, a in dict(Na=4.209, K=5.208, Ba=5.003, V=3.023).items()},
+    "Fe": _cubic(st.bcc, ("Fe",), 2.858, METAL, {"Fe": 3.0}),
+    "Ni": _cubic(st.fcc, ("Ni",), 3.507, METAL, {"Ni": 0.8}),
+    **{el: _cubic(st.diamond, (el,), a, INSULATOR) for el, a in dict(C=3.553, Si=5.421, Ge=5.646).items()},
+    **{"".join(e): _cubic(st.zincblende, e, a, INSULATOR) for e, a in {("Si", "C"): 4.347, ("Ga", "As"): 5.635}.items()},
+    **{"".join(e): _cubic(st.rocksalt, e, a, INSULATOR)
+       for e, a in {("Li", "F"): 3.973, ("Li", "Cl"): 5.072, ("Na", "F"): 4.582, ("Na", "Cl"): 5.572, ("Mg", "O"): 4.189}.items()},
+    **{f"{el}111x{n}": _slab(el, a, n) for el, a in dict(Al=4.05, Pt=3.92, Cu=3.596).items() for n in (3, 5, 7, 9, 11)},
+    # physisorption: adsorbed atoms on both faces; the slab, the free layer and the free atom are the parts
+    "Xe-Cu111": System(_xe_cu, dict(a=3.596, vacuum=25.0, h=3.6), (6, 6, 1), parts={"Cu111r3x7": 1, "Xe": 2}, units=2),
+    "Cu111r3x7": System(lambda a, vacuum: st.fcc111_slab("Cu", a * A, 7, vacuum * A, root3=True), dict(a=3.596, vacuum=25.0), (6, 6, 1)),
+    "Xe": System(lambda box: st.box("Xe", ["Xe"], [[0, 0, 0]], box * A), dict(box=12.0), (1, 1, 1)),
+    "Gr-Ni111": System(_graphene_ni, dict(a=3.507, vacuum=22.0, h=2.1), (12, 12, 1), NI, parts={"Ni111x5": 1, "graphene-Ni": 2}, units=4),
+    "Ni111x5": System(lambda a, vacuum: st.fcc111_slab("Ni", a * A, 5, vacuum * A), dict(a=3.507, vacuum=22.0), (12, 12, 1), {"Ni": 0.8}, parts={"Ni": 5}),
+    "graphene-Ni": System(lambda a, vacuum: st.honeycomb("C", a * A / np.sqrt(2), vacuum * A), dict(a=3.507, vacuum=22.0), (12, 12, 1)),
+}
 
 
 @dataclass(frozen=True)
 class Case:
     system: str
     functional: str
-    ecut: float                # Ry
-    a: float | None = None     # Angstrom
+    ecut: float                        # Ry
+    geometry: dict = field(default_factory=dict)         # Angstrom; what is left out is the system's own
     k: tuple | None = None
-    smearing: float = 0.01     # Ry
-    tol: float = 1e-6          # Ha
+    moments: dict | None = None        # by label; {}: without spin; None: the system's own
+    smearing: float = 0.01             # Ry
+    tol: float = 1e-6                  # Ha
     maxiter: int = 60
 
     def __post_init__(self):
         if self.system not in SYSTEMS:
             raise KeyError(f"no system {self.system!r}; known: {', '.join(SYSTEMS)}")
         s = SYSTEMS[self.system]
-        object.__setattr__(self, "a", self.a or s.a)
+        for what, given in (("geometry", self.geometry), ("moments", self.moments or {})):
+            known = s.geometry if what == "geometry" else dict.fromkeys(s.build(**s.geometry).labels)
+            if set(given) - set(known):
+                raise KeyError(f"{self.system} has no {what} {', '.join(sorted(set(given) - set(known)))}; it has {', '.join(known)}")
+        object.__setattr__(self, "geometry", s.geometry | self.geometry)
         object.__setattr__(self, "k", tuple(self.k or s.kmesh))
+        object.__setattr__(self, "moments", dict(s.moments if self.moments is None else self.moments))
 
     @property
     def structure(self) -> st.Structure:
-        return SYSTEMS[self.system].build(self.a)
+        return SYSTEMS[self.system].build(**self.geometry)
 
     @property
     def name(self) -> str:
         """The name of the record: system, functional, cutoff, and what differs from the defaults."""
         s, d = SYSTEMS[self.system], type(self)
-        more = [(f"a{self.a:g}", self.a != s.a), ("k" + "x".join(map(str, self.k)), self.k != s.kmesh), (f"smearing{self.smearing:g}", self.smearing != d.smearing),
-                (f"tol{self.tol:g}", self.tol != d.tol), (f"maxiter{self.maxiter}", self.maxiter != d.maxiter)]
+        more = [(f"{g}{x:.6g}", x != s.geometry[g]) for g, x in self.geometry.items()]
+        more += [("k" + "x".join(map(str, self.k)), self.k != s.kmesh),
+                 ("-".join(["moments"] + [f"{lab}{m:g}" for lab, m in self.moments.items()]) if self.moments else "nospin", self.moments != s.moments),
+                 (f"smearing{self.smearing:g}", self.smearing != d.smearing), (f"tol{self.tol:g}", self.tol != d.tol), (f"maxiter{self.maxiter}", self.maxiter != d.maxiter)]
         return "_".join([self.system, self.functional, f"{self.ecut:g}"] + [t for t, on in more if on])
 
 
-READ = dict(a=float, k=lambda t: tuple(int(n) for n in t.split("x")), smearing=float, tol=float, maxiter=int)
+def _values(text):
+    if ":" in text:
+        start, stop, n = text.split(":")
+        return [round(float(x), 6) for x in np.linspace(float(start), float(stop), int(n))]
+    return [float(x) for x in text.split(",")]
 
 
-def parse(line: str) -> Case:
+READ = dict(k=lambda t: tuple(int(n) for n in t.split("x")), smearing=float, tol=float, maxiter=int,
+            moments=lambda t: {} if t == "none" else {lab: float(m) for lab, m in (x.split(":") for x in t.split(","))})
+
+
+def parse(line: str) -> list[Case]:
+    """The cases of one line: one, or the points of a curve."""
     try:
         system, functional, ecut, *options = line.split()
-        pairs = [o.split("=") for o in options]
-        case = Case(system, functional, float(ecut), **{key: READ[key](value) for key, value in pairs})
+        given = dict(o.split("=") for o in options)
+        numbers = {key: _values(value) for key, value in given.items() if key not in READ}
+        scanned = [key for key, values in numbers.items() if len(values) > 1]
+        if len(scanned) > 1:
+            raise ValueError(f"one list per line, not {' and '.join(scanned)}")
+        case = Case(system, functional, float(ecut), {key: values[0] for key, values in numbers.items()}, **{key: READ[key](v) for key, v in given.items() if key in READ})
         if len(case.k) != 3:
             raise ValueError("k needs three numbers")
-        return case
+        return [dataclasses.replace(case, geometry=case.geometry | {scanned[0]: x}) for x in numbers[scanned[0]]] if scanned else [case]
     except (ValueError, KeyError) as e:
         raise ValueError(f"case {line!r}: {e}") from None
 
 
-def read_list(path) -> list[Case]:
-    """The cases of a file: one per line; empty lines and what follows a # are left out."""
+def read_list(path) -> list[list[Case]]:
+    """The cases of a file, line by line; empty lines and what follows a # are left out."""
     lines = [line.split("#")[0].strip() for line in open(path)]
     return [parse(line) for line in lines if line]

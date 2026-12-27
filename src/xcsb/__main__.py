@@ -2,7 +2,8 @@
 
     python -m xcsb run "Al SCH-SI 100" ["Al111x5 r2SCAN 80 k=12x12x1" ...] --out DIR [--gpu]
     python -m xcsb run --list FILE --out DIR [--gpu]          FILE: one case per line
-    python -m xcsb table DIR [DIR ...]                        the records in the folders"""
+    python -m xcsb run "Al SCH-SI 100 a=3.9:4.2:7" --out DIR  a curve: lattice constant and bulk modulus
+    python -m xcsb table DIR [DIR ...]                        the records in the folders and the properties made of them"""
 import argparse
 import sys
 

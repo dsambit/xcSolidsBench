@@ -11,7 +11,9 @@ Design, formulas and what comes next: [DESIGN.md](DESIGN.md).
     python -m xcsb run "Al SCH-SI 100" --out DIR --gpu                                   # one case: SYSTEM FUNCTIONAL ECUT(Ry) [options]
     python -m xcsb run "Al r2SCAN 100" "Al111x5 r2SCAN 100 k=12x12x1" --out DIR --gpu    # several
     python -m xcsb run --list FILE --out DIR --gpu                                       # one case per line of FILE
-    python -m xcsb table DIR                                                             # the records as a table
+    python -m xcsb run "Al SCH-SI 100 a=3.9:4.2:7" --out DIR --gpu                       # a curve: lattice constant and bulk modulus
+    python -m xcsb run "Xe-Cu111 PBE 80 h=3.2,3.6,4,5,8" --out DIR --gpu                 # adsorption energy over the height
+    python -m xcsb table DIR                                                             # the records, and the properties made of them
 
 `python -m xcsb run --help` lists the systems and the options of a case. Each case leaves one self-describing JSON record; a case that has a record is not repeated.
 
@@ -24,7 +26,7 @@ A new functional is one object with a small contract; the solver, its device ker
 
 ## Layout
 - `src/xcsb/planewave/`: the solver
-- `src/xcsb/bench/`: cells, cases, runs and records, tables, fit of energy curves
+- `src/xcsb/bench/`: cells, cases, runs and records, properties from records, tables
 - `src/xcsb/functional/`: libxc and the contract of a functional at one point
 - `src/xcsb/pseudopotentials/`: generation and tests of PBE pseudopotentials with a model core (density and kinetic energy density)
 - `reports/`: finished notes; `explore/`: explorations; `results/`: tables of runs in 2026-11 with retired model versions

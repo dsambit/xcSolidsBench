@@ -88,15 +88,50 @@ def rocksalt_afm2(tm, o, a):
     return _s(f"afm2-{tm}{o}", lat, labels, frac, {tm + "1": tm, tm + "2": tm, o: o})
 
 
-def fcc111_slab(el, a, layers, vacuum):
-    """(1x1) fcc (111) slab at bulk positions, centred at z = 0 (inversion centre for odd `layers`); vacuum (bohr) is the
-    distance between the outermost atomic planes of neighbouring images."""
+def fcc111_slab(el, a, layers, vacuum, root3=False):
+    """fcc (111) slab at bulk positions, centred at z = 0 (inversion centre for odd `layers`); vacuum (bohr) is the distance between the outermost atomic
+    planes of neighbouring images. Cell (1 x 1), one atom per layer, or with root3 (sqrt3 x sqrt3)R30, three atoms per layer."""
     d, p = a / np.sqrt(3.0), a / np.sqrt(2.0)
     c = (layers - 1) * d + vacuum
     lat = np.array([[p, 0, 0], [-0.5 * p, 0.5 * np.sqrt(3) * p, 0], [0, 0, c]])
     mid = (layers - 1) // 2
-    frac = [[((i - mid) % 3) / 3.0, (2 * (i - mid) % 3) / 3.0, (i - 0.5 * (layers - 1)) * d / c] for i in range(layers)]
-    return _s(f"fcc111-{el}{layers}", lat, [el] * layers, frac)
+    frac = np.array([[((i - mid) % 3) / 3.0, (2 * (i - mid) % 3) / 3.0, (i - 0.5 * (layers - 1)) * d / c] for i in range(layers)])
+    s = _s(f"fcc111-{el}{layers}", lat, [el] * layers, frac)
+    return supercell(s, [[2, 1, 0], [-1, 1, 0], [0, 0, 1]], f"fcc111r3-{el}{layers}") if root3 else s
+
+
+def supercell(s: Structure, M, name) -> Structure:
+    """The cell with lattice rows M A (M integer, det M > 0)."""
+    M = np.asarray(M)
+    n, inv = int(round(np.linalg.det(M))), np.linalg.inv(M)
+    r = np.arange(-np.abs(M).sum(), np.abs(M).sum() + 1)
+    shifts = np.stack(np.meshgrid(*[r if M[i, i] != 1 or np.abs(M[i]).sum() > 1 or np.abs(M[:, i]).sum() > 1 else [0] for i in range(3)], indexing="ij")).reshape(3, -1).T
+    y = shifts @ inv                                                       # the lattice points of A inside the new cell
+    inside = np.unique(np.round((y - np.floor(y + 1e-9))[np.all((y > -1e-9) & (y < 1 - 1e-9), axis=1)], 9), axis=0)
+    if len(inside) != n:
+        raise ValueError(f"supercell: {len(inside)} lattice points, expected {n}")
+    frac = [x @ inv + t for x in s.frac for t in inside]
+    return _s(name, M @ s.lattice, [lab for lab in s.labels for _ in range(n)], frac, s.elements)
+
+
+def on_both_faces(slab: Structure, atoms, name) -> Structure:
+    """A slab with inversion centre at 0 and adsorbed atoms on both faces, so that the cell has no dipole moment: atoms = [(element, layer, height)],
+    above the first atom of `layer` (0: the outermost one, 1: the next, ...), height (bohr) above the outermost plane."""
+    z = np.round(slab.cartesian()[:, 2], 6)
+    planes, c = np.unique(z)[::-1], slab.lattice[2, 2]
+    if not np.allclose(planes, -planes[::-1]):
+        raise ValueError("on_both_faces needs a slab centred at 0")
+    top = [np.append(slab.frac[np.flatnonzero(z == planes[layer])[0]][:2], (planes[0] + h) / c) for _, layer, h in atoms]
+    if any(2 * t[2] > 1 for t in top):
+        raise ValueError(f"{name}: the adsorbed atoms of neighbouring images overlap; more vacuum is needed")
+    el = [e for e, _, _ in atoms]
+    return _s(name, slab.lattice, list(slab.labels) + el + el, np.concatenate([slab.frac, top, [-t for t in top]]), slab.elements | {e: e for e in el})
+
+
+def honeycomb(el, p, c):
+    """A flat honeycomb layer at z = 0, inversion centre at 0; p: lattice constant, c: cell height (bohr)."""
+    lat = np.array([[p, 0, 0], [-0.5 * p, 0.5 * np.sqrt(3) * p, 0], [0, 0, c]])
+    return _s(f"honeycomb-{el}", lat, [el, el], [[1 / 3, 2 / 3, 0], [2 / 3, 1 / 3, 0]])
 
 
 def box(name, labels, positions, side):

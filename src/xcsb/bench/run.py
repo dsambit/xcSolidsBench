@@ -2,7 +2,7 @@
 
 A record holds the case, the cell, the pseudopotential files, the commits and versions of the code, every iteration, the energies, the ranges of the
 inputs and of the potential, the residual by shells of |q| and planar averages along a3; no grid data. A case whose record exists is not repeated, and
-several processes (one per GPU) can work through one list: each case is locked by the process that runs it. A calculation that stops with an error
+several processes (one per GPU) can work through one list: each line is locked by the process that runs it. A calculation that stops with an error
 leaves a record with status "failed" and the error, and the list goes on."""
 from __future__ import annotations
 
@@ -76,9 +76,16 @@ def report(s, r):
 def build(case: Case, xp, kernel=None) -> System:
     x = case.structure
     elements = [x.elements[label] for label in x.labels]
-    cell = Crystal(x.lattice, x.frac, elements, case.ecut / 2, case.k, xp)
+    cell = Crystal(x.lattice, x.frac, elements, case.ecut / 2, case.k, xp, kinds=x.labels)
+    moments = [case.moments.get(label, 0.0) for label in x.labels] if case.moments else None
     pseudos = {e: Pseudo(check_element(e)["path"]) for e in dict.fromkeys(elements)}
-    return System(cell, pseudos, lambda c: functional(case.functional, c), sigma=case.smearing / 2, kernel=kernel)
+    return System(cell, pseudos, lambda c: functional(case.functional, c), sigma=case.smearing / 2, nspin=2 if moments else 1, moments=moments, kernel=kernel)
+
+
+def moments(s, r):
+    """(total, absolute) magnetic moment of the cell in Bohr magnetons: the integrals of m and |m|, m = rho_up - rho_down."""
+    m = r["fields"][0]["rho"] - r["fields"][-1]["rho"]
+    return s.cell.w * float(m.sum()), s.cell.w * float(abs(m).sum())
 
 
 def solve(case: Case, xp, log=print, kernel=None):
@@ -102,7 +109,7 @@ def solve(case: Case, xp, log=print, kernel=None):
     o, pot = s.k[-1], r["pots"][0]
     record.update(report(s, r), energy_ry=2 * r["energies"]["total"], rank_fitted=s.G.rank, h_applications=sum(h["applied"] for h in r["history"]),
                   seconds_per_full_h_band=seconds(lambda: s.apply(o, o.c[0], pot)), seconds_per_local_h_band=seconds(lambda: s.local(o, o.c[0], pot["V"])),
-                  memory_gb=device.memory_gb(xp))
+                  memory_gb=device.memory_gb(xp), nspin=s.nspin, moment=moments(s, r)[0], absolute_moment=moments(s, r)[1])
     log(f"{r['status']} in {r['iterations']} iterations, E {record['energy_ry']:.8f} Ry, {r['seconds']:.0f} s")
     return record, r
 
@@ -113,29 +120,36 @@ def write(path, record):
     os.replace(path + ".part", path)
 
 
-def run(cases, out, gpu=False, log=lambda m: print(m, flush=True)):
-    """Runs the cases that have no record in the folder out yet; returns the names of those that stopped with an error."""
+def run(lines, out, gpu=False, log=lambda m: print(m, flush=True)):
+    """Runs the cases of all lines (cases.parse) that have no record in the folder out yet; returns the names of those that stopped with an error. The cases of
+    one line are one curve: they run one after the other in one process, with the gradient kernel fitted in the first one (record: kernel_from)."""
     xp, failed = device.array_module(gpu), []
     os.makedirs(out, exist_ok=True)
-    for case in cases:
-        path = os.path.join(out, case.name + ".json")
-        with open(path + ".lock", "w") as lock:
+    for line in lines:
+        lock = os.path.join(out, line[0].name + (f"_and_{len(line) - 1}_more" if len(line) > 1 else "") + ".lock")
+        with open(lock, "w") as f:
             try:
-                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
             except BlockingIOError:
-                log(f"{case.name}: runs in another process")
+                log(f"{line[0].name}: runs in another process")
                 continue
-            if os.path.exists(path):
-                log(f"{case.name}: has a record")
-            else:
+            kernel, origin = None, None
+            for case in line:
+                path = os.path.join(out, case.name + ".json")
+                if os.path.exists(path):
+                    log(f"{case.name}: has a record")
+                    continue
                 try:
-                    record = solve(case, xp, log)[0]
+                    record, r = solve(case, xp, log, kernel)
+                    kernel, origin = r["kernel"], origin or case.name
+                    record["kernel_from"] = origin if hasattr(kernel, "fitted") else None
                 except Exception:
                     failed.append(case.name)
                     record = dict(case=dataclasses.asdict(case), status="failed", error=traceback.format_exc())
                     log(record["error"])
                 write(path, record)
-            os.remove(path + ".lock")
-        gc.collect()
-        device.release(xp)
+                r = None
+                gc.collect()
+                device.release(xp)
+            os.remove(lock)
     return failed

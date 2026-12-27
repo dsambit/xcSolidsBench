@@ -16,7 +16,7 @@ any "scanfam" repository is read or used.
 | part | content |
 |---|---|
 | `src/xcsb/planewave/` | the solver (Sec. 4) |
-| `src/xcsb/bench/` | `structures.py` cells and slabs; `cases.py` named systems, a calculation as a line of text; `run.py` cases → records; `tables.py`; `eos.py` fit of an energy curve |
+| `src/xcsb/bench/` | `structures.py` cells and slabs; `cases.py` named systems, a calculation as a line of text; `run.py` cases → records; `properties.py` lattice constants, surface and adsorption energies from records; `tables.py`; `eos.py` fit of an energy curve |
 | `src/xcsb/__main__.py` | the command line, `python -m xcsb` |
 | `src/xcsb/functional/` | functionals at one point: the contract, libxc, capped Becke-Roussel exchange (used by explorations) |
 | `src/xcsb/pseudopotentials/` | generation of PBE pseudopotentials with a model core of orbitals (density and τ) and their tests |
@@ -36,9 +36,9 @@ the solver knows nothing of systems, records or files of cases.
 |---|---|---|
 | 1 | bulk and slab ground states, one command, records | done |
 | 2 | core corrections: ρ and τ of the core | next |
-| 3 | magnetic moments, fixed and free, from spin-polarized starts | |
-| 4 | lattice constants and bulk moduli: energy curves with one gradient kernel per curve | |
-| 5 | surface energies | |
+| 3 | magnetic moments from spin-polarized starts | free moment done; fixed total moment open |
+| 4 | lattice constants and bulk moduli: energy curves with one gradient kernel per curve | code done; production runs open |
+| 5 | surface energies; physisorption: Xe/Cu(111), graphene/Ni(111) | code done; production runs open |
 | 6 | bands along a path, gaps | |
 | 7 | k-point batching; several GPUs over the k-points | |
 
@@ -48,7 +48,7 @@ Every functional is computed with the same PBE pseudopotentials, which each tabl
 compared (a curve, a slab and its bulk) uses one cutoff.
 
 **Planned sets.** LC20 (20 cubic solids; definition of Sun et al., Phys. Rev. B 84, 035117 (2011), to be fetched and read); the 64 cubic solids of Zhang, Reilly, Tkatchenko and
-Scheffler, New J. Phys. 20, 063020 (2018) (main text read, the supplement with the values to be fetched); moments of Fe, Co, Ni and the absence of a moment in V and Pd; the
+Scheffler, New J. Phys. 20, 063020 (2018) (main text and supplement read; its lattice constants are the defaults of `bench/cases.py`); moments of Fe, Co, Ni and the absence of a moment in V and Pd; the
 antiferromagnetic monoxides. Reference values go to the archive before use, from papers that have been read.
 
 ## 3. Runs and records
@@ -57,11 +57,27 @@ antiferromagnetic monoxides. Reference values go to the archive before use, from
     python -m xcsb run --list FILE --out DIR --gpu
     python -m xcsb table DIR
 
-A case is one line, `SYSTEM FUNCTIONAL ECUT [a=] [k=] [smearing=] [tol=] [maxiter=]` (`bench/cases.py`); what is left out takes the system's or the global default. A record
+A case is one line, `SYSTEM FUNCTIONAL ECUT [a=] [vacuum=] [h=] [k=] [moments=] [smearing=] [tol=] [maxiter=]` (`bench/cases.py`); what is left out takes the system's or the global default. A record
 `DIR/<case>.json` holds the case, the cell, the pseudopotential files with sha256, commits (a "+" marks local changes) and library versions, every iteration, the
 energies, the ranges of the inputs and of the potential, the residual by shells of |q| and planar averages; no grid data. A calculation that does not converge
 has a record that says so. One that stops with an error leaves a record with the error, the list goes on, and the command returns 1. A case that has a record is
-not repeated; to repeat it, move the record away. Several processes can share a list: each case is locked by the process that runs it.
+not repeated; to repeat it, move the record away. Several processes can share a list: each line is locked by the process that runs it.
+
+**Curves.** One number of the geometry can be a list or a range, `a=3.9:4.2:7`. The points of such a line run one after the other in one process, all with the smeared-gradient
+kernel fitted in the first one (`kernel_from` in the record), so that the kernel's error, however small, does not vary along the curve.
+
+**Properties** (`bench/properties.py`; printed by `table` wherever the folders hold the records). Only converged records with the same functional, cutoff and smearing are combined.
+- a curve over a, five points or more: third-order Birch-Murnaghan fit, a0, B0, B0'. The table marks a minimum near the end of the curve and a bad fit: at a low cutoff the
+  number of plane waves jumps along the curve, and the scatter shows in the rms.
+- surface energy: γ = (E_slab − N E_bulk) / 2A with the bulk record at the same a, whose k mesh is printed; and, from three thicknesses on, the line E(N) = N E_bulk + 2Aγ, which needs
+  no bulk calculation.
+- adsorption: per adsorbed unit (one Xe; one C atom of graphene), against the clean slab and the free atom or layer, or, without their records, against the largest
+  height of the curve, which must then be large enough; minimum from a cubic spline. The atoms sit on both faces, so the cell has inversion symmetry and no dipole.
+
+**Moments.** `moments=Ni:0.8` gives each atom of a label its starting moment; magnetic systems have one by default, `moments=none` computes without spin. The atomic density n of an atom
+with z valence electrons starts as n (1 ± m/z)/2 in the two spins, and the local exchange potential of each spin starts the cycle. The space group keeps atoms of different labels
+apart. Records hold the total moment ∫(ρ↑ − ρ↓) and the absolute one ∫|ρ↑ − ρ↓|. Check: bcc Fe, PBE, a = 2.858 Å, 80 Ry, 8×8×8, Gaussian 0.02 Ry: energy within 4 µRy of Quantum
+ESPRESSO, moment 2.359 in both.
 
 ## 4. The solver (`src/xcsb/planewave`)
 

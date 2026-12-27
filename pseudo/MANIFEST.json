@@ -149,6 +149,11 @@
    "file": "V_ONCV_PBE-1.2.upf",
    "sha256": "464dbd069327a68eb23f142f1876fead908d5175eacde3d9cd3d507fd25d5048",
    "z_valence": 13.0
+  },
+  "Xe": {
+   "file": "Xe_ONCV_PBE-1.2.upf",
+   "sha256": "3bbe8045ba2d29bbed909d2e68b3d6eb2b1f341fa555ef81931af0eb008dce3f",
+   "z_valence": 18.0
   }
  }
 }
