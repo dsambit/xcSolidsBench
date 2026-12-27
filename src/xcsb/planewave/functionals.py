@@ -7,7 +7,8 @@ from __future__ import annotations
 
 import numpy as np
 
-from .kernels import DensityFilter, PointGradient, SmearedGradient, _host
+from .device import from_jax, host, to_jax
+from .kernels import DensityFilter, PointGradient, SmearedGradient
 
 
 class PointModel:
@@ -25,8 +26,8 @@ class PointModel:
         from ..functional.contract import PointInputs
         xp, s = self.cell.xp, [spins[0], spins[-1]]
         n = s[0]["rho"].size
-        o = self.f.evaluate(PointInputs(np.stack([_host(x["rho"]) for x in s]), np.stack([_host(x["p"]) for x in s]),
-                                        np.stack([_host(x["t"]) for x in s]), np.zeros((2, n)), np.zeros((2, 6, n))))
+        o = self.f.evaluate(PointInputs(np.stack([host(x["rho"]) for x in s]), np.stack([host(x["p"]) for x in s]),
+                                        np.stack([host(x["t"]) for x in s]), np.zeros((2, n)), np.zeros((2, 6, n))))
         return self.cell.w * o.e_sum, [tuple(xp.asarray(x[i]) for x in (o.d_rho, o.d_grad, o.d_tau)) for i in range(len(spins))]
 
 
@@ -39,19 +40,12 @@ class HoleModel:
         from xchole.trainval.functional import get_adapter
         ad = get_adapter(name)
         self.name, self.cell, self.model, self.filter = name, cell, ad.scf_model(ad.point(name)), DensityFilter(cell)
-        self.gpu = cell.xp is not np
-        if self.gpu != (grid_numerics.process_backend() == "gpu"):
+        if (cell.xp is not np) != (grid_numerics.process_backend() == "gpu"):
             raise RuntimeError("the model's JAX backend and the solver's array module are on different devices")
 
     def width(self, rho, grad):
         from xchole.core.gaussian_filter import width
         return width(rho, grad, self.cell.xp)
-
-    def _jax(self, x):
-        if not self.gpu:
-            return x
-        import jax.numpy as jnp
-        return jnp.from_dlpack(self.cell.xp.ascontiguousarray(x))
 
     def __call__(self, spins):
         from xchole.core import smeared_gradient as SG
@@ -62,8 +56,8 @@ class HoleModel:
         a, b = spins[0], spins[-1]
         Hn, total = self.filter.forward(a["rho"] + b["rho"], a["grad"] + b["grad"], first=True)
         args = interleave([(s["rho"],) + SG.inputs(s["rho"], s["p"], s["t"], xp) + (laplacian(H), H) for s, (H, _) in zip(spins, fs)], Hn)
-        e, g = self.model.e_grad(*[self._jax(x) for x in (xp.full(cell.n, cell.w),) + args])
-        g = [(xp.from_dlpack(x) if self.gpu else np.asarray(x)) / cell.w for x in g]
+        e, g = self.model.e_grad(*[to_jax(xp, x) for x in (xp.full(cell.n, cell.w),) + args])
+        g = [from_jax(xp, x) / cell.w for x in g]
         nr, ng = self.filter.adjoint(total, g[10])
         out = []
         for i, (s, (_, st)) in enumerate(zip(spins, fs)):

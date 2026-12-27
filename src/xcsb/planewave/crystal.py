@@ -9,6 +9,8 @@ from scipy.integrate import simpson
 from scipy.interpolate import CubicSpline
 from scipy.special import erf, erfc, spherical_jn
 
+from . import device
+
 
 # ------------------------------------------------------------------------------------------------------------ pseudopotential
 class Pseudo:
@@ -114,10 +116,10 @@ class Crystal:
 
     # -- fields (real, (..., n)) and their coefficients (..., half space), f = sum_q f(q) exp(iqr)
     def to_q(self, f):
-        return self.xp.fft.rfftn(f.reshape(f.shape[:-1] + self.shape), axes=(-3, -2, -1)).reshape(f.shape[:-1] + (-1,)) / self.n
+        return device.fft(self.xp, "rfftn", f.reshape(f.shape[:-1] + self.shape), self.shape).reshape(f.shape[:-1] + (-1,)) / self.n
 
     def to_r(self, c):
-        return self.xp.fft.irfftn(c.reshape(c.shape[:-1] + self.half), s=self.shape, axes=(-3, -2, -1)).reshape(c.shape[:-1] + (-1,)) * self.n
+        return device.fft(self.xp, "irfftn", c.reshape(c.shape[:-1] + self.half), self.shape).reshape(c.shape[:-1] + (-1,)) * self.n
 
     def grad(self, f):
         return self.to_r(1j * self.q * (self.inside * self.to_q(f))[None])

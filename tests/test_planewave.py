@@ -7,6 +7,7 @@ import pytest
 from xcsb.planewave.crystal import Crystal, Pseudo
 from xcsb.planewave.functionals import functional
 from xcsb.planewave.kernels import DensityFilter, SmearedGradient
+from xcsb.planewave.mixing import local_thomas_fermi
 from xcsb.planewave.solver import System, scf
 
 UPF = os.path.join(os.path.dirname(__file__), "..", "pseudo", "sg15-1.2", "Al_ONCV_PBE-1.2.upf")
@@ -79,6 +80,28 @@ def test_hamiltonian_is_the_derivative_of_the_energy(name, nspin):
         e[h] = s.evaluate(f)[0]["total"]
     fd = (8 * (e[1] - e[-1]) - (e[2] - e[-2])) / 12e-3
     assert abs(fd - slope) < 1e-6 * abs(slope), (fd, slope)
+
+
+def test_the_compressed_operator_is_hermitian_and_exact_on_its_bands():
+    cell, rng = Crystal(LAT, np.zeros((0, 3)), [], 3.0, kmesh=(2, 1, 1), symmetry=False), np.random.default_rng(3)
+    s = System(cell, {}, lambda c: functional("SCH-SI", c), nbnd=3, seed=1)
+    p = s.evaluate(np.ones((len(s.k), 1, 3)) * cell.kweights[:, None, None])[2][0]
+    p, o = dict(p, u=s.G.u(p["a"])[0]), s.k[1]
+    phi = np.linalg.qr(o.c[0].T)[0].T
+    H, x = s.compressed(o, phi, p), rng.normal(size=(2, o.npw)) + 1j * rng.normal(size=(2, o.npw))
+    full, Hx = s.apply(o, phi, p), H(x)
+    assert np.abs(H(phi) - full).max() < 1e-12 * np.abs(full).max()
+    assert abs(np.vdot(x[0], Hx[1]) - np.vdot(Hx[0], x[1])) < 1e-11 * abs(np.vdot(x[0], Hx[0]))
+
+
+def test_the_thomas_fermi_step():
+    """q^2/(q^2 + k^2) in the uniform gas (x = r as the density vanishes); the constant of r is kept."""
+    c, rng = Crystal(LAT, np.zeros((0, 3)), [], 3.0, symmetry=False), np.random.default_rng(4)
+    r = c.to_r(c.sphere * c.to_q(rng.normal(size=c.n)))
+    for rho in (0.03, 1e-12):
+        k2 = 4 * (3 * rho / np.pi) ** (1 / 3)
+        ref = c.to_r(c.to_q(r) * np.where(c.q2 > 1e-12, c.q2 / np.maximum(c.q2 + k2, 1e-12), 1.0))
+        assert np.abs(local_thomas_fermi(c, np.full(c.n, rho), r) - ref).max() < 1e-10 * np.abs(r).max()
 
 
 @needs_upf

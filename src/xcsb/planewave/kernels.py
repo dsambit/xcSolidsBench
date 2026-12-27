@@ -13,6 +13,8 @@ from __future__ import annotations
 import numpy as np
 from xchole.core.gaussian_filter import C_WIDTH, GROW, STEP, WIDTH_TOL, _spline, bspline, width_grad
 
+from .device import host
+
 A0 = 0.01                # numerical: offset of the width lattice (bohr^-2); narrower widths (densities below 3e-5) are resolved less and carry nothing
 TOL = 1e-6               # numerical: singular values left out (relative)
 A_FINE = 100.0           # the lattice grows by GROW above it; the widths of densities up to about 25 bohr^-3 per spin lie below
@@ -90,7 +92,7 @@ class DensityFilter:
     def __init__(self, cell):
         self.cell, self.W = cell, Widths()
         xp, x = cell.xp, self.W.nodes
-        q2, inverse = np.unique(np.round(_host(cell.q2), 9), return_inverse=True)
+        q2, inverse = np.unique(np.round(host(cell.q2), 9), return_inverse=True)
         A = x[:, None] + x[None]
         sample = np.concatenate([[0.0], np.geomspace(1e-3, q2.max(), 100)])
         self.P, D = self.W.compress(_gauss(sample[:, None, None], A[None]).transpose(1, 0, 2).reshape(len(x), -1))
@@ -135,6 +137,3 @@ class DensityFilter:
         va = (e * dH).sum(0) + rho * (du * Q).sum(0)
         return (u * Q).sum(0) + va * ar, va * ag
 
-
-def _host(x):
-    return x.get() if hasattr(x, "get") else np.asarray(x)

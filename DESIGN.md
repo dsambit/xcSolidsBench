@@ -305,7 +305,17 @@ M is 16 to 19 at 30 to 120 Ry (the record's `rank`); it depends on the cutoff on
 v_p = ∂E/∂p and v_t = ∂E/∂t per volume. V = V_loc + V_H + v_ρ, where v_ρ contains the explicit derivative, the transposed density filters, and the width's share:
 v_a = Σ_c v_p,c ∂p_c/∂a + v_t ∂t/∂a gives v_a ∂a/∂ρ − ∇·(v_a ∂a/∂∇ρ).
 
-**Cost per band.** One H application: 2 + 6M FFTs (3M to form G_c ψ, 3M for the transpose, 2 for the local part); a local meta-GGA in this code: 8. The density step:
+**Compression, once per SCF step and k-point** (`System.compressed`). W is the part of H in braces, Φ the orthonormal current bands (all of them), X = WΦ, M = Φ⁺X:
+
+    W ≈ X Φ⁺ + Φ X⁺ − Φ M Φ⁺
+
+is hermitian and exact on Φ, so it is exact at self-consistency for every state that Φ contains; what it drops acts only between states outside Φ. The form X M⁻¹ X⁺
+known from exact exchange is not used: it needs a definite M, and M is indefinite here. W is applied once per step to the nbnd bands; inside Davidson only
+projections remain. Every record gives the largest residual of the bands with the uncompressed H (`full_residual`). Bands that Φ does not contain (band
+structures, gaps from extra bands) need the full operator (`System.apply`) or a compression on those bands. A host code such as QE needs one application of W per SCF step,
+outside `h_psi`, and a rank-2·nbnd projection inside it.
+
+**Cost per band.** One application of the full H: 2 + 6M FFTs (3M to form G_c ψ, 3M for the transpose, 2 for the local part); a local meta-GGA in this code: 8. The density step:
 2 + 3M FFTs, once per SCF step. ∂p/∂a and ∂t/∂a come from the same transforms with u_m′(a) in place of u_m(a).
 
 **What a host code must exchange per SCF step.**
@@ -324,13 +334,16 @@ SCF step, which is cheap: the transfer is once per step, the FFTs are per band).
 **Density filter.** H_ij(r) = ∫ [∂_i∂_j g_A](r − r′) ρ(r′) dr′ with A = a(r) + a(r′): exp[−q²/(4A)] = Σ_mn u_m(a(r)) K_mn(q) u_n(a(r′)) with the same construction (about 25
 terms). It is evaluated on the FFT grid once per SCF step per spin density, and once for the total density (which also needs the filtered gradient).
 
-**Self-consistency.** Anderson mixing of (V, v_p, v_t, ln a), long waves of V damped by q²/(q² + 1). The model sees only densities of orbitals, so ρ ≥ 0 and
+**Self-consistency.** Anderson mixing of (V, v_p, v_t, ln a) with a local Thomas-Fermi preconditioner on V (`mixing.py`, a function of (cell, ρ, r)): the step x of
+the residual r solves (−∇² + k²(r)) x = −∇² r, k² = 4(3ρ/π)^(1/3), by conjugate gradients. It follows from the linearized map with the response χ₀ = −k²/4π; it is
+q²/(q² + k²) in the uniform gas, no damping in vacuum, and has no constant to adjust. The constant part of V, which the equation leaves open, is that of r. For two
+spins it acts on their common part. V is mixed on the density sphere |q|²/2 ≤ 4 E_cut, the only part that couples two orbitals. The model sees only densities of orbitals, so ρ ≥ 0 and
 τ̂ ≥ τ_W hold without any floor. Cold start: superposed atomic densities with local exchange for one diagonalization, then the functional itself.
 Converged: density-weighted root mean square of the potential's residual below 1e-6 Ha.
 
 **Reference case for another implementation:** `tests/planewave_reference.py` (definition) and `tests/data/planewave_reference.json`: fcc Al, 30 Ry, one k-point, four
 orbitals given in closed form; energies by term, ρ, a, p, t and the potentials at three grid points, and H ψ at six G vectors, for PBE, r²SCAN and SCH-SI. A
-self-consistent value: fcc Al, 40 Ry, 4×4×4 k, degauss 0.01 Ry, SCH-SI: E = −138.471136 Ry (`python -m xcsb.planewave --system Al --functional SCH-SI --ecut 40 --kmesh 4 4 4`).
+self-consistent value: fcc Al, 40 Ry, 4×4×4 k, degauss 0.01 Ry, SCH-SI: E = −138.472258 Ry (`python -m xcsb.planewave --system Al --functional SCH-SI --ecut 40 --kmesh 4 4 4`).
 
 ---
 

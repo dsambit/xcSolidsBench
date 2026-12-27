@@ -7,6 +7,8 @@ The energy is a function of the orbital coefficients on the FFT grid, and H is i
 G_c the functional's (smeared) gradient with the width a(r); V holds the local pseudopotential, the Hartree potential and v_rho. For a point
 functional the bracket is the usual -div(v_grad psi) + ... - (1/2) div(v_tau grad psi).
 
+Within one step the gradient part of H is compressed on the current bands (System.compressed).
+
 Self-consistency mixes the potential (V, v_p, v_t, ln a) by Anderson's method; the model is only ever evaluated on densities of orbitals, so rho >= 0
 and tau >= tau_W hold and the energy of every step is the functional's energy of its orbitals (an upper bound to the converged one)."""
 from __future__ import annotations
@@ -15,8 +17,10 @@ import time
 
 import numpy as np
 
+from . import device
 from .crystal import harmonics
-from .kernels import _host
+from .device import host
+from .mixing import local_thomas_fermi
 
 BATCH_GB = 6.0             # memory of one batch of bands
 
@@ -77,8 +81,8 @@ class System:
         self.nel, self.e_ion = sum(z), cell.ewald(z) if z else 0.0
         self.nbnd = nbnd or max(int(0.6 * self.nel + 0.5), int(0.5 * self.nel + 0.5) + 4)                            # as Quantum ESPRESSO, metals
         self.applied = 0                                                                                 # H applications, counted per band
-        q, S = np.sqrt(_host(cell.q2)), {e: cell.structure_factor(e) for e in pseudos}
-        on = _host(cell.sphere)
+        q, S = np.sqrt(host(cell.q2)), {e: cell.structure_factor(e) for e in pseudos}
+        on = host(cell.sphere)
         loc = sum(np.where(on, ps.local(np.where(on, q, 0.0)), 0) * S[e] for e, ps in pseudos.items()) / cell.volume if pseudos else 0 * q
         self.v_loc = cell.to_r(xp.asarray(loc + 0j))
         self.rho_atoms = cell.to_r(xp.asarray(sum(np.where(on, ps.density(np.where(on, q, 0.0)), 0) * S[e] for e, ps in pseudos.items())
@@ -87,21 +91,18 @@ class System:
         self.k = [Orbitals(self, k, self.nbnd, rng) for k in cell.kpoints]
 
     def now(self):
-        """The time with the device's work finished."""
-        if self.cell.xp is not np:
-            self.cell.xp.cuda.get_current_stream().synchronize()
-        return time.perf_counter()
+        return device.now(self.cell.xp)
 
     # -- transforms of orbitals: coefficients (..., q) <-> values (..., n), psi = Omega^(-1/2) sum_q c exp(iqr)
     def _to_r(self, o, c):
         xp, N = self.cell.xp, self.cell.shape
         f = xp.zeros(c.shape[:-1] + (self.cell.n,), complex)
         f[..., o.index] = c
-        return xp.fft.ifftn(f.reshape(c.shape[:-1] + N), axes=(-3, -2, -1)).reshape(f.shape) * (self.cell.n / np.sqrt(self.cell.volume))
+        return device.fft(xp, "ifftn", f.reshape(c.shape[:-1] + N), N).reshape(f.shape) * (self.cell.n / np.sqrt(self.cell.volume))
 
     def _to_q(self, o, f):
         xp, N = self.cell.xp, self.cell.shape
-        g = xp.fft.fftn(f.reshape(f.shape[:-1] + N), axes=(-3, -2, -1)).reshape(f.shape)
+        g = device.fft(xp, "fftn", f.reshape(f.shape[:-1] + N), N).reshape(f.shape)
         return g[..., o.index] * (np.sqrt(self.cell.volume) / self.cell.n)
 
     def _batches(self, nb):
@@ -120,24 +121,46 @@ class System:
                     x[i] += u[m] * f[m]
         return out
 
-    def apply(self, o, c, pot):
-        """H c; pot = dict(V, vp, vt, u)."""
-        xp, out = self.cell.xp, o.kin * c
+    def local(self, o, c, V):
+        """(-lap/2 + V_nl + V) c."""
+        out = o.kin * c
         self.applied += len(c)
         if len(o.beta):
             out = out + ((c @ o.beta.conj().T) @ o.D.T) @ o.beta
         for sl in self._batches(len(c)):
-            psi = self._to_r(o, c[sl])
-            loc = pot["V"] * psi
-            if pot["vp"] is not None:
-                g, = self.smeared(o, c[sl], [pot["u"]])
-                for i in range(3):
-                    loc += pot["vp"][i] * g[i]
-                    phi = pot["vp"][i] * psi + 0.5 * pot["vt"] * g[i]
-                    f = self._to_q(o, pot["u"][:, None] * phi[None])
-                    out[sl] -= o.iq[i] * (o.v[:, None] * f).sum(0)
+            out[sl] += self._to_q(o, V * self._to_r(o, c[sl]))
+        return out
+
+    def smeared_operator(self, o, c, pot):
+        """W c, the part of H with the (smeared) gradients: v_p . G + G^+ . v_p + (1/2) G^+ v_t G."""
+        out = self.cell.xp.zeros_like(c)
+        for sl in self._batches(len(c)):
+            psi, (g,) = self._to_r(o, c[sl]), self.smeared(o, c[sl], [pot["u"]])
+            loc = 0
+            for i in range(3):
+                loc = loc + pot["vp"][i] * g[i]
+                phi = pot["vp"][i] * psi + 0.5 * pot["vt"] * g[i]
+                out[sl] -= o.iq[i] * (o.v[:, None] * self._to_q(o, pot["u"][:, None] * phi[None])).sum(0)
             out[sl] += self._to_q(o, loc)
         return out
+
+    def apply(self, o, c, pot):
+        """H c, the full operator; pot = dict(V, vp, vt, u) (vp None: no gradient part)."""
+        out = self.local(o, c, pot["V"])
+        return out if pot["vp"] is None else out + self.smeared_operator(o, c, pot)
+
+    def compressed(self, o, c, pot):
+        """x -> H x with W replaced by its two-sided projection on the orthonormal bands Phi (the argument c),
+            W ~ X Phi^+ + Phi X^+ - Phi M Phi^+,   X = W Phi,  M = Phi^+ X:
+        hermitian, and exact on Phi whatever the sign of W (the form X M^-1 X^+ of exact exchange needs a definite M). W is applied once; an
+        eigenstate that Phi contains at self-consistency is an eigenstate of the full H (scf reports the residual with the full H)."""
+        if pot["vp"] is None:
+            return lambda x: self.local(o, x, pot["V"])
+        X = self.smeared_operator(o, c, pot)
+        M = X @ c.conj().T                                                                  # (i, j): <Phi_j|W|Phi_i>, bands are rows
+        Y = X - 0.25 * (M + M.conj().T) @ c
+        ch, Yh = c.conj().T, Y.conj().T
+        return lambda x: self.local(o, x, pot["V"]) + (x @ ch) @ Y + (x @ Yh) @ c
 
     # -- orbitals -> densities, energy, potential
     def fields(self, f):
@@ -208,7 +231,8 @@ class System:
         """Block Davidson for the lowest bands of H at one k-point: up to `steps` expansions, until the first nocc residuals are below tol."""
         xp, nb = self.cell.xp, self.nbnd
         V = o.c[s]
-        HV = self.apply(o, V, pot)
+        H = self.compressed(o, V, pot)
+        HV = H(V)
         for it in range(steps + 1):
             h = V.conj() @ HV.T
             e, U = xp.linalg.eigh(0.5 * (h + h.conj().T))
@@ -230,14 +254,14 @@ class System:
             keep = lam > 1e-10
             W = (Q[:, keep] / xp.sqrt(lam[keep])).T @ W
             W = W - (W @ V.conj().T) @ V
-            V, HV = xp.concatenate([V, W]), xp.concatenate([HV, self.apply(o, W, pot)])
+            V, HV = xp.concatenate([V, W]), xp.concatenate([HV, H(W)])
         o.c[s] = C
-        return _host(e[:nb]), float(r[:nocc].max()), it
+        return host(e[:nb]), float(r[:nocc].max()), it
 
 
 class Anderson:
     """Mixing of the potential fields per spin. Inner product: int rho [dV^2 + k^2 |dv_p|^2 + k^4 dv_t^2 + W_LNA dln(a)^2], k the local Fermi wave
-    number (each term the square of an energy); the step damps long waves of V by q^2/(q^2 + 1)."""
+    number (each term the square of an energy); the step of V is screened by a local Thomas-Fermi gas (mixing.py)."""
     W_LNA = 0.01
 
     def __init__(self, sys, beta, depth):
@@ -265,8 +289,7 @@ class Anderson:
         """The density-weighted root mean square of the residual (Ha)."""
         return float(np.sqrt(float((w * r * r).sum()) / float(w[:, 0].sum())))
 
-    def step(self, x, r, w):
-        xp, cell = self.sys.cell.xp, self.sys.cell
+    def step(self, x, r, w, rho):
         self.X, self.R = (self.X + [x])[-self.depth - 1:], (self.R + [r])[-self.depth - 1:]
         n = len(self.X) - 1
         x, r = x.copy(), r.copy()
@@ -277,8 +300,8 @@ class Anderson:
             g = np.linalg.lstsq(M / d / d[:, None], np.array([float((w * a * r).sum()) for a in dR]) / d, rcond=1e-10)[0] / d
             for c, X, R in zip(g, self.X[:-1], self.R[:-1]):
                 x, r = x - c * (self.X[-1] - X), r - c * (self.R[-1] - R)
-        q2 = xp.where(cell.q2 > 1e-12, cell.q2, 1e9)                      # a constant shift is not damped
-        r[:, 0] = cell.to_r(cell.to_q(r[:, 0]) * (q2 / (q2 + 1)))
+        up = r[:, 0].mean(0)                                                       # the screening acts on the spins' common part of V
+        r[:, 0] += local_thomas_fermi(self.sys.cell, rho, up) - up
         return x + self.beta * r
 
 
@@ -289,6 +312,7 @@ def scf(sys, tol=1e-6, maxiter=60, beta=0.8, depth=8, log=print):
     t0, hist = time.time(), []
     rho = xp.maximum(sys.rho_atoms, 0.0)
     V = sys.v_loc + sys.hartree(sys.rho_atoms) - (3 * rho / np.pi) ** (1 / 3)
+    V = cell.to_r(cell.sphere * cell.to_q(V))                              # like every mixed V (Anderson.pack)
     pots = [dict(V=V, vp=None, vt=None, u=None)] * sys.nspin
     mix, x, res, old, status, last = Anderson(sys, beta, depth), None, 1.0, None, "not converged", None
     nocc = min(sys.nbnd, int(np.ceil(sys.nel / 2)) + 2)
@@ -313,7 +337,7 @@ def scf(sys, tol=1e-6, maxiter=60, beta=0.8, depth=8, log=print):
         r = y - x
         res = h["residual"] = mix.norm(r, w)
         last = r
-        x = x if res < tol else mix.step(x, r, w)
+        x = x if res < tol else mix.step(x, r, w, rho)
         hist.append(h)
         log(f"{it:3d}  E {E['total']:.9f} Ha  residual {h.get('residual', np.nan):.2e} Ha  dN {h.get('dN', np.nan):.1e}  bands {h['band_residual']:.0e}"
             f" ({h['davidson']})  {h['applied']} H, {h['seconds']:.2f} s (eigen {h['seconds_eigen']:.2f}, fields {h['seconds_fields']:.2f}, xc {h['seconds_xc']:.2f})")
@@ -324,5 +348,10 @@ def scf(sys, tol=1e-6, maxiter=60, beta=0.8, depth=8, log=print):
             status = "converged"
             break
         old, pots = rho, mix.unpack(x)
-    return dict(status=status, iterations=it, pots=pots, energies=E, history=hist, seconds=time.time() - t0, fields=sp, potential=new, residual=last,
+    full = 0.0                                                             # the residual of the bands with the uncompressed H
+    for o, e in zip(sys.k, eps):
+        for s in range(sys.nspin):
+            R = sys.apply(o, o.c[s], pots[s]) - xp.asarray(e[s])[:, None] * o.c[s]
+            full = max(full, float(xp.sqrt((xp.abs(R[:nocc]) ** 2).sum(1)).max()))
+    return dict(status=status, iterations=it, pots=pots, full_residual=full, energies=E, history=hist, seconds=time.time() - t0, fields=sp, potential=new, residual=last,
                 eigenvalues=eps, occupations=f)
