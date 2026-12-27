@@ -31,13 +31,13 @@ BATCH_GB = 6.0             # memory of one batch of bands
 
 
 def sphere(cell, k):
-    """(m, q) of the plane waves of a k-point."""
+    """(m, q) of the plane waves of a k-point. A wave on the surface of the sphere belongs to it for every rounding, together with its images by symmetry."""
     kq = k @ cell.B
     r = np.sqrt(2 * cell.ecut)
     lim = [int((r + np.linalg.norm(kq)) * np.linalg.norm(a) / (2 * np.pi)) + 1 for a in cell.A]
     m = np.stack(np.meshgrid(*[np.arange(-i, i + 1) for i in lim], indexing="ij")).reshape(3, -1).T
     q = m @ cell.B + kq
-    on = 0.5 * (q * q).sum(1) <= cell.ecut
+    on = 0.5 * (q * q).sum(1) <= cell.ecut * (1 + 1e-10)
     return m[on], q[on]
 
 
@@ -47,7 +47,7 @@ class Orbitals:
 
     def __init__(self, sys, ik):
         cell, xp = sys.cell, sys.cell.xp
-        m, q = sphere(cell, cell.kpoints[ik])
+        m, q = sys.bands.first(lambda: sphere(cell, cell.kpoints[ik]))
         self.ik, self.npw, self.m, self.own = ik, len(q), m, sys.bands.part(len(q))
         self.q2, N = (q * q).sum(1), cell.shape
         mm = np.mod(m, N)
@@ -102,7 +102,7 @@ class System:
         xp = cell.xp
         self.cell, self.pseudos, self.nspin, self.sigma = cell, pseudos, nspin, sigma
         self.xc = make(cell)
-        self.G = kernel or self.xc.kernel(np.sqrt(2 * cell.ecut) * 1.0001, xp)
+        self.G = cell.comm.agree(kernel or self.xc.kernel(np.sqrt(2 * cell.ecut) * 1.0001, xp))
         self.fit = kernel is None and hasattr(self.G, "fitted")
         z = [pseudos[e].z for e in cell.elements]
         self.expansion = expansion or self.G.dtype
@@ -122,11 +122,11 @@ class System:
         self.rho_atoms = atoms() if pseudos else None
         self.m_atoms = atoms([m / n for m, n in zip(moments, z)]) if moments else None
         states = [(i, spin) for i in range(len(cell.kpoints)) for spin in range(nspin)]
-        self.grid = grid or process_grid(cell.comm.size, len(states))
+        self.grid = cell.comm.first(lambda: tuple(grid or process_grid(cell.comm.size, len(states))))
         if self.grid[0] * self.grid[1] != cell.comm.size or self.grid[0] > len(states):
             raise ValueError(f"{cell.comm.size} processes as {self.grid[0]} groups of {self.grid[1]} for {len(states)} states")
         group = cell.comm.rank // self.grid[1]
-        self.bands, self.npw, points = cell.comm.split(group), [len(sphere(cell, k)[0]) for k in cell.kpoints], {}
+        self.bands, self.npw, points = cell.comm.split(group), cell.comm.first(lambda: [len(sphere(cell, k)[0]) for k in cell.kpoints]), {}
         for i, spin in (states[j] for j in share([self.npw[i] for i, _ in states], self.grid[0])[group]):
             points[i] = points.get(i) or Orbitals(self, i)
             self.k.append(points[i].start(self, spin, seed))
@@ -227,7 +227,7 @@ class System:
         w = [(xp.asarray(f[o.ik, o.spin])[:, None] * xp.abs(o.c) ** 2).sum(0) * 2 * o.kin for o in self.k]
         floor = 1e-7 * comm.largest(max(float(x.max()) for x in w))
         B = comm.total(sum(host((o.v[:, o.own] * (x + floor)) @ o.v[:, o.own].T) for o, x in zip(self.k, w)))
-        return comm.first(lambda: (A, B))
+        return A, B
 
     def use_kernel(self, G):
         """Replaces the gradient kernel."""
@@ -321,7 +321,7 @@ class System:
             e, U = eigh(h)
             C, HC = U[:, :nb].T @ V, U[:, :nb].T @ HV
             R = HC - e[:nb, None] * C
-            r, kin = comm.total(xp.stack([(xp.abs(R) ** 2).sum(1), (xp.abs(C) ** 2 * o.kin).sum(1)]))
+            r, kin = comm.same(comm.total(xp.stack([(xp.abs(R) ** 2).sum(1), (xp.abs(C) ** 2 * o.kin).sum(1)])))         # r decides below
             r = xp.sqrt(r)
             if it == steps or float(r[:nocc].max()) < tol:
                 break
@@ -415,7 +415,7 @@ def scf(sys, tol=1e-6, maxiter=60, beta=0.8, depth=8, log=print):
             e, r, n = sys.solve(o, pots[o.spin], min(1e-2, max(0.01 * res, 0.1 * tol)), 12 if it == 0 else 6, nocc[o.ik, o.spin])
             eps[o.ik, o.spin], worst, most = e if sys.bands.rank == 0 else 0.0, max(worst, r), max(most, n)
         eps, worst, most = comm.total(eps), comm.largest(worst), comm.largest(most)
-        f, mu, ts = sys.occupations(eps)
+        eps, f, mu, ts = comm.first(lambda: (eps,) + sys.occupations(eps))                                 # f decides which bands are dealt and must converge
         nocc = np.maximum((f > 1e-8 * sys.cell.kweights[:, None, None]).sum(2), 1)
         t2 = sys.now()
         E, sp, new = sys.evaluate(f, ts)
@@ -450,7 +450,7 @@ def scf(sys, tol=1e-6, maxiter=60, beta=0.8, depth=8, log=print):
             status = "converged"
             break
         if sys.fit:                                         # after the first step; the kernel is then fixed
-            sys.use_kernel(sys.G.fitted(*sys.kernel_weights(f, sp)))
+            sys.use_kernel(comm.agree(sys.G.fitted(*sys.kernel_weights(f, sp))))
         old, pots = rho, mix.unpack(x)
     full = 0.0                                                             # the residual of the occupied states with the uncompressed H
     for o in sys.k:

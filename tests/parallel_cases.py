@@ -1,10 +1,12 @@
 """The checks of test_parallel.py on the processes of one MPI launch (four or more): mpiexec -n 4 python tests/parallel_cases.py [--gpu]; on Perlmutter
-scripts/perlmutter/job_planewave.sh runs them with one GPU per process. Every rank compares with its own calculation in one process."""
+scripts/perlmutter/job_planewave.sh runs them with one GPU per process. Every rank compares with its own calculation in one process. All exchanges go through
+checked.Checked: ranks that call different ones, or with different sizes, are an error and not a deadlock."""
 import os
 import sys
 
 import numpy as np
 
+from checked import Checked, mismatches_are_errors
 from toys import SmearedToy
 
 from xcsb.planewave import device, parallel
@@ -16,7 +18,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 UPF = os.path.join(os.environ.get("XCSB_PSEUDO_DIR") or os.path.join(HERE, "..", "pseudo", "sg15-1.2"), "Al_ONCV_PBE-1.2.upf")
 FCC = 0.5 * 7.65 * np.array([[0, 1, 1], [1, 0, 1], [1, 1, 0]])
 xp = device.array_module("--gpu" in sys.argv)
-world = parallel.world(xp)
+world = Checked(parallel.world(xp).comm, xp)
+
+
+ECUT = 0.5 * 16 * (2 * np.pi / 7.65) ** 2                               # the waves (400) of the Gamma point lie on the sphere: in or out by rounding
 
 
 def exchanges(comm):
@@ -29,22 +34,32 @@ def exchanges(comm):
                 assert np.array_equal(device.host(y), x[comm.own]) and y.dtype == dtype
                 assert np.array_equal(device.host(comm.collect(y, m)), x[:, comm.part(n)])
                 assert abs(device.host(comm.total(module.asarray(x[:, comm.part(n)]).sum(1))) - x.sum(1)).max() < 1e-12 + 1e-5 * (dtype == np.complex64)
+    assert comm.total(xp.zeros((3, 0), complex)).shape == (3, 0) and comm.deal(xp.zeros((0, 2), complex), 5 * comm.size).shape == (0, 5 * comm.size)
+    for module in (np, xp):                                                              # a process without terms transforms an empty batch
+        cell = Crystal(FCC, np.zeros((0, 3)), [], 6.0, xp=module, symmetry=False)
+        assert cell.to_r(cell.to_q(module.zeros((0, cell.n)))).shape == (0, cell.n)
+    try:
+        comm.first(lambda: 1 / 0)
+        raise AssertionError("an error on rank 0 did not reach this rank")
+    except (ZeroDivisionError, RuntimeError):                                             # on rank 0, on the others
+        pass
     e, u = comm.first(lambda: (3 + comm.rank, xp.arange(4.0) + comm.rank))
     assert e == 3 and np.array_equal(device.host(u), np.arange(4.0)) and comm.largest(comm.rank) == comm.size - 1
 
 
 def run(name, k, nspin, nbnd, comm=parallel.One(), grid=None):
-    cell = Crystal(FCC, [[0, 0, 0]], ["Al"], 6.0, k, xp, comm=comm)
+    cell = Crystal(FCC * (1 + 2.3e-16 * comm.rank), [[0, 0, 0]], ["Al"], ECUT, k, xp, comm=comm)                       # the ranks' inputs differ in the last bits
     s = System(cell, {"Al": Pseudo(UPF)}, lambda c: functional(name, c), sigma=0.01, nspin=nspin, moments=[1.0] if nspin == 2 else None, nbnd=nbnd, grid=grid)
     return s, scf(s, tol=1e-6, log=lambda *_: None)
 
 
-def same_result(name, k, nspin, nbnd, grids):
+def same_result(name, k, nspin, nbnd, grids, noise=2e-16):
     """A run on several processes against one: energy, eigenvalues of the occupied bands, density, residual, number of steps."""
     _, a = run(name, k, nspin, nbnd)
     for grid in grids:
         n = grid[0] * grid[1]
         comm = world.split(int(world.rank < n))
+        comm.noise = noise
         if world.rank < n:
             s, b = run(name, k, nspin, nbnd, comm, grid)
             on = a["occupations"] > 1e-6
@@ -59,6 +74,7 @@ def same_result(name, k, nspin, nbnd, grids):
 
 
 if __name__ == "__main__":
+    mismatches_are_errors(world)
     exchanges(world)
     if os.path.exists(UPF):
         same_result("PBE", (2, 2, 2), 1, 7, [(3, 1), (1, 3), (2, 2)])                                                 # 3 k-points; 7 bands on 3 and on 2 ranks

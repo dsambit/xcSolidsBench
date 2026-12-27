@@ -76,8 +76,11 @@ class PairKernel:
             return transform(c[:, None], k[:, None], c[None], k[None], q) * scale[:, None] * scale[None]
         C = np.kron(Cx, Cy)
         sample = np.concatenate([[0.0], np.geomspace(1e-3, max(q.max(), 0.1), 24)])
-        U, s, _ = np.linalg.svd(np.concatenate([C @ table(v) for v in sample], axis=1), full_matrices=False)
-        P = U[:, s > tol * s[0]].T
+
+        def terms():
+            U, s, _ = np.linalg.svd(np.concatenate([C @ table(v) for v in sample], axis=1), full_matrices=False)
+            return U[:, s > tol * s[0]].T
+        P = cell.comm.first(terms)                                                   # one basis of terms for all processes
         self.rank, D = len(P), xp.asarray(P @ C)
         self.P = xp.asarray(P.reshape(self.rank, *self.shape))[cell.comm.own]          # each process evaluates its own terms
         knots = np.linspace(0.0, max(q.max(), 0.1) ** 0.25, 120) ** 4                 # K is smooth in q: tabulated, then interpolated to the shells

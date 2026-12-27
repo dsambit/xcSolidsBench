@@ -1,9 +1,17 @@
 """The processes of one calculation, one per device. `One` is a single process, `Ranks` an MPI communicator; both have the same methods, so the solver is
 written once and contains no case distinction. Every method is called by all ranks.
 
+No deadlocks (user): a choice that decides which exchanges follow, or their sizes, is made on one rank and sent to all. That holds for every threshold on a computed
+number, because rounding can make ranks choose differently: the same formula on two processes, and even the result of total, need not agree to the last bit.
+Compare only integers, inputs, and numbers that came from first, same or agree. An error on one rank must end all of them: it is never caught around an
+exchange without abort. tests/parallel_cases.py checks the order and the sizes of all exchanges, with sums that differ between the ranks.
+
     total(x)         the sum over the ranks (x may be overwritten)
     largest(x)       the largest of one number per rank
-    first(f)         f() computed on rank 0 and sent to all: what must be the same everywhere to the last bit (decisions, eigenvectors)
+    first(f)         f() computed on rank 0 and sent to all: what must be the same everywhere to the last bit (decisions, eigenvectors); an error in f is
+                     raised on all ranks
+    same(x)          the array x of rank 0, where every rank has one of this shape
+    agree(obj)       obj with its attributes that are numbers or host arrays replaced by those of rank 0
     deal(x, n)       (vectors, own part of n) -> (own vectors, n)
     collect(y, m)    (own vectors, n) -> (all m vectors, own part of n), its inverse
     part(n), own     the own part of n contiguous elements; the own vectors, dealt in turn: slice(rank, None, size)
@@ -28,7 +36,7 @@ class One:
     def total(self, x):
         return x
 
-    largest = deal = collect = lambda self, x, *_: x
+    largest = same = agree = deal = collect = lambda self, x, *_: x
 
     def first(self, f):
         return f()
@@ -89,27 +97,42 @@ class Ranks:
 
     def total(self, x):
         x = self._module(x).ascontiguousarray(x)
-        self._run(x, lambda by: by.sum(x), x.nbytes)
+        if x.size:
+            self._run(x, lambda by: by.sum(x), x.nbytes)
         return x
+
+    def same(self, x):
+        x = self._module(x).ascontiguousarray(x)
+        if x.size:
+            self._run(x, lambda by: by.broadcast(x), x.nbytes if self.rank == 0 else 0)
+        return x
+
+    def agree(self, obj):
+        vars(obj).update(self.comm.bcast({k: v for k, v in vars(obj).items() if isinstance(v, (int, float, np.ndarray))}))
+        return obj
 
     def largest(self, x):
         return max(self.comm.allgather(x))
 
     def first(self, f):
-        """f returns an array, a number or a tuple of them."""
+        """f returns an array, a number or another host object, or a tuple of them."""
         x, head = None, None
         array = lambda y: getattr(y, "ndim", 0) > 0                                                                # noqa: E731
         if self.rank == 0:
-            x = f()
+            try:
+                x = f()
+            except Exception as error:
+                self.comm.bcast((None, repr(error)))
+                raise
             single = not isinstance(x, tuple)
             x = [self._module(y).ascontiguousarray(y) if array(y) else y for y in ((x,) if single else x)]
-            head = single, [(self._module(y) is np, y.shape, y.dtype.str) if array(y) else y for y in x]
+            head = single, [(True, (self._module(y) is np, y.shape, y.dtype.str)) if array(y) else (False, y) for y in x]
         single, head = self.comm.bcast(head)
+        if single is None:
+            raise RuntimeError(f"on rank 0: {head}")
         if self.rank:
-            x = [(np if y[0] else self.xp).empty(y[1], y[2]) if isinstance(y, tuple) else y for y in head]
-        for y in x:
-            if array(y):
-                self._run(y, lambda by: by.broadcast(y), y.nbytes if self.rank == 0 else 0)
+            x = [(np if y[0] else self.xp).empty(y[1], y[2]) if is_array else y for is_array, y in head]
+        x = [self.same(y) if is_array else y for (is_array, _), y in zip(head, x)]
         return x[0] if single else tuple(x)
 
     def _edges(self, n):
@@ -149,7 +172,7 @@ class Ranks:
 
     def split(self, color):
         comm = self.comm.Split(color, self.rank)
-        return Ranks(comm, self.xp) if comm.Get_size() > 1 else One()
+        return type(self)(comm, self.xp) if comm.Get_size() > 1 else One()
 
     def abort(self):
         self.comm.Abort(1)

@@ -31,6 +31,10 @@ def host(x):
 def fft(xp, name, x, shape):
     """fftn, ifftn, rfftn or irfftn over the last len(shape) axes of x (all leading axes in one batch); shape: the real grid. A complex transform may
     overwrite x."""
+    if x.size == 0:                                                  # an empty batch
+        half = tuple(shape[:-1]) + (shape[-1] // 2 + 1,)
+        kind = np.result_type(x.dtype, np.complex64)
+        return xp.empty(x.shape[:x.ndim - len(shape)] + (half if name == "rfftn" else tuple(shape)), kind if name != "irfftn" else kind.type(0).real.dtype)
     more = dict(s=shape) if name == "irfftn" else {}
     more.update(overwrite_x=name in ("fftn", "ifftn"), axes=tuple(range(-len(shape), 0)))
     if xp is np:

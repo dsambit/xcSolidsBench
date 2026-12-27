@@ -123,7 +123,8 @@ class DensityFilter:
         q2, inverse = np.unique(np.round(host(cell.q2), 9), return_inverse=True)
         A = x[:, None] + x[None]
         sample = np.concatenate([[0.0], np.geomspace(1e-3, q2.max(), 100)])
-        self.P, D = self.W.compress(_gauss(sample[:, None, None], A[None]).transpose(1, 0, 2).reshape(len(x), -1))
+        self.P, D = cell.comm.first(                                                                 # one basis of terms for all processes
+            lambda: self.W.compress(_gauss(sample[:, None, None], A[None]).transpose(1, 0, 2).reshape(len(x), -1)))
         self.rank, D = len(D), xp.asarray(D)
         K, A = xp.empty((self.rank, self.rank, len(q2))), xp.asarray(A)
         for i in range(0, len(q2), 2048):

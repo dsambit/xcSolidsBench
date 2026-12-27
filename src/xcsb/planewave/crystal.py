@@ -103,8 +103,8 @@ class Crystal:
         self.A, self.x, self.elements, self.ecut, self.xp = np.asarray(lattice, float), np.asarray(frac, float), list(elements), float(ecut), xp
         self.B, self.volume = 2 * np.pi * np.linalg.inv(self.A).T, abs(np.linalg.det(self.A))
         qmax = 2 * np.sqrt(2 * self.ecut)
-        self.ops = self._symmetry() if symmetry else [(np.eye(3, dtype=int), np.zeros(3))]
-        self.shape = self._grid([2 * int(qmax * np.linalg.norm(a) / (2 * np.pi)) + 1 for a in self.A])
+        self.ops = comm.first(lambda: self._symmetry() if symmetry else [(np.eye(3, dtype=int), np.zeros(3))])
+        self.shape = comm.first(lambda: self._grid([2 * int(qmax * np.linalg.norm(a) / (2 * np.pi)) + 1 for a in self.A]))
         self.n = int(np.prod(self.shape))
         self.w = self.volume / self.n
         f = [np.fft.fftfreq(n, 1.0 / n) for n in self.shape]
@@ -117,14 +117,14 @@ class Crystal:
         self.inside = xp.asarray(~nyquist)
         self.sphere = xp.asarray((q * q).sum(1) <= 8 * self.ecut * (1 + 1e-12)) & self.inside
         self._maps = None
-        self.kpoints, self.kweights = self._kpoints(kmesh)
+        self.kpoints, self.kweights = comm.first(lambda: self._kpoints(kmesh))
 
     # -- fields (real, (..., n)) and their coefficients (..., half space), f = sum_q f(q) exp(iqr)
     def to_q(self, f):
-        return device.fft(self.xp, "rfftn", f.reshape(f.shape[:-1] + self.shape), self.shape).reshape(f.shape[:-1] + (-1,)) / self.n
+        return device.fft(self.xp, "rfftn", f.reshape(f.shape[:-1] + self.shape), self.shape).reshape(f.shape[:-1] + (int(np.prod(self.half)),)) / self.n
 
     def to_r(self, c):
-        return device.fft(self.xp, "irfftn", c.reshape(c.shape[:-1] + self.half), self.shape).reshape(c.shape[:-1] + (-1,)) * self.n
+        return device.fft(self.xp, "irfftn", c.reshape(c.shape[:-1] + self.half), self.shape).reshape(c.shape[:-1] + (self.n,)) * self.n
 
     def grad(self, f):
         return self.to_r(1j * self.q * (self.inside * self.to_q(f))[None])
