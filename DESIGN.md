@@ -38,7 +38,7 @@ the solver knows nothing of systems, records or files of cases.
 | 4 | lattice constants and bulk moduli: energy curves with one gradient kernel per curve | code done; production runs open |
 | 5 | surface energies; physisorption: Xe/Cu(111), graphene/Ni(111) | code done; production runs open |
 | 6 | bands along a path, gaps | |
-| 7 | k-point batching; several GPUs over the k-points | |
+| 7 | several GPUs, over k-points and bands (Sec. 4, Several GPUs) | done on one node; k-point batching open |
 
 **Rules for the numbers.** Magnetic moments, gaps and lattice constants are validation data: never in an objective, never used to choose a parameter. Comparisons with
 experiment at a fixed lattice, and of computed lattice constants, use static-lattice values: the measured value minus the zero-point expansion given by the source.
@@ -53,7 +53,10 @@ antiferromagnetic monoxides. Reference values go to the archive before use, from
 
     python -m xcsb run "Al SCH-SI 100" "Al111x5 r2SCAN 100 k=12x12x1" --out DIR --gpu
     python -m xcsb run --list FILE --out DIR --gpu
+    srun -n 4 ... python -m xcsb run --list FILE --out DIR --gpu --mpi [--grid 2x2]
     python -m xcsb table DIR
+
+With `--mpi` all processes work on one case at a time, one GPU each; `--grid GROUPSxRANKS` replaces the automatic process grid. `scripts/perlmutter/job_planewave.sh` has the full command.
 
 A case is one line, `SYSTEM FUNCTIONAL ECUT [a=] [vacuum=] [h=] [k=] [moments=] [smearing=] [tol=] [maxiter=]` (`bench/cases.py`); what is left out takes the system's or the global default. A record
 `DIR/<case>.json` holds the case, the cell, the pseudopotential files with sha256, commits (a "+" marks local changes) and library versions, every iteration, the
@@ -138,7 +141,7 @@ as the filters above. A term is left out when it is below 1e-5 of the local ener
 **Transforms.** G_c ψ is formed by a 2D FFT over a₂, a₃ of the planes of the first index that the sphere fills, and one loop over planes and terms along a₁; the
 transpose likewise. It is the same discrete sum as 3D FFTs. The loop's cost grows with the number of points along a₁, so the shortest lattice vector goes first.
 
-**Compression, once per SCF step and k-point** (`System.compressed`). W is the part of H in braces, Φ the orthonormal current bands (all of them), X = WΦ, M = Φ⁺X:
+**Compression, once per SCF step and k-point** (`System.hamiltonian`). W is the part of H in braces, Φ the orthonormal current bands (all of them), X = WΦ, M = Φ⁺X:
 
     W ≈ X Φ⁺ + Φ X⁺ − Φ M Φ⁺
 
@@ -169,11 +172,75 @@ beyond p and t.
 **Density filter.** H_ij(r) = ∫ [∂_i∂_j g_A](r − r′) ρ(r′) dr′ with A = a(r) + a(r′): exp[−q²/(4A)] = Σ_mn u_m(a(r)) K_mn(q) u_n(a(r′)) with the same construction (about 25
 terms). It is evaluated on the FFT grid once per SCF step per spin density, and once for the total density (which also needs the filtered gradient).
 
+**Several GPUs** (`parallel.py`; one MPI process per GPU). The processes form groups. A (k, spin) state belongs to one group; the groups get them by number of plane waves, the
+largest first, each to the group with the least work. The processes of a group share the bands of a state in two layouts:
+
+- linear algebra: every process has all vectors for its own part of the plane waves, so a product of two blocks is a local product and a sum of a small matrix;
+- FFT work: every process has whole vectors, dealt in turn (round robin). They are dealt anew for each block of active bands, so bands that have converged do not unbalance the load.
+
+One Davidson expansion with n active vectors, a subspace of m vectors, N plane waves and b processes per group goes to the FFT layout and back, n N (1 − 1/b)/b numbers sent per
+process each time, and sums small matrices of about n (4m + 2n + projectors + 2 bands) numbers, independent of N. Passing blocks of bands round a ring or broadcasting them costs about
+(3n + 2m) N (b − 1)/b numbers instead: for b = 4, 14 times more with all bands active and m twice their number, 26 times with half of them active and m = 2.5 bands (from these formulas, not measured). The density, its smeared parts and the derivatives of the functional on
+the grid are summed over all processes and held by all of them; the points of the functional and the terms of the density filters and of the pair kernel are shared over all processes. Mixing,
+symmetrization and the Hartree potential are not shared: process 0 mixes and sends the result.
+
+*Process grid.* Of the ways to write the number of processes as groups × b, with no more groups than states, the solver takes the one with the smallest
+ceil(states/groups) / b × 0.75^(−log₂ b): states come first, and b grows when they do not divide well. 0.75 is the measured order of the efficiency per doubling of b.
+
+*No deadlocks.* A choice that decides which exchanges follow, or their sizes, is made on one process and sent to all, because rounding can make processes choose differently, and even the
+result of a sum need not be the same everywhere to the last bit. From process 0 come: symmetry, FFT sizes and k-points, the plane waves of a k-point, the process grid, the terms of every
+separated kernel, the residual norms that select the active bands, the eigenvectors, the occupations, the mixed potential and the test of convergence. An error on one process ends all.
+
+*Precision of the exchanges.* H of the current bands is formed anew in double precision at the start of every eigensolve; the corrections, the smeared part of H on them included, are formed and exchanged in the
+precision `System.expansion`, single for a smeared kernel and double for a point functional. Current bands, eigenvalues and the density are always double.
+
+*Measured* on one node with four A100 GPUs, means per SCF step without the first; b: GPUs per group; efficiency: time on one GPU / (GPUs × time). "Before": the xc work done by every process; its
+runs were on other nodes, whose speed differs by up to 8 %. Al(111), 5 layers, 100 Ry: 14 k-points, 33 bands. Xe/Cu(111), 60 Ry: 2 k-points, 261 bands, stopped after 5 steps. Cu(111) √3×√3, 7 layers,
+60 Ry: 2 k-points, converged. Jobs 64004133, 64004589 (before) and 64005333 (after); tables by `explore/planewave_parallel/table.py`.
+
+| case | groups x b | step s before | after | efficiency before | after | eigen | fields | xc before | after | GB per GPU | run s |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Al111x5 SCH-SI 100 | 1x1 | 1.495 | 1.470 | 1.00 | 1.00 | 0.972 | 0.343 | 0.154 | 0.154 | 6.9 | 26.9 |
+| Al111x5 SCH-SI 100 | 2x1 | 0.858 | 0.795 | 0.87 | 0.92 | 0.511 | 0.188 | 0.155 | 0.097 | 3.8 | 18.0 |
+| Al111x5 SCH-SI 100 | 1x2 | 1.118 | 1.050 | 0.67 | 0.70 | 0.755 | 0.199 | 0.158 | 0.096 | 3.4 | 22.0 |
+| Al111x5 SCH-SI 100 | 4x1 | 0.601 | 0.498 | 0.62 | 0.74 | 0.310 | 0.119 | 0.160 | 0.069 | 3.9 | 14.7 |
+| Al111x5 SCH-SI 100 | 2x2 | 0.686 | 0.604 | 0.54 | 0.61 | 0.421 | 0.114 | 0.157 | 0.069 | 2.2 | 16.3 |
+| Al111x5 SCH-SI 100 | 1x4 | 0.907 | 0.826 | 0.41 | 0.44 | 0.638 | 0.122 | 0.156 | 0.066 | 2.1 | 19.6 |
+| Al111x5 r2SCAN 100 | 1x1 | 1.129 | 1.116 | 1.00 | 1.00 | 0.904 | 0.117 | 0.101 | 0.095 | 2.6 | 12.8 |
+| Al111x5 r2SCAN 100 | 2x1 | 0.637 | 0.581 | 0.89 | 0.96 | 0.469 | 0.064 | 0.105 | 0.048 | 2.4 | 6.9 |
+| Al111x5 r2SCAN 100 | 1x2 | 0.859 | 0.810 | 0.66 | 0.69 | 0.688 | 0.073 | 0.111 | 0.048 | 1.7 | 9.7 |
+| Al111x5 r2SCAN 100 | 4x1 | 0.443 | 0.398 | 0.64 | 0.70 | 0.282 | 0.039 | 0.101 | 0.077 | 2.4 | 5.0 |
+| Al111x5 r2SCAN 100 | 2x2 | 0.528 | 0.455 | 0.53 | 0.61 | 0.369 | 0.040 | 0.109 | 0.046 | 1.4 | 5.7 |
+| Al111x5 r2SCAN 100 | 1x4 | 0.709 | 0.659 | 0.40 | 0.42 | 0.573 | 0.043 | 0.120 | 0.043 | 1.1 | 8.7 |
+| Xe-Cu111 SCH-SI 60 | 1x1 | 2.621 | 2.514 | 1.00 | 1.00 | 1.554 | 0.685 | 0.273 | 0.275 | 10.7 | 22.8 |
+| Xe-Cu111 SCH-SI 60 | 2x1 | 1.417 | 1.296 | 0.92 | 0.97 | 0.794 | 0.349 | 0.271 | 0.153 | 9.6 | 14.8 |
+| Xe-Cu111 SCH-SI 60 | 1x2 | 1.482 | 1.359 | 0.88 | 0.92 | 0.846 | 0.357 | 0.273 | 0.157 | 9.3 | 15.5 |
+| Xe-Cu111 SCH-SI 60 | 2x2 | 0.906 | 0.709 | 0.72 | 0.89 | 0.441 | 0.182 | 0.274 | 0.086 | 8.9 | 11.3 |
+| Xe-Cu111 SCH-SI 60 | 1x4 | 0.965 | 0.773 | 0.68 | 0.81 | 0.478 | 0.192 | 0.278 | 0.103 | 6.4 | 12.4 |
+| Xe-Cu111 r2SCAN 60 | 1x1 | 1.536 | 1.527 | 1.00 | 1.00 | 1.120 | 0.210 | 0.197 | 0.197 | 8.7 | 10.7 |
+| Xe-Cu111 r2SCAN 60 | 2x1 | 0.888 | 0.763 | 0.86 | 1.00 | 0.562 | 0.108 | 0.209 | 0.092 | 7.7 | 5.6 |
+| Xe-Cu111 r2SCAN 60 | 1x2 | 0.948 | 0.823 | 0.81 | 0.93 | 0.622 | 0.110 | 0.210 | 0.092 | 5.4 | 6.2 |
+| Xe-Cu111 r2SCAN 60 | 2x2 | 0.597 | 0.432 | 0.64 | 0.88 | 0.317 | 0.058 | 0.215 | 0.057 | 5.3 | 3.5 |
+| Xe-Cu111 r2SCAN 60 | 1x4 | 0.653 | 0.473 | 0.59 | 0.81 | 0.353 | 0.058 | 0.214 | 0.062 | 5.2 | 4.2 |
+| Cu111r3x7 SCH-SI 60 | 1x1 |  | 2.328 |  | 1.00 | 1.414 | 0.640 |  | 0.274 | 12.1 | 50.1 |
+| Cu111r3x7 SCH-SI 60 | 2x1 |  | 1.196 |  | 0.97 | 0.715 | 0.327 |  | 0.154 | 9.5 | 29.1 |
+| Cu111r3x7 SCH-SI 60 | 1x2 |  | 1.269 |  | 0.92 | 0.775 | 0.338 |  | 0.156 | 9.4 | 30.8 |
+| Cu111r3x7 SCH-SI 60 | 2x2 |  | 0.657 |  | 0.89 | 0.395 | 0.174 |  | 0.087 | 8.9 | 19.5 |
+| Cu111r3x7 SCH-SI 60 | 1x4 |  | 0.736 |  | 0.79 | 0.449 | 0.187 |  | 0.100 | 8.3 | 22.0 |
+
+For these cases the number of steps is the same on all grids, and converged energies agree to 3e-8 Ry per cell. In single precision the smeared fields scatter the energy by about 1e-8 Ha; with a double-precision kernel several
+processes agree with one to 1e-13 Ha in a small test.
+
+What limits the scaling: on the small slab, sharing bands, the eigenproblems of the subspace and the start of many small device kernels, which do not shrink with b (their separate shares are estimated); sharing k-points, 14 states on 4 groups (at most
+88 %) and the wait for the slowest group. On the larger cells what remains is small. In a whole SCH-SI run the first step, 7 to 9 s, and the set-up do not get faster with more GPUs; most of the first step is spent in the xc part, probably on compilation (not separated).
+
+Single precision in the expansion does not change energies, steps or residuals. For point functionals it would save 14 to 17 % of the eigensolver's time on slabs and none on Ni; they stay in double precision.
+
 ## 5. Tests
 
 `pytest` (laptop, under a minute; tests that need a pseudopotential file or a GPU are skipped without it): kernels and filters against direct sums; H against finite
 differences of the discrete energy, for each kind of functional and one or two spins; the pair kernel against a direct sum; the compressed operator; symmetry; device against host; several
-processes against one; the tests of the hole model in the solver are in xcHoleModelMeta, `tests/planewave`; libxc derivatives; the pseudopotential module; the benchmark layer from the command line to the table.
+processes against one, with every exchange compared between the processes before it starts, and sums that differ between them (`tests/checked.py`); the tests of the hole model in the solver are in xcHoleModelMeta, `tests/planewave`; libxc derivatives; the pseudopotential module; the benchmark layer from the command line to the table.
 
 ## 6. Open questions
 

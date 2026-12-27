@@ -1,5 +1,5 @@
 #!/bin/bash
-# destroy.py, tests/parallel_cases.py three times, then seeds.py on the cases of TASKS, one start per GPU (environment of scripts/perlmutter/launch_planewave.sh).
+# destroy.py, tests/parallel_cases.py three times, then seeds.py on the cases of TASKS, four starts per GPU (environment of scripts/perlmutter/launch_planewave.sh).
 set -u
 W=/pscratch/sd/d/dsambit/xc_functional_dev
 source $W/env.sh
@@ -19,7 +19,7 @@ for i in 1 2 3; do go cases$i $S/tests/parallel_cases.py --gpu; done
 while read -r line; do
     [ -n "$line" ] || continue
     for g in 0 1 2 3; do
-        CUDA_VISIBLE_DEVICES=$g timeout 400 $PY $S/explore/planewave_parallel/seeds.py --gpu "$line" $g >> $RUN/logs/seeds$g.log 2>&1 &
+        CUDA_VISIBLE_DEVICES=$g timeout 400 $PY $S/explore/planewave_parallel/seeds.py --gpu "$line" $g $((g + 4)) $((g + 8)) $((g + 12)) >> $RUN/logs/seeds$g.log 2>&1 &
     done
     wait
 done < $TASKS
