@@ -1,5 +1,5 @@
-"""Fe-like Gaussian wells, -depth exp(-r^2) Ha (6 by default) with 16 electrons each, at fixed total moment: E(M) of one well and of a pair in a jellium sphere (r_s 2; the
-impurity of the DMC reference data, and two of them), of a bcc lattice of wells in a uniform background, and of a real crystal of the bench.
+"""Fe-like Gaussian wells, -depth exp(-r^2) Ha (6 by default) with 16 electrons each, at fixed total moment: E(M) of one well and of a pair in a jellium sphere
+(r_s 2; the impurity of the DMC reference data, and two of them), of a bcc lattice of wells in a uniform background, and of a real crystal of the bench.
 
     python wells.py CASE FUNCTIONAL ECUT_RY MOMENT[,MOMENT...] [name=value ...]
     CASE  sphere (box=, d=: no d is one well)   lattice (a=, k=)   Fe, Co, Ni (k=, pseudo=)
@@ -68,8 +68,10 @@ class Fixed(System):
         return f, 0.5 * sum(mu), ts
 
 
-def system(case, name, ecut, xp, start, sigma=0.005, box=22.0, d=None, a=5.42, k=8, depth=DEPTH, ion=None, pseudo="r2SCAN-reg_sr"):
-    """start: the wells' starting moments. ion: instead of the well a positive sphere of this radius with NEL charges (no background)."""
+def system(case, name, ecut, xp, start, sigma=0.005, box=22.0, d=None, a=5.42, k=8, depth=DEPTH, ion=None,
+           pseudo="r2SCAN-reg_sr"):
+    """start: the wells' starting moments. ion: instead of the well a positive sphere of this radius with NEL
+    charges (no background)."""
     make = lambda c: functional(name, c)                                                                        # noqa: E731
     k = tuple(int(x) for x in str(k).split("x")) if "x" in str(k) else (int(k),) * 3
     if case == "sphere":
@@ -101,7 +103,8 @@ def run(case, name, ecut, moment, xp, log=lambda *a: None, tol=1e-6, **geometry)
     r = scf(s, tol=tol, log=log, maxiter=80)
     f, e = r["fields"], r["energies"]
     z = f[0]["rho"] - f[-1]["rho"]
-    return dict(case=case, functional=name, ecut=ecut, moment=moment, **geometry, status=r["status"], iterations=r["iterations"], energy=e["total"] - (0.5 if case != "sphere" else 1.0) * e["smearing"],
+    energy = e["total"] - (0.5 if case != "sphere" else 1.0) * e["smearing"]
+    return dict(case=case, functional=name, ecut=ecut, moment=moment, **geometry, status=r["status"], iterations=r["iterations"], energy=energy,
                 m=s.cell.w * float(z.sum()), abs_m=s.cell.w * float(abs(z).sum()), dmu=s.dmu, grid=list(s.cell.shape), seconds=round(time.time() - t, 1)), s, r
 
 
