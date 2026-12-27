@@ -16,6 +16,11 @@ if [ "${TESTS:-1}" = 1 ]; then
     (cd $S && CUDA_VISIBLE_DEVICES= JAX_PLATFORMS=cpu $PY -m pytest -q -p no:cacheprovider tests/test_planewave.py) > $RUN/logs/tests.log 2>&1
     log "tests: $(tail -1 $RUN/logs/tests.log)"
 fi
+if [ -n "${PROFILE:-}" ]; then                                 # PROFILE="SYSTEM ECUT": explore/planewave_profile first, alone on GPU 0
+    read -r s e <<< "$PROFILE"
+    CUDA_VISIBLE_DEVICES=0 $PY $S/explore/planewave_profile/run.py --system $s --ecut $e --gpu > $RUN/logs/profile.log 2>&1
+    log "profile exit $?"
+fi
 Q=$RUN/queue; grep . $TASKS > $Q
 next() { ( flock 9; head -1 $Q; sed -i 1d $Q ) 9> $Q.lock; }
 PIDS=
