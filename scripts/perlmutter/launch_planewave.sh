@@ -1,5 +1,5 @@
 #!/bin/bash
-# One self-terminating interactive GPU allocation for job_planewave.sh (login node, detached):
+# One self-terminating interactive GPU allocation for job_planewave.sh, or another script of the repository, JOB (login node, detached):
 #   setsid nohup bash launch_planewave.sh RUN XCSB_COMMIT XCHOLE_COMMIT TASKFILE [MINUTES=30] [gpu1|gpu] > RUN/launcher.out 2>&1 < /dev/null &
 # TASKFILE: one case per line (src/xcsb/bench/cases.py). gpu1: one GPU of a shared node; gpu: a node with four, which share the list.
 # Code from the bare repositories only; the allocation is cancelled at the end in every case.
@@ -19,5 +19,5 @@ J=$(echo "$OUT" | grep -o 'Granted job allocation [0-9]*' | grep -o '[0-9]*$')
 trap 'scancel $J; log "job $J ended"' EXIT
 log "job $J on $(squeue -j $J -h -o %N)"
 export RUN S C TASKS
-srun --jobid=$J --overlap -N1 -n1 -c $CPUS --gpus=$G --cpu-bind=none bash $S/scripts/perlmutter/job_planewave.sh > $RUN/job.out 2>&1
+srun --jobid=$J --overlap -N1 -n1 -c $CPUS --gpus=$G --cpu-bind=none bash $S/${JOB:-scripts/perlmutter/job_planewave.sh} > $RUN/job.out 2>&1
 log "job script exit $?"
