@@ -11,6 +11,7 @@ the self-consistency? VARIANT (environment), parts joined by '-':
     floorX    X (bohr^-2) added to the exponent of the total density's filter (correlation); the spin densities' filters unchanged
     nu0       no gradient in that exponent
     all       floorX and nu0 act on every width (the spin densities' filters and the smeared orbital gradients too)
+    sheetX    the onset of the sheet mass (jax_sc.slab_B) smoothed over X |M| as well, M = -grad grad ln n (scale-covariant)
     drop      DIAGNOSIS ONLY, not a derivative of the energy: without the potential -div(de/dgrad) of the width of the total density's filter
 
 Every step prints the largest residual of the occupied states with the full H at the potential of the step ('true'), the largest error of their Ritz
@@ -26,9 +27,10 @@ from xcsb.planewave.__main__ import main
 
 V = os.environ["VARIANT"].split("-")
 A0 = sum(float(v[5:]) for v in V if v.startswith("floor"))
+SHEET = sum(float(v[5:]) for v in V if v.startswith("sheet"))
 NU = 0.0 if "nu0" in V else None                                   # None: the model's value
 ALL = "all" in V
-V = [v for v in V if not v.startswith("floor") and v not in ("nu0", "all")]
+V = [v for v in V if not v.startswith(("floor", "sheet")) and v not in ("nu0", "all")]
 assert set(V) <= {"once", "anchored", "full", "deep", "last", "metric", "drop"}
 D = {}
 
@@ -138,6 +140,22 @@ def new_forward(self, rho, grad, first=False):
         K.width_grad = width_grad
 
 
+def smooth_slab_B(k, p2, q, trM, M2, e=None):
+    """jax_sc.slab_B with d2 = (SHEET_EPS k^2)^2 + SHEET^2 M2."""
+    jnp, F, e = SC.jnp, SC.flat_hole, SC.HESS_EPS if e is None else e
+    k2 = k * k
+    kpk = 2.0 * M2 * trM / (trM * trM + M2 + (e * k2) ** 2)
+    kn = (q + e * k2 * kpk) / (p2 + e * k2)
+    d2 = (F.SHEET_EPS * k2) ** 2 + SHEET ** 2 * M2
+    neg = 0.5 * (-kn + jnp.sqrt(kn * kn + d2)) * kn * kn / (kn * kn + d2)
+    G = neg * neg / (kn * kn + 0.5 * (trM - kn) ** 2 + (e * k2) ** 2)
+    s2 = G * neg + F.SHEET_FLOOR * k2
+    return k / jnp.sqrt(s2), p2 / s2
+
+
+if SHEET:
+    from xchole.sch_si import jax_sc as SC
+    SC.slab_B = smooth_slab_B
 if ALL:
     GF.width, GF.width_grad = changed(GF.width), changed(GF.width_grad)
 
