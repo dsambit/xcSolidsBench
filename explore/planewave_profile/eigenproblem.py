@@ -9,6 +9,8 @@ the self-consistency? VARIANT (environment), parts joined by '-':
     metric    Anderson's inner product with V's residual weighted as the density responds to it, 1/(1 + q^2/(2 k_F)^2) (k_F of Al); the norm that
               decides convergence is unchanged
     floorX    X (bohr^-2) added to the exponent of the total density's filter (correlation); the spin densities' filters unchanged
+    nu0       no gradient in that exponent
+    all       floorX and nu0 act on every width (the spin densities' filters and the smeared orbital gradients too)
     drop      DIAGNOSIS ONLY, not a derivative of the energy: without the potential -div(de/dgrad) of the width of the total density's filter
 
 Every step prints the largest residual of the occupied states with the full H at the potential of the step ('true'), the largest error of their Ritz
@@ -17,13 +19,16 @@ import os
 
 import numpy as np
 
+from xchole.core import gaussian_filter as GF
 from xcsb.planewave import kernels as K
 from xcsb.planewave import solver as S
 from xcsb.planewave.__main__ import main
 
 V = os.environ["VARIANT"].split("-")
 A0 = sum(float(v[5:]) for v in V if v.startswith("floor"))
-V = [v for v in V if not v.startswith("floor")]
+NU = 0.0 if "nu0" in V else None                                   # None: the model's value
+ALL = "all" in V
+V = [v for v in V if not v.startswith("floor") and v not in ("nu0", "all")]
 assert set(V) <= {"once", "anchored", "full", "deep", "last", "metric", "drop"}
 D = {}
 
@@ -112,15 +117,29 @@ def new_shares(self, r, w, rho):
 adjoint, forward, width_grad = K.DensityFilter.adjoint, K.DensityFilter.forward, K.width_grad
 
 
+def changed(f):
+    """The model's width function f with the constant A0 and the gradient's share NU."""
+    def g(*args):
+        nu = GF.NU_WIDTH
+        GF.NU_WIDTH = nu if NU is None else NU
+        try:
+            out = f(*args)
+        finally:
+            GF.NU_WIDTH = nu
+        return (out[0] + A0,) + out[1:] if isinstance(out, tuple) else out + A0
+    return g
+
+
 def new_forward(self, rho, grad, first=False):
-    def raised(*args):
-        a, ar, ag = width_grad(*args)
-        return a + A0, ar, ag
-    K.width_grad = raised if first else width_grad
+    K.width_grad = changed(width_grad) if first or ALL else width_grad
     try:
         return forward(self, rho, grad, first)
     finally:
         K.width_grad = width_grad
+
+
+if ALL:
+    GF.width, GF.width_grad = changed(GF.width), changed(GF.width_grad)
 
 
 def new_adjoint(self, state, e):
