@@ -115,7 +115,9 @@ class System:
         for i in range(3):
             f = self._to_r(o, o.v[:, None] * (o.iq[i] * c)[None])                                                # (m, band, n)
             for x, u in zip(out, us):
-                x[i] = xp.einsum("mn,mbn->bn", u, f)
+                x[i] = u[0] * f[0]
+                for m in range(1, len(u)):
+                    x[i] += u[m] * f[m]
         return out
 
     def apply(self, o, c, pot):
@@ -280,7 +282,7 @@ class Anderson:
         return x + self.beta * r
 
 
-def scf(sys, tol=1e-6, maxiter=60, beta=0.5, depth=8, log=print):
+def scf(sys, tol=1e-6, maxiter=60, beta=0.8, depth=8, log=print):
     """Cold start: the potential of superposed atomic densities with local exchange, one diagonalization, then the functional itself.
     Converged: the residual of the potential (Anderson.norm, Ha) below tol. Returns a dict with the history and the final fields."""
     cell, xp = sys.cell, sys.cell.xp
@@ -306,19 +308,19 @@ def scf(sys, tol=1e-6, maxiter=60, beta=0.5, depth=8, log=print):
         if old is not None:
             h["dN"] = cell.w * float(xp.abs(rho - old).sum())
         if x is None:
-            x = y                                                                                    # the start's potential is not mixed in
-        else:
-            r = y - x
-            res = h["residual"] = mix.norm(r, w)
-            last = r
-            x = x if res < tol else mix.step(x, r, w)
+            x = y.copy()                                    # the start has a V only: its difference is damped like every other one
+            x[:, 0] = V
+        r = y - x
+        res = h["residual"] = mix.norm(r, w)
+        last = r
+        x = x if res < tol else mix.step(x, r, w)
         hist.append(h)
         log(f"{it:3d}  E {E['total']:.9f} Ha  residual {h.get('residual', np.nan):.2e} Ha  dN {h.get('dN', np.nan):.1e}  bands {h['band_residual']:.0e}"
             f" ({h['davidson']})  {h['applied']} H, {h['seconds']:.2f} s (eigen {h['seconds_eigen']:.2f}, fields {h['seconds_fields']:.2f}, xc {h['seconds_xc']:.2f})")
         if not np.isfinite(E["total"]):
             status = "not finite"
             break
-        if h.get("residual", 1.0) < tol:
+        if res < tol:
             status = "converged"
             break
         old, pots = rho, mix.unpack(x)

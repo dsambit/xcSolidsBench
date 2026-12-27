@@ -295,7 +295,7 @@ coefficients, and P the left singular vectors (relative cutoff 1e-6) of the spli
 
     u_m(a) = Σ_j P_mj B_j(ln(a + A0)),      v_m(q²) = Σ_n (P C)_mn exp[−q²/(8 a_n)]
 
-M is 14 to 16 at 30 to 120 Ry (the record's `rank`); it depends on the cutoff only, not on the system. A point functional is the case M = 1, u = v = 1.
+M is 16 to 19 at 30 to 120 Ry (the record's `rank`); it depends on the cutoff only, not on the system. A point functional is the case M = 1, u = v = 1.
 
 **Hamiltonian** (the exact derivative of the discrete energy; checked by finite differences in `tests/test_planewave.py`):
 
