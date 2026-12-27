@@ -16,8 +16,8 @@ for g in $(seq 0 $((n - 1))); do
       while read -r line; do
           i=$((i + 1))
           mkdir $RUN/out/$i.lock 2> /dev/null || continue
-          (cd $S/explore/model_wells && CUDA_VISIBLE_DEVICES=$g $PY -W ignore $line > $RUN/out/$i.jsonl 2> $RUN/logs/$i.log)
-          echo "$(date -Is) gpu $g line $i exit $?: $line" >> $RUN/COMMITS
+          (cd $S/explore/model_wells && CUDA_VISIBLE_DEVICES=$g $PY -W ignore $line > $RUN/out/$i.jsonl 2> $RUN/logs/$i.log); e=$?
+          echo "$(date -Is) gpu $g line $i exit $e: $line" >> $RUN/COMMITS
       done < $TASKS ) &
     PIDS="$PIDS $!"
 done

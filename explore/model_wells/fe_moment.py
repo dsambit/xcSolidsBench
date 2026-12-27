@@ -31,7 +31,7 @@ def point(record, changes):
     solver = AD.derived_solver(p, tuple(NAMES))
     if changes:
         values = {**p.values, **changes}
-        derived = solver(values)
+        derived = solver.at(values)
         p = dataclasses.replace(p, vector=tuple(float(derived.get(k, values[k])) for k in p.layout))
     J = solver.jacobian(p.values, p.derived)
     return p, np.array([[float(a == k) if a in NAMES else J.get(k, {}).get(a, 0.0) for k in NAMES] for a in p.layout])
