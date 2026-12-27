@@ -284,8 +284,7 @@ its records say `code: xcsb.planewave`.
 (i) sums over orbitals that QE does not form (p, t and their derivatives in the width, below), and (ii) an operator in which the Gaussian's width varies
 from point to point: it is neither multiplicative nor diagonal in q.
 
-**Definitions** (Hartree units, one spin; f_i the occupations in [0, 1] with the k weights; a = a(ρ, ∇ρ) the width function of `xchole.core.gaussian_filter`
-of the point density and its point gradient; ψ = Ω^(−1/2) Σ_q c(q) e^{iqr}, q = k + G):
+**Definitions** (Hartree units, one spin; f_i the occupations in [0, 1] with the k weights; a = a(ρ) the width function of `xchole.core.gaussian_filter`; ψ = Ω^(−1/2) Σ_q c(q) e^{iqr}, q = k + G):
 
     G_c ψ(r) = Ω^(−1/2) Σ_q i q_c exp[−q²/(8 a(r))] c(q) e^{iqr},      c = x, y, z
     p_c = 2 Σ_i f_i Re ψ_i* G_c ψ_i,      t = ½ Σ_i f_i Σ_c |G_c ψ_i|²
@@ -347,8 +346,8 @@ SCF step, which is cheap: the transfer is once per step, the FFTs are per band).
 
 - `kernel`: the class of its orbital gradient G: `rank`, `u(a)`, `v(q2)`, `dtype`, `compress` (whether H uses the compressed form), and optionally `fitted`. Existing:
   `SmearedGradient` and `PointGradient` (rank 1; full H, double precision).
-- `width(rho, grad)`: the width of G at every grid point (ones for the point gradient).
-- the call `f(spins)`: E_xc and per spin (v_ρ, v_p, v_t), from ρ, ∇ρ, p, t, ∂p/∂a, ∂t/∂a.
+- `width(rho)`: the width of G at every grid point (ones for the point gradient).
+- the call `f(spins)`: E_xc and per spin (v_ρ, v_p, v_t), from ρ, p, t, ∂p/∂a, ∂t/∂a.
 
 A libxc functional needs one name in `FUNCTIONALS`. A model of the smeared ingredients subclasses `SmearedFunctional` and writes `energy(spins, Hn)`: E_xc and its derivatives
 in (ρ, g, τ, Δρ, H) of each spin and in the filtered Hessian and gradient of the total density; the filters, the smearing and the chain rule are inherited. The factory is

@@ -138,25 +138,25 @@ class DensityFilter:
     def _symbols(self, rows):
         return [self.second[c] for c in range(6)] + [1j * self.cell.q[c] * self.cell.inside for c in range(rows - 6)]
 
-    def forward(self, rho, grad, first=False):
+    def forward(self, rho, first=False):
         """(H (6 or 9, n), state)."""
         xp, rows = self.cell.xp, 9 if first else 6
-        a, ar, ag = width_grad(rho, grad, xp)
+        a, ar = width_grad(rho, xp)
         u, du = self.W.factors(self.P, a, xp)
         T = self._kernel(self.cell.to_q(u * rho))
         H, dH = xp.empty((rows, a.size)), xp.empty((rows, a.size))                                   # dH: the derivative in the width at r
         for c, s in enumerate(self._symbols(rows)):
             h = self.cell.to_r(s * T)
             H[c], dH[c] = (u * h).sum(0), (du * h).sum(0)
-        return H, (rho, ar, ag, u, du, dH)
+        return H, (rho, ar, u, du, dH)
 
     def adjoint(self, state, e):
-        """(v_rho, v_grad): sum_c e_c dH_c = v_rho drho + v_grad . dgrad."""
-        rho, ar, ag, u, du, dH = state
+        """v_rho: sum_c e_c dH_c = v_rho drho."""
+        rho, ar, u, du, dH = state
         S = 0
         for c, s in enumerate(self._symbols(len(e))):
             S = S + s.conj() * self.cell.to_q(u * e[c])
         Q = self.cell.to_r(self._kernel(S))
         va = (e * dH).sum(0) + rho * (du * Q).sum(0)
-        return (u * Q).sum(0) + va * ar, va * ag
+        return (u * Q).sum(0) + va * ar
 

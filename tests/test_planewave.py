@@ -20,8 +20,7 @@ def test_filter_and_smeared_gradient_against_direct_sums():
     c = Crystal(LAT, np.zeros((0, 3)), [], 3.0, symmetry=False)
     rng, x = np.random.default_rng(0), np.stack(np.meshgrid(*[np.arange(n) / n for n in c.shape], indexing="ij")).reshape(3, -1)
     rho = np.exp(2.5 * np.cos(2 * np.pi * x[0]) + np.sin(2 * np.pi * (x[1] + x[2])) - 4.0)                       # 4e-4 ... 0.6
-    grad = c.grad(rho)
-    a, (H, _) = width(rho, grad), DensityFilter(c).forward(rho, grad, first=True)
+    a, (H, _) = width(rho), DensityFilter(c).forward(rho, first=True)
     m = np.stack(np.meshgrid(*[np.fft.fftfreq(n, 1 / n) for n in c.shape], indexing="ij")).reshape(3, -1)
     m = m[:, np.all(2 * np.abs(m) < np.array(c.shape)[:, None], axis=0)]
     q = (m.T @ c.B).T
@@ -112,7 +111,7 @@ def test_device_and_host_agree(dtype, tol):
         c0 = c0 or [host(o.c) for o in s.k]
         for o, c in zip(s.k, c0):
             o.c, o.v = xp.asarray(c), xp.asarray(s.G.v(2 * host(o.kin)))
-        s.xc.width = lambda rho, grad: a
+        s.xc.width = lambda rho: a
         f = s.fields(np.ones((len(s.k), 1, 5)) * cell.kweights[:, None, None])[0]
         pot = dict(V=f["rho"], vp=f["p"], vt=f["t"], u=s.G.u(a)[0])
         out.append([host(f[k]) for k in ("p", "t", "dp", "dt")] + [host(s.apply(o, o.c[0], pot)) for o in s.k])
@@ -148,7 +147,7 @@ class PointToy:
     def __init__(self, cell):
         self.cell = cell
 
-    def width(self, rho, grad):
+    def width(self, rho):
         return self.cell.xp.ones_like(rho)
 
     def __call__(self, spins):

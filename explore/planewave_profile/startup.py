@@ -37,7 +37,7 @@ s.now(); lap("fields, first")
 s.fields(np.ones((1, 1, 2)))
 s.now(); lap("fields, second")
 if hasattr(f, "filter"):
-    f.filter.forward(sp[0]["rho"], sp[0]["grad"])
+    f.filter.forward(sp[0]["rho"])
     s.now(); lap("density filter, first")
     inner = f.energy
     f.energy = lambda *x: (s.now(), lap("inputs of the model"), inner(*x), s.now(), lap("model, energy and derivatives"))[2]

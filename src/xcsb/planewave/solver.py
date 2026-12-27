@@ -203,8 +203,7 @@ class System:
                 for sl in self._batches(self.nbnd):
                     rho += (xp.asarray(fk[s][sl])[:, None] * xp.abs(self._to_r(o, o.c[s][sl])) ** 2).sum(0)
             rho = xp.maximum(cell.symmetrize(rho), 0.0)                                                            # round-off of the average
-            grad = cell.grad(rho)
-            a = self.xc.width(rho, grad)
+            a = self.xc.width(rho)
             u, du = self.G.u(a)
             p, t, dp, dt = xp.zeros((3, cell.n)), xp.zeros(cell.n), xp.zeros((3, cell.n)), xp.zeros(cell.n)
             for o, fk in zip(self.k, f):
@@ -217,7 +216,7 @@ class System:
                         g, g1 = self.smeared(o, o.c[s][sl], i, [u, du])
                         device.density_sums(xp, psi, g, g1, w, p[i], t, dp[i], dt)
             sym = cell.symmetrize
-            out.append(dict(rho=rho, grad=grad, p=sym(p, True), t=sym(t), dp=sym(dp, True), dt=sym(dt), a=a))
+            out.append(dict(rho=rho, p=sym(p, True), t=sym(t), dp=sym(dp, True), dt=sym(dt), a=a))
         return out
 
     def hartree(self, rho):

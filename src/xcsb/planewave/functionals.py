@@ -1,14 +1,14 @@
 """The functionals of the solver. A functional is one object; nothing outside this file knows a functional's name or its inputs:
 
     kernel(qmax, xp)      its orbital gradient G (kernels.py: rank, u(a), v(q2), dtype, compress; optional: fitted)
-    width(rho, grad)      the width a(r) of G from a spin density and its point gradient (ones for the point gradient)
+    width(rho)            the width a(r) of G from a spin density (ones for the point gradient)
     f(spins)              -> E_xc (Ha), [(v_rho, v_p, v_t)] per spin, the derivatives per volume
 
-with, per spin density (one entry: both spins equal), spins = [dict(rho, grad, p, t, dp, dt, a)]: rho, grad (the point gradient),
+with, per spin density (one entry: both spins equal), spins = [dict(rho, p, t, dp, dt, a)]:
 
     p = 2 sum_i f_i Re psi_i* G psi_i,   t = (1/2) sum_i f_i |G psi_i|^2,   dp = dp/da, dt = dt/da.
 
-v_rho contains the derivatives through the width and through grad. A functional is made by factory(cell): a class with cell as its only argument, or an
+v_rho contains the derivative through the width. A functional is made by factory(cell): a class with cell as its only argument, or an
 entry of FUNCTIONALS. DESIGN.md, Sec. 4b, says how to add one."""
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ class PointModel:
         from ..functional.libxc import LibxcFunctional
         self.cell, self.f = cell, LibxcFunctional(name)
 
-    def width(self, rho, grad):
+    def width(self, rho):
         return self.cell.xp.ones_like(rho)
 
     def __call__(self, spins):
@@ -52,27 +52,25 @@ class SmearedFunctional:
     def __init__(self, cell):
         self.cell, self.filter = cell, DensityFilter(cell)
 
-    def width(self, rho, grad):
+    def width(self, rho):
         from xchole.core.gaussian_filter import width
-        return width(rho, grad, self.cell.xp)
+        return width(rho, self.cell.xp)
 
     def __call__(self, spins):
         from xchole.core import smeared_gradient as SG
         from xchole.core.gaussian_filter import laplacian, width_grad
         from xchole.sch_si.grid_numerics import InputState
-        xp, cell = self.cell.xp, self.cell
-        fs = [self.filter.forward(s["rho"], s["grad"]) for s in spins]
+        xp = self.cell.xp
+        fs = [self.filter.forward(s["rho"]) for s in spins]
         a, b = spins[0], spins[-1]
-        Hn, total = self.filter.forward(a["rho"] + b["rho"], a["grad"] + b["grad"], first=True)
+        Hn, total = self.filter.forward(a["rho"] + b["rho"], first=True)
         e, vs, vn = self.energy([(s["rho"],) + SG.inputs(s["rho"], s["p"], s["t"], xp) + (laplacian(H), H) for s, (H, _) in zip(spins, fs)], Hn)
-        nr, ng = self.filter.adjoint(total, vn)
-        out = []
+        nr, out = self.filter.adjoint(total, vn), []
         for s, (_, st), (vr, vg, vt, vl, vh) in zip(spins, fs, vs):
-            hr, hg = self.filter.adjoint(st, InputState._dH(vl, vh))
             wr, wp, wt = SG.adjoint(s["rho"], s["p"], vg, vt, xp)
-            _, ar, ag = width_grad(s["rho"], s["grad"], xp)
+            ar = width_grad(s["rho"], xp)[1]
             va = (wp * s["dp"]).sum(0) + wt * s["dt"]
-            out.append((vr + wr + hr + nr + va * ar - cell.div(hg + ng + va * ag), wp, wt))
+            out.append((vr + wr + self.filter.adjoint(st, InputState._dH(vl, vh)) + nr + va * ar, wp, wt))
         return e, out
 
 
