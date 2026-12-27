@@ -29,8 +29,7 @@ A new functional is one object with a small contract; the solver, its device ker
 - `src/xcsb/bench/`: cells, cases, runs and records, properties from records, tables
 - `src/xcsb/functional/`: libxc and the contract of a functional at one point
 - `src/xcsb/pseudopotentials/`: generation and tests of PBE pseudopotentials with a model core (density and kinetic energy density)
-- `reports/`: finished notes; `explore/`: explorations; `results/`: tables of runs in 2026-11 with retired model versions
+- `reports/`: finished notes; `explore/`: explorations
 - `tests/`: `pytest`, under a minute on a laptop
-- `qe/`: an optional, unused interface to Quantum ESPRESSO for GPUs
 
-The earlier Quantum ESPRESSO route (QEpy) and its studies are in the git history up to commit 2ee535e.
+Earlier Quantum ESPRESSO routes and studies are in the git history (DESIGN.md, first section).

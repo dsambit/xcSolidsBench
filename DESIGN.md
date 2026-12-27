@@ -4,7 +4,8 @@ Tests of exchange-correlation functionals in solids, run self-consistently (gene
 constants, bulk moduli, surface energies, magnetic moments, band gaps. The solver is the primary and default code for every plane-wave calculation of the project.
 No phonons, response, forces or stresses.
 
-The earlier route through Quantum ESPRESSO and QEpy, its studies of retired model versions and their design are in the git history up to commit 2ee535e.
+In the git history: the earlier route through Quantum ESPRESSO and QEpy with its studies (up to commit 2ee535e); the Fortran interface to Quantum ESPRESSO for GPUs, the
+tables of retired model versions and the explorations behind the notes on the smeared Laplacian (up to commit d851df2).
 
 **Clean room.** The code is derived from the physics and from public sources and documentation. No code from a collaborator's fork of the model repository or from
 any "scanfam" repository is read or used.
@@ -18,14 +19,12 @@ any "scanfam" repository is read or used.
 | `src/xcsb/planewave/` | the solver (Sec. 4) |
 | `src/xcsb/bench/` | `structures.py` cells and slabs; `cases.py` named systems, a calculation as a line of text; `run.py` cases → records; `properties.py` lattice constants, surface and adsorption energies from records; `tables.py`; `eos.py` fit of an energy curve |
 | `src/xcsb/__main__.py` | the command line, `python -m xcsb` |
-| `src/xcsb/functional/` | functionals at one point: the contract, libxc, capped Becke-Roussel exchange (used by explorations) |
+| `src/xcsb/functional/` | functionals at one point: the contract, libxc |
 | `src/xcsb/pseudopotentials/` | generation of PBE pseudopotentials with a model core of orbitals (density and τ) and their tests |
 | `src/xcsb/pseudo.py`, `pseudo/` | manifests (name, sha256) and checks of the pseudopotential files; the files themselves are never committed |
 | `scripts/perlmutter/` | `launch_planewave.sh`, `job_planewave.sh`: a list of cases on one to four GPUs |
 | `reports/` | finished notes, each with its data and `make.py` |
 | `explore/` | explorations; they import the package read-only |
-| `qe/`, `scripts/perlmutter/*qe_gpu.sh`, `build_interface.sh` | optional and unused: Quantum ESPRESSO for GPUs with a small Fortran interface, as a possible second code |
-| `results/` | tables of the runs of 2026-11 with retired model versions |
 
 Dependencies point one way: `bench` → `planewave` → `functional`. The solver, its device kernels and the mixing never name or special-case a functional, and
 the solver knows nothing of systems, records or files of cases.

@@ -1,4 +1,4 @@
-"""Figures and tables of the note from data/ (gas.py, planar.py, atoms.py, strength.py, box.py, ordinary.py in explore/smeared_convexity).    python make.py"""
+"""Figures and tables of the note from data/ (gas.py, planar.py, atoms.py, strength.py, box.py, ordinary.py in explore/smeared_convexity, last at commit d851df2).    python make.py"""
 import json
 
 import matplotlib

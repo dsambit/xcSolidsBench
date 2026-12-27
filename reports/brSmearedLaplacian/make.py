@@ -1,4 +1,4 @@
-"""Figures and tables of the note from data/: hole.json (explore/br_ripple/hole.py), summary.json (collect.py), analytic.json (analytic.py), tune.json
+"""Figures and tables of the note from data/: hole.json (explore/br_ripple/hole.py, last at commit d851df2), summary.json (collect.py), analytic.json (analytic.py), tune.json
 (tune.py), etest/ (energy_test.py); strength.json of the convexity note (strength.py). collect.py and energy_test.py worked on Quantum ESPRESSO runs and are
 in the history up to commit 2ee535e.    python make.py"""
 import glob

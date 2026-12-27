@@ -88,7 +88,7 @@ class PointOutputs:
 
 
 class PointFunctional(abc.ABC):
-    """A functional of the per-spin point inputs. Implementations: libxc.py, becke_roussel.py."""
+    """A functional of the per-spin point inputs. Implementation: libxc.py."""
 
     name: str
     uses_laplacian: bool = False

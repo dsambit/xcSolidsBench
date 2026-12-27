@@ -1,7 +1,7 @@
 # xcSolidsBench
 
 Tests of exchange-correlation functionals in solids. Our own plane-wave solver `src/xcsb/planewave` is the primary and default code for every plane-wave
-calculation (user 2026-12-27); Quantum ESPRESSO is optional and unused (`qe/`). Design: DESIGN.md (authoritative; update it with every design change).
+calculation (user 2026-12-27); the interface to Quantum ESPRESSO was removed. Design: DESIGN.md (authoritative; update it with every design change).
 
 ## Binding rules
 - The solver, the device kernels and the mixing never name or special-case a functional. A functional is one object with the contract of
