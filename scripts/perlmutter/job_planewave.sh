@@ -1,6 +1,6 @@
 #!/bin/bash
-# The plane-wave solver xcsb.planewave on the GPUs of one allocation (runs on its node): every line of TASKS "SYSTEM FUNCTIONAL ECUT" is one process on
-# one GPU; the GPUs work through the list side by side. Environment: RUN, S (this repository), C (xcHoleModelMeta), TASKS.
+# The plane-wave solver xcsb.planewave on the GPUs of one allocation (runs on its node): every line of TASKS "SYSTEM FUNCTIONAL ECUT [fixed]" is one process on
+# one GPU (fixed: with the earlier mixing filter, explore/planewave_profile/fixed_filter.py); the GPUs work through the list side by side. Environment: RUN, S (this repository), C (xcHoleModelMeta), TASKS.
 set -u
 source /pscratch/sd/d/dsambit/xc_functional_dev/env.sh
 export PYTHONPATH=$S/src:$C/src XCHOLE_REFDATA=$C/refdata XCHOLE_NATIVE_BUILD=$RUN/native PYTHONDONTWRITEBYTECODE=1 XCSB_PSEUDO_DIR=$W/pseudo/sg15-1.2
@@ -25,10 +25,12 @@ Q=$RUN/queue; grep . $TASKS > $Q
 next() { ( flock 9; head -1 $Q; sed -i 1d $Q ) 9> $Q.lock; }
 PIDS=
 for g in $(seq 0 $((n - 1))); do
-    ( while read -r s f e < <(next) && [ -n "${s:-}" ]; do
-          CUDA_VISIBLE_DEVICES=$g timeout ${LIMIT:-1500} $PY -m xcsb.planewave --system $s --functional $f --ecut $e --out $RUN/records --gpu \
-              > $RUN/logs/${s}_${f}_$e.log 2>&1
-          log "gpu $g planewave $s $f $e exit $?: $(tail -1 $RUN/logs/${s}_${f}_$e.log | cut -c1-200)"
+    ( while read -r s f e x < <(next) && [ -n "${s:-}" ]; do
+          case ${x:-} in fixed) what=$S/explore/planewave_profile/fixed_filter.py;; *) what="-m xcsb.planewave";; esac
+          t=${s}_${f}_$e${x:+_$x}
+          CUDA_VISIBLE_DEVICES=$g timeout ${LIMIT:-1500} $PY $what --system $s --functional $f --ecut $e --out $RUN/records${x:+_$x} --gpu \
+              > $RUN/logs/$t.log 2>&1
+          log "gpu $g planewave $t exit $?: $(tail -1 $RUN/logs/$t.log | cut -c1-200)"
       done ) &
     PIDS="$PIDS $!"
 done
