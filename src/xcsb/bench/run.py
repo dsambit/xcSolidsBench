@@ -82,7 +82,8 @@ def build(case: Case, xp, kernel=None, comm=parallel.One(), grid=None) -> System
     cell = Crystal(x.lattice, x.frac, elements, case.ecut / 2, case.k, xp, kinds=x.labels, comm=comm)
     moments = [case.moments.get(label, 0.0) for label in x.labels] if case.moments else None
     pseudos = {e: Pseudo(check_element(e, case.pseudo)["path"]) for e in dict.fromkeys(elements)}
-    return System(cell, pseudos, lambda c: functional(case.functional, c), sigma=case.smearing / 2, nspin=2 if moments else 1, moments=moments, kernel=kernel, grid=grid)
+    return System(cell, pseudos, lambda c: functional(case.functional, c), sigma=case.smearing / 2, nspin=2 if moments else 1, moments=moments, kernel=kernel, grid=grid,
+                  fixed_moment=case.fixed)
 
 
 def moments(s, r):
@@ -114,7 +115,8 @@ def solve(case: Case, xp, log=print, kernel=None, comm=parallel.One(), grid=None
     pot = r["pots"][o.spin]
     record.update(report(s, r), energy_ry=2 * r["energies"]["total"], rank_fitted=s.G.rank, h_applications=sum(h["applied"] for h in r["history"]),
                   seconds_per_full_h_band=seconds(lambda: s.apply(o, o.c, pot)), seconds_per_local_h_band=seconds(lambda: s.apply(o, o.c, dict(V=pot["V"], vp=None))),
-                  memory_gb=comm.largest(device.memory_gb(xp) or 0.0) or None, nspin=s.nspin, moment=moments(s, r)[0], absolute_moment=moments(s, r)[1])
+                  memory_gb=comm.largest(device.memory_gb(xp) or 0.0) or None, nspin=s.nspin, moment=moments(s, r)[0], absolute_moment=moments(s, r)[1],
+                  slope_mha=None if case.fixed is None else 500 * float(r["fermi"][0] - r["fermi"][-1]))
     log(f"{r['status']} in {r['iterations']} iterations, E {record['energy_ry']:.8f} Ry, {r['seconds']:.0f} s")
     return record, r
 

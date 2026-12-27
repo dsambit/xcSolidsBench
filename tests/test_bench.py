@@ -223,3 +223,14 @@ def test_an_error_on_one_rank_ends_all(tmp_path):
     assert "rank 1 stops" in json.load(open(tmp_path / "out" / "Al_PBE_12.json"))["error"]
     again = launch()
     assert again.returncode == 0 and "has a record" in again.stdout
+
+
+@needs_upf
+def test_a_fixed_moment_and_its_table(tmp_path):
+    """The slope dE/dM of the record is the difference quotient of the energies; the table finds the moment of zero slope."""
+    run([f"Al PBE 12 a=4 k=2x2x2 moments=Al:0.5 smearing=0.05 tol=1e-7 fixed={m}" for m in (0.2, 0.3, 0.4)], tmp_path)
+    r = [json.load(open(tmp_path / f)) for f in sorted(os.listdir(tmp_path)) if f.endswith(".json")]
+    assert [round(x["moment"], 6) for x in r] == [0.2, 0.3, 0.4]
+    assert r[1]["slope_mha"] == pytest.approx(500 * (r[2]["energy_ry"] - r[0]["energy_ry"]) / 0.2, rel=0.02)
+    (_, m, s, zero), = P.magnetizations([x | dict(slope_mha=v) for x, v in zip(r, (-2.0, -1.0, 1.0))])
+    assert zero == pytest.approx(0.35) and "dE/dM" in tables.table([tmp_path])

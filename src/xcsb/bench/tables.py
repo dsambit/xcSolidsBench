@@ -63,6 +63,14 @@ def surfaces(rs):
     return layout(rows)
 
 
+def magnetizations(rs):
+    out = []
+    for curve, m, s, zero in P.magnetizations(rs):
+        rows = [("M (mu_B)", "dE/dM (mHa/mu_B)")] + [(f"{x:.3f}", f"{y:.2f}") for x, y in zip(m, s)]
+        out.append(f"fixed moment {label(curve[0])} {P.pseudo(curve[0]['case'])}\n{layout(rows, 0)}" + (f"\nzero slope at {zero:.3f} mu_B" if zero is not None else ""))
+    return "\n\n".join(out)
+
+
 def adsorptions(rs):
     out = []
     for x in P.adsorption(rs):
@@ -77,4 +85,4 @@ def table(folders) -> str:
     """The runs, then each property for which the folders hold the records."""
     named = records(folders)
     rs = [r for _, r in named]
-    return "\n\n".join([runs(named)] + [t for t in (lattices(rs), surfaces(rs), adsorptions(rs)) if "\n" in t])
+    return "\n\n".join([runs(named)] + [t for t in (lattices(rs), surfaces(rs), magnetizations(rs), adsorptions(rs)) if "\n" in t])

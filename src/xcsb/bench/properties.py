@@ -30,7 +30,7 @@ def curves(records, coordinate):
         c = r["case"]
         if coordinate in c["geometry"]:
             fixed = {k: v for k, v in c["geometry"].items() if k != coordinate}
-            key = repr((c["system"], c["functional"], c["ecut"], c["smearing"], pseudo(c), list(c["k"]), sorted(c["moments"].items()), sorted(fixed.items())))
+            key = repr((c["system"], c["functional"], c["ecut"], c["smearing"], pseudo(c), list(c["k"]), sorted(c["moments"].items()), c.get("fixed"), sorted(fixed.items())))
             groups.setdefault(key, {})[c["geometry"][coordinate]] = r
     return [[g[x] for x in sorted(g)] for g in groups.values() if len(g) > 1]
 
@@ -49,13 +49,31 @@ def lattice(curve):
     return fit | dict(a0=float((fit["V0_bohr3"] * a[0] ** 3 / V[0]) ** (1 / 3)))
 
 
+def magnetizations(records):
+    """[(records that differ in the fixed moment only, sorted by it; the moments M; the slopes dE/dM (mHa per Bohr magneton); the moment of zero slope, linear between
+    two points, or None)], for two or more points. The zero is the free moment, without an energy difference of small numbers."""
+    groups = {}
+    for r in usable(records):
+        c = r["case"]
+        if c.get("fixed") is not None:
+            groups.setdefault(repr(sorted((k, repr(v)) for k, v in c.items() if k not in ("fixed", "moments"))), {})[c["fixed"]] = r
+    out = []
+    for g in groups.values():
+        if len(g) > 1:
+            m = np.array(sorted(g))
+            s = np.array([g[x]["slope_mha"] for x in m])
+            i = np.flatnonzero((s[:-1] < 0) & (s[1:] >= 0))
+            out.append(([g[x] for x in m], m, s, float(m[i[0]] - s[i[0]] * (m[i[0] + 1] - m[i[0]]) / (s[i[0] + 1] - s[i[0]])) if len(i) else None))
+    return out
+
+
 def part(records, whole, name):
     """The record of a part of a system at the same functional, cutoff, smearing and geometry: the one with the same k mesh or else the densest, and of
     several states the lowest; None if there is none."""
     c, found = whole["case"], []
     for r in usable(records):
         p = r["case"]
-        if p["system"] == name and pseudo(p) == pseudo(c) and all(p[k] == c[k] for k in ("functional", "ecut", "smearing")) and all(c["geometry"].get(g, x) == x for g, x in p["geometry"].items()):
+        if p["system"] == name and p.get("fixed") is None and pseudo(p) == pseudo(c) and all(p[k] == c[k] for k in ("functional", "ecut", "smearing")) and all(c["geometry"].get(g, x) == x for g, x in p["geometry"].items()):
             found.append(((list(p["k"]) != list(c["k"]), -np.prod(p["k"]), r["energy_ry"]), r))
     return min(found, key=lambda x: x[0])[1] if found else None
 

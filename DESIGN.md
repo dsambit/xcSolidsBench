@@ -57,7 +57,7 @@ antiferromagnetic monoxides. Reference values go to the archive before use, from
 
 With `--mpi` all processes work on one case at a time, one GPU each; `--grid GROUPSxRANKS` replaces the automatic process grid. `scripts/perlmutter/job_planewave.sh` has the full command.
 
-A case is one line, `SYSTEM FUNCTIONAL ECUT [a=] [vacuum=] [h=] [k=] [moments=] [smearing=] [tol=] [maxiter=]` (`bench/cases.py`); what is left out takes the system's or the global default. A record
+A case is one line, `SYSTEM FUNCTIONAL ECUT [a=] [vacuum=] [h=] [k=] [moments=] [fixed=] [smearing=] [tol=] [maxiter=]` (`bench/cases.py`); what is left out takes the system's or the global default. A record
 `DIR/<case>.json` holds the case, the cell, the pseudopotential files with sha256, commits (a "+" marks local changes) and library versions, every iteration, the
 energies, the ranges of the inputs and of the potential, the residual by shells of |q| and planar averages; no grid data. A calculation that does not converge
 has a record that says so. One that stops with an error leaves a record with the error, the list goes on, and the command returns 1. A case that has a record is
@@ -65,6 +65,10 @@ not repeated; to repeat it, move the record away. Several processes can share a 
 
 **Curves.** One number of the geometry can be a list or a range, `a=3.9:4.2:7`. The points of such a line run one after the other in one process, all with the smeared-gradient
 kernel fitted in the first one (`kernel_from` in the record), so that the kernel's error, however small, does not vary along the curve.
+
+**Moments.** The free moment comes out of an ordinary spin-polarized case. `fixed=M` holds the moment of the cell; the record then has the slope dE/dM = (μ↑ − μ↓)/2, and `table` gives the moment of
+zero slope. PBE's slope at the all-electron PBE moment is the spin bias of a pseudopotential; for Fe it is the target of the training term (archive `magnetic_moments/`), so a new Fe file needs these cases again:
+`Fe PBE 100 k=16x16x16 smearing=0.01 fixed=2.12` (and 2.22, 2.32).
 
 **Properties** (`bench/properties.py`; printed by `table` wherever the folders hold the records). Only converged records with the same functional, cutoff and smearing are combined.
 - a curve over a, five points or more: third-order Birch-Murnaghan fit, a0, B0, B0'. The table marks a minimum near the end of the curve and a bad fit: at a low cutoff the
