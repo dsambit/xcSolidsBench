@@ -70,13 +70,16 @@ def orthonormal(c, xp):
 
 
 class System:
-    """A crystal, its pseudopotentials and a functional: pseudos {element: Pseudo}; make(cell) -> the functional (functionals.functional)."""
+    """A crystal, its pseudopotentials and a functional: pseudos {element: Pseudo}; make(cell) -> the functional (functionals.py). kernel: a gradient kernel
+    fitted in another run, for energies that are to be compared at the same basis (an energy curve, for example); None: scf fits it after the first step,
+    if the functional's kernel can be fitted."""
 
-    def __init__(self, cell, pseudos, make, sigma=0.005, nspin=1, nbnd=None, seed=0):
+    def __init__(self, cell, pseudos, make, sigma=0.005, nspin=1, nbnd=None, seed=0, kernel=None):
         xp = cell.xp
         self.cell, self.pseudos, self.nspin, self.sigma = cell, pseudos, nspin, sigma
         self.xc = make(cell)
-        self.G = self.xc.kernel(np.sqrt(2 * cell.ecut) * 1.0001, xp)
+        self.G = kernel or self.xc.kernel(np.sqrt(2 * cell.ecut) * 1.0001, xp)
+        self.fit = kernel is None and hasattr(self.G, "fitted")
         z = [pseudos[e].z for e in cell.elements]
         self.hamiltonian = self.compressed if self.G.compress else lambda o, c, pot: lambda x: self.apply(o, x, pot)
         self.nel, self.e_ion = sum(z), cell.ewald(z) if z else 0.0
@@ -171,6 +174,24 @@ class System:
         Y = X - 0.25 * (M + M.conj().T) @ c
         ch, Yh = c.conj().T, Y.conj().T
         return lambda x: self.local(o, x, pot["V"]) + (x @ ch) @ Y + (x @ Yh) @ c
+
+    def kernel_weights(self, f, sp):
+        """(A, B) of a gradient kernel's `fitted`: the widths weighted with the density, the wave numbers with sum f q^2 |c|^2, both with a floor of 1e-7
+        of the largest weight, so that no width or wave number is left out."""
+        xp, A, w = self.cell.xp, 0.0, []
+        for x in sp:
+            u, r = self.G.u(x["a"])[0], x["rho"]
+            A = A + host((u * (r + 1e-7 * r.max())) @ u.T)
+        for o, fk in zip(self.k, f):
+            w.append(sum((xp.asarray(fk[s])[:, None] * xp.abs(o.c[s]) ** 2).sum(0) for s in range(self.nspin)) * 2 * o.kin)
+        floor = 1e-7 * max(float(x.max()) for x in w)
+        return A, sum(host((o.v * (x + floor)) @ o.v.T) for o, x in zip(self.k, w))
+
+    def use_kernel(self, G):
+        """Replaces the gradient kernel."""
+        self.G, self.fit = G, False
+        for o in self.k:
+            o.v = self.cell.xp.asarray(G.v(2 * host(o.kin)))
 
     # -- orbitals -> densities, energy, potential
     def fields(self, f):
@@ -297,6 +318,13 @@ class Anderson:
         """The density-weighted root mean square of the residual (Ha)."""
         return float(np.sqrt(float((w * r * r).sum()) / float(w[:, 0].sum())))
 
+    def shares(self, r, w, rho):
+        """The shares of the squared norm of V, v_p, v_t, ln a, and of the region rho < 1e-3 (vacuum)."""
+        d = w * r * r
+        s = d.sum((0, 2))
+        s = host(self.sys.cell.xp.stack([s[0], s[1:4].sum(), s[4], s[5], (d.sum((0, 1)) * (rho < 1e-3)).sum()])) / float(s.sum())
+        return dict(zip(("V", "vp", "vt", "lna", "vacuum"), s.tolist()))
+
     def step(self, x, r, w, rho):
         self.X, self.R = (self.X + [x])[-self.depth - 1:], (self.R + [r])[-self.depth - 1:]
         n = len(self.X) - 1
@@ -346,6 +374,7 @@ def scf(sys, tol=1e-6, maxiter=60, beta=0.8, depth=8, log=print):
             x[:, 0] = V
         r = y - x
         res = h["residual"] = mix.norm(r, w)
+        h["residual_shares"] = mix.shares(r, w, rho)
         last = r
         x = x if res < tol else mix.step(x, r, w, rho)
         hist.append(h)
@@ -357,11 +386,13 @@ def scf(sys, tol=1e-6, maxiter=60, beta=0.8, depth=8, log=print):
         if res < tol:
             status = "converged"
             break
+        if sys.fit:                                         # after the first step; the kernel is then fixed
+            sys.use_kernel(sys.G.fitted(*sys.kernel_weights(f, sp)))
         old, pots = rho, mix.unpack(x)
     full = 0.0                                                             # the residual of the occupied states with the uncompressed H
     for o, e, n in zip(sys.k, eps, nocc):
         for s in range(sys.nspin):
             R = sys.apply(o, o.c[s], pots[s]) - xp.asarray(e[s])[:, None] * o.c[s]
             full = max(full, float(xp.sqrt((xp.abs(R[:n[s]]) ** 2).sum(1)).max()))
-    return dict(status=status, iterations=it, pots=pots, full_residual=full, energies=E, history=hist, seconds=time.time() - t0, fields=sp, potential=new, residual=last,
+    return dict(status=status, iterations=it, pots=pots, kernel=sys.G, full_residual=full, energies=E, history=hist, seconds=time.time() - t0, fields=sp, potential=new, residual=last,
                 eigenvalues=eps, occupations=f)

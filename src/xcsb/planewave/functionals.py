@@ -1,9 +1,18 @@
-"""E_xc and its derivatives in the orbital sums of each spin. A functional gets, per spin density (one entry: both spins equal),
+"""The functionals of the solver. A functional is one object; nothing outside this file knows a functional's name or its inputs:
 
-    rho, grad (the point gradient), p = 2 sum_i f_i Re psi_i* G psi_i, t = (1/2) sum_i f_i |G psi_i|^2, dp/da, dt/da        (G: its `kernel`)
+    kernel(qmax, xp)      its orbital gradient G (kernels.py: rank, u(a), v(q2), dtype, compress; optional: fitted)
+    width(rho, grad)      the width a(r) of G from a spin density and its point gradient (ones for the point gradient)
+    f(spins)              -> E_xc (Ha), [(v_rho, v_p, v_t)] per spin, the derivatives per volume
 
-and returns E_xc (Ha) and per spin (v_rho, v_p, v_t), the derivatives per volume; those through the width and through grad rho are in v_rho."""
+with, per spin density (one entry: both spins equal), spins = [dict(rho, grad, p, t, dp, dt, a)]: rho, grad (the point gradient),
+
+    p = 2 sum_i f_i Re psi_i* G psi_i,   t = (1/2) sum_i f_i |G psi_i|^2,   dp = dp/da, dt = dt/da.
+
+v_rho contains the derivatives through the width and through grad. A functional is made by factory(cell): a class with cell as its only argument, or an
+entry of FUNCTIONALS. DESIGN.md, Sec. 4b, says how to add one."""
 from __future__ import annotations
+
+import functools
 
 import numpy as np
 
@@ -13,11 +22,11 @@ from .kernels import DensityFilter, PointGradient, SmearedGradient
 
 class PointModel:
     """A libxc functional of rho, grad rho, tau: G is the gradient, so p = grad rho and t = tau."""
-    kernel, filtered = PointGradient, False
+    kernel = PointGradient
 
     def __init__(self, name, cell):
         from ..functional.libxc import LibxcFunctional
-        self.name, self.cell, self.f = name, cell, LibxcFunctional(name)
+        self.cell, self.f = cell, LibxcFunctional(name)
 
     def width(self, rho, grad):
         return self.cell.xp.ones_like(rho)
@@ -31,17 +40,17 @@ class PointModel:
         return self.cell.w * o.e_sum, [tuple(xp.asarray(x[i]) for x in (o.d_rho, o.d_grad, o.d_tau)) for i in range(len(spins))]
 
 
-class HoleModel:
-    """The SCH-SI model of xchole (parameter sets 'SCH-SI', 'SCH-SI-PB') on its compiled route."""
-    kernel, filtered = SmearedGradient, True
+class SmearedFunctional:
+    """The common part of functionals of the smeared ingredients of xchole: per spin rho, the model's gradient g and kinetic energy density tau (made of the
+    smeared p, t), the filtered Laplacian and Hessian (lap, H), and the total density's filtered Hessian and gradient Hn. A model supplies
 
-    def __init__(self, name, cell):
-        from xchole.sch_si import grid_numerics
-        from xchole.trainval.functional import get_adapter
-        ad = get_adapter(name)
-        self.name, self.cell, self.model, self.filter = name, cell, ad.scf_model(ad.point(name)), DensityFilter(cell)
-        if (cell.xp is not np) != (grid_numerics.process_backend() == "gpu"):
-            raise RuntimeError("the model's JAX backend and the solver's array module are on different devices")
+        energy(spins, Hn) -> E_xc (Ha), [(v_rho, v_g, v_tau, v_lap, v_H)] per spin, v_Hn    (derivatives per volume, arrays of the solver's module)
+
+    for spins = [(rho, g, tau, lap, H)]; the chain rule back to (v_rho, v_p, v_t) is here."""
+    kernel = SmearedGradient
+
+    def __init__(self, cell):
+        self.cell, self.filter = cell, DensityFilter(cell)
 
     def width(self, rho, grad):
         from xchole.core.gaussian_filter import width
@@ -50,26 +59,51 @@ class HoleModel:
     def __call__(self, spins):
         from xchole.core import smeared_gradient as SG
         from xchole.core.gaussian_filter import laplacian, width_grad
-        from xchole.sch_si.grid_numerics import InputState, interleave
+        from xchole.sch_si.grid_numerics import InputState
         xp, cell = self.cell.xp, self.cell
         fs = [self.filter.forward(s["rho"], s["grad"]) for s in spins]
         a, b = spins[0], spins[-1]
         Hn, total = self.filter.forward(a["rho"] + b["rho"], a["grad"] + b["grad"], first=True)
-        args = interleave([(s["rho"],) + SG.inputs(s["rho"], s["p"], s["t"], xp) + (laplacian(H), H) for s, (H, _) in zip(spins, fs)], Hn)
-        e, g = self.model.e_grad(*[to_jax(xp, x) for x in (xp.full(cell.n, cell.w),) + args])
-        g = [from_jax(xp, x) / cell.w for x in g]
-        nr, ng = self.filter.adjoint(total, g[10])
+        e, vs, vn = self.energy([(s["rho"],) + SG.inputs(s["rho"], s["p"], s["t"], xp) + (laplacian(H), H) for s, (H, _) in zip(spins, fs)], Hn)
+        nr, ng = self.filter.adjoint(total, vn)
         out = []
-        for i, (s, (_, st)) in enumerate(zip(spins, fs)):
-            vr, vg, vt, vl, vh = (g[k + i] for k in (0, 2, 4, 6, 8))
+        for s, (_, st), (vr, vg, vt, vl, vh) in zip(spins, fs, vs):
             hr, hg = self.filter.adjoint(st, InputState._dH(vl, vh))
             wr, wp, wt = SG.adjoint(s["rho"], s["p"], vg, vt, xp)
             _, ar, ag = width_grad(s["rho"], s["grad"], xp)
             va = (wp * s["dp"]).sum(0) + wt * s["dt"]
             out.append((vr + wr + hr + nr + va * ar - cell.div(hg + ng + va * ag), wp, wt))
-        return float(e), out
+        return e, out
 
 
-def functional(name, cell):
-    from ..functional.libxc import LIBXC_CODES
-    return (PointModel if name in LIBXC_CODES else HoleModel)(name, cell)
+class HoleModel(SmearedFunctional):
+    """The SCH-SI model of xchole on its compiled route; name: the parameter set."""
+
+    def __init__(self, name, cell):
+        from xchole.sch_si import grid_numerics
+        from xchole.trainval.functional import get_adapter
+        super().__init__(cell)
+        ad = get_adapter(name)
+        self.model = ad.scf_model(ad.point(name))
+        if (cell.xp is not np) != (grid_numerics.process_backend() == "gpu"):
+            raise RuntimeError("the model's JAX backend and the solver's array module are on different devices")
+
+    def energy(self, spins, Hn):
+        from xchole.sch_si.grid_numerics import interleave
+        xp, cell = self.cell.xp, self.cell
+        e, g = self.model.e_grad(*[to_jax(xp, x) for x in (xp.full(cell.n, cell.w),) + interleave(spins, Hn)])
+        g = [from_jax(xp, x) / cell.w for x in g]
+        return float(e), [tuple(g[k + i] for k in (0, 2, 4, 6, 8)) for i in range(len(spins))], g[10]
+
+
+FUNCTIONALS = {**{n: functools.partial(PointModel, n) for n in ("PBE", "r2SCAN", "TPSS")},
+               **{n: functools.partial(HoleModel, n) for n in ("SCH-SI", "SCH-SI-PB")}}
+
+
+def functional(f, cell):
+    """The functional of a cell: f is a name of FUNCTIONALS, a factory f(cell), or a finished object."""
+    if isinstance(f, str):
+        if f not in FUNCTIONALS:
+            raise KeyError(f"no functional {f!r}; known: {', '.join(sorted(FUNCTIONALS))}")
+        f = FUNCTIONALS[f]
+    return f if hasattr(f, "cell") else f(cell)

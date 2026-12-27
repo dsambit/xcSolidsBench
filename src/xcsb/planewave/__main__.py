@@ -69,9 +69,10 @@ def main():
     print(f"xcsb.planewave: {a.system} {a.functional} {a.ecut:g} Ry: grid {cell.shape}, {len(cell.kpoints)} k, {s.nbnd} bands, "
           f"{max(o.npw for o in s.k)} plane waves, rank {s.G.rank}, set up in {time.time() - t0:.1f} s", flush=True)
     setup = time.time() - t0
+    rank = s.G.rank
     r = scf(s, tol=a.tol, maxiter=a.maxiter, log=lambda m: print(m, flush=True))
     rec = dict(code="xcsb.planewave", system=a.system, functional=a.functional, ecut_ry=a.ecut, kmesh=list(a.kmesh or k), grid=list(cell.shape),
-               kpoints=len(cell.kpoints), bands=s.nbnd, plane_waves=max(o.npw for o in s.k), rank=s.G.rank, atoms=len(x.frac),
+               kpoints=len(cell.kpoints), bands=s.nbnd, plane_waves=max(o.npw for o in s.k), rank=rank, rank_fitted=s.G.rank, atoms=len(x.frac),
                device="gpu" if a.gpu else "cpu", energy_ry=2 * r["energies"]["total"], **report(s, r))
     def seconds(f, repeat=6):                                       # of one call, per band; all bands of one k-point
         t = []

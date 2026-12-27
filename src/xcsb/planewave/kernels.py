@@ -10,6 +10,8 @@ decomposition of the interpolated kernel; TOL bounds what is left out. Energies 
 derivative of the same splines."""
 from __future__ import annotations
 
+import copy
+
 import numpy as np
 from xchole.core.gaussian_filter import C_WIDTH, GROW, STEP, WIDTH_TOL, _spline, bspline, width_grad
 
@@ -49,13 +51,16 @@ class Widths:
         return u, d / (a + A0)
 
 
+FIT_TOL = 1e-6             # the relative weighted error of a fitted expansion, as TOL of the general one
+
+
 def _gauss(q2, a):
     """exp(-q^2/(4 a)), 0 for a = 0 (1 at q = 0)."""
     return np.exp(-q2 / (4 * np.maximum(a, 1e-300)))
 
 
 class SmearedGradient:
-    """G psi = int [grad g_b](r - r') psi(r') dr' for |q| up to qmax. dtype: the precision of the smeared fields (sums over bands are double)."""
+    """G psi = int [grad g_b](r - r') psi(r') dr' for |q| up to qmax: sum_m u_m(a(r)) FFT^-1[i q v_m(q^2) c]. dtype: the precision of the smeared fields (sums over bands are double)."""
     compress = True                                       # H uses the compressed form of the gradient part (solver.System.compressed)
 
     def __init__(self, qmax, xp=np, dtype=np.complex64):
@@ -63,6 +68,23 @@ class SmearedGradient:
         q2 = np.concatenate([[0.0], np.geomspace(1e-4, qmax ** 2, 400)])
         self.P, self.D = self.W.compress(_gauss(q2[None], 2 * self.W.nodes[:, None]))
         self.rank = len(self.P)
+
+    def fitted(self, A, B, tol=FIT_TOL, rank=None):
+        """The best separable form with fewer terms for given weights of the widths and of the wave numbers: A = sum_a w_a u(a) u(a)^T and
+        B = sum_q w_q v(q) v(q)^T of this kernel. The weighted singular values S of sum_m u_m v_m are those of A^(1/2) B^(1/2); the new factors are linear
+        combinations of the old ones, so they stay analytic in a. `error` is the relative weighted rms error, (sum_{i > rank} S_i^2/sum S_i^2)^(1/2);
+        the rank is the smallest one with error <= tol."""
+        def root(M):
+            e, V = np.linalg.eigh(0.5 * (M + M.T))
+            e = np.maximum(e, 1e-15 * e[-1])
+            return (V * np.sqrt(e)) @ V.T, (V / np.sqrt(e)) @ V.T
+        (Ah, Ai), (Bh, Bi) = root(A), root(B)
+        U, S, Vt = np.linalg.svd(Ah @ Bh)
+        tail = np.sqrt(np.append(np.cumsum(S[::-1] ** 2)[::-1], 0.0) / (S ** 2).sum())            # tail[r]: the error with r terms
+        r, new = rank or int(np.argmax(tail <= tol)), copy.copy(self)
+        x = np.sqrt(S[:r])[:, None]
+        new.P, new.D, new.rank, new.error = (x * (U[:, :r].T @ Ai)) @ self.P, (x * (Vt[:r] @ Bi)) @ self.D, r, float(tail[r])
+        return new
 
     def u(self, a):
         return self.W.factors(self.P, a, self.xp)

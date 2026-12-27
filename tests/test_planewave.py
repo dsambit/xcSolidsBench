@@ -5,8 +5,8 @@ import numpy as np
 import pytest
 
 from xcsb.planewave.crystal import Crystal, Pseudo
-from xcsb.planewave.functionals import functional
-from xcsb.planewave.kernels import DensityFilter, SmearedGradient
+from xcsb.planewave.functionals import SmearedFunctional, functional
+from xcsb.planewave.kernels import DensityFilter, PointGradient, SmearedGradient
 from xcsb.planewave.mixing import local_thomas_fermi
 from xcsb.planewave.solver import System, scf
 
@@ -128,6 +128,54 @@ def test_the_thomas_fermi_step():
         k2 = 4 * (3 * rho / np.pi) ** (1 / 3)
         ref = c.to_r(c.to_q(r) * np.where(c.q2 > 1e-12, c.q2 / np.maximum(c.q2 + k2, 1e-12), 1.0))
         assert np.abs(local_thomas_fermi(c, np.full(c.n, rho), r) - ref).max() < 1e-10 * np.abs(r).max()
+
+
+class SmearedToy(SmearedFunctional):
+    """A functional of every smeared ingredient, defined here only."""
+
+    def energy(self, spins, Hn):
+        w, out, e, n = self.cell.w * 2 / len(spins), [], 0.0, Hn.shape[1]
+        for r, g, t, lap, H in spins:
+            e += w * (-0.9 * r ** (4 / 3) + 0.05 * t - 0.01 * (g * g).sum(0) + 0.002 * lap * r + 0.001 * (H * H).sum(0)).sum()
+            out.append((-1.2 * r ** (1 / 3) + 0.002 * lap, -0.02 * g, 0.05 + 0 * r, 0.002 * r, 0.002 * H))
+        return float(e + self.cell.w * 1e-3 * (Hn ** 2).sum()), out, 2e-3 * Hn
+
+
+class PointToy:
+    """The same with the point gradient: a kinetic, a gradient and a local term."""
+    kernel = PointGradient
+
+    def __init__(self, cell):
+        self.cell = cell
+
+    def width(self, rho, grad):
+        return self.cell.xp.ones_like(rho)
+
+    def __call__(self, spins):
+        w, x = self.cell.w * 2 / len(spins), [(s["rho"], s["p"], s["t"]) for s in spins]
+        e = sum(w * (-0.9 * r ** (4 / 3) + 0.05 * t + 0.01 * (p * p).sum(0)).sum() for r, p, t in x)
+        return float(e), [(-1.2 * r ** (1 / 3), 0.02 * p, 0.05 + 0 * t) for r, p, t in x]
+
+
+@needs_upf
+@pytest.mark.parametrize("make", [SmearedToy, PointToy])
+def test_a_new_functional_needs_no_change_of_the_package(make):
+    test_hamiltonian_is_the_derivative_of_the_energy(make, 2)
+    cell = Crystal(0.5 * 7.65 * np.array([[0, 1, 1], [1, 0, 1], [1, 1, 0]]), [[0, 0, 0]], ["Al"], 6.0, (2, 2, 2))
+    s = System(cell, {"Al": Pseudo(UPF)}, make, sigma=0.01)
+    r = scf(s, tol=1e-5, log=lambda *_: None)
+    assert r["status"] == "converged" and r["full_residual"] < 1e-5
+    if make is SmearedToy:                                                                   # the fitted kernel against the general one
+        e, new = r["energies"]["xc"], System(cell, {"Al": Pseudo(UPF)}, make, sigma=0.01)
+        assert s.G.rank < new.G.rank
+        for o, x in zip(new.k, s.k):
+            o.c = x.c
+        assert abs(new.evaluate(r["occupations"])[0]["xc"] - e) < 1e-7
+
+
+def test_an_unknown_functional_is_refused():
+    with pytest.raises(KeyError, match="r2SCAN"):
+        functional("SCH-S1", None)
 
 
 @needs_upf
