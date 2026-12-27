@@ -92,3 +92,17 @@ def test_symmetry_and_self_consistency():
         assert r["status"] == "converged"
         e.append(r["energies"]["total"])
     assert abs(e[0] - e[1]) < 1e-7
+
+
+@needs_upf
+def test_the_stored_reference_case():
+    import json
+
+    from planewave_reference import case
+    ref = json.load(open(os.path.join(os.path.dirname(__file__), "data", "planewave_reference.json")))["cases"]
+    for r in ref:
+        if r["functional"] == "PBE":
+            continue
+        new = case(r["functional"])
+        assert abs(new["energies_ha"]["xc"] - r["energies_ha"]["xc"]) < 1e-6
+        assert np.allclose(new["h_psi_real"], r["h_psi_real"], rtol=0, atol=1e-5) and np.allclose(new["h_psi_imag"], r["h_psi_imag"], rtol=0, atol=1e-5)

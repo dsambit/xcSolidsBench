@@ -7,7 +7,12 @@ norm-conserving SG15 ONCV pseudopotentials.
 Status: M0 (infrastructure + verification tiers) implemented; M1 (magnetism of bcc Fe and V, starting with the cutoff
 ladder) waits for the user's go. Design: [DESIGN.md](DESIGN.md).
 
+The SCH-SI model needs smeared orbital gradients, which QE cannot supply; it runs in our own plane-wave solver `xcsb.planewave` (DESIGN.md, Sec. 4b), which is
+also a second code for point functionals.
+
 ## Layout
+- `src/xcsb/planewave/`: the plane-wave solver (numpy or cupy): `python -m xcsb.planewave --system Al111x5 --functional SCH-SI --ecut 100 --out DIR --gpu`;
+  on Perlmutter `scripts/perlmutter/launch_planewave.sh`
 - `src/xcsb/functional/`: the per-point contract; libxc (PBE, r2SCAN, SCAN, TPSS) and xchole (SCH-SI-A:v3.1, SCH-SI-B:v3.1)
   adapters; a synthetic test functional
 - `src/xcsb/grid/spectral.py`: FFT derivatives with the ecutrho sphere; adjoint potential assembly

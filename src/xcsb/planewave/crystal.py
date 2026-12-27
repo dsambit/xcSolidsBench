@@ -29,32 +29,34 @@ class Pseudo:
         self.D = 0.5 * data("PP_DIJ").reshape(n, n)
         self.l = [int(attr(rf"PP_BETA\.{i + 1}", "angular_momentum")) for i in range(n)]
         self._beta = [(r, data(rf"PP_BETA\.{i + 1}")) for i in range(n)]
-        self._rho = (r, data("PP_RHOATOM"))
+        self._rho, self._tables = (r, data("PP_RHOATOM")), {}
         m = 2 * ((int(np.searchsorted(r, self.R_LOC)) + 1) // 2) + 1
         self._loc = (r[:m], 0.5 * data("PP_LOCAL")[:m])
 
-    @staticmethod
-    def _table(f, qmax):
-        q = np.arange(0.0, qmax + 0.05, 0.01)
-        return CubicSpline(q, np.array([f(x) for x in q]))
+    def _table(self, name, f, qmax):
+        """The spline of a radial transform, tabulated once (again when a larger |q| is asked for)."""
+        if self._tables.get(name, (0.0,))[0] < qmax:
+            q = np.arange(0.0, 1.1 * qmax + 0.05, 0.01)
+            self._tables[name] = (q[-1], CubicSpline(q, np.array([f(x) for x in q])))
+        return self._tables[name][1]
 
     def local(self, q):
         """int V_loc e^(-iqr) dr at |q| (array); at q = 0 the part without the Coulomb divergence."""
         r, v = self._loc
         s = r * (r * v + self.z * erf(r))
-        t = self._table(lambda x: 4 * np.pi * simpson(s * np.sinc(x * r / np.pi), x=r), q.max())
+        t = self._table("local", lambda x: 4 * np.pi * simpson(s * np.sinc(x * r / np.pi), x=r), q.max())
         q2 = np.where(q > 0, q * q, 1.0)
         zero = 4 * np.pi * simpson(r * (r * v + self.z), x=r)
         return np.where(q > 0, t(q) - 4 * np.pi * self.z * np.exp(-q * q / 4) / q2, zero)
 
     def density(self, q):
         r, d = self._rho
-        return self._table(lambda x: simpson(d * np.sinc(x * r / np.pi), x=r), q.max())(q)
+        return self._table("density", lambda x: simpson(d * np.sinc(x * r / np.pi), x=r), q.max())(q)
 
     def projector(self, i, q):
         """4 pi int r^2 beta_i(r) j_l(qr) dr."""
         r, b = self._beta[i]
-        return self._table(lambda x: 4 * np.pi * simpson(r * b * spherical_jn(self.l[i], x * r), x=r), q.max())(q)
+        return self._table(i, lambda x: 4 * np.pi * simpson(r * b * spherical_jn(self.l[i], x * r), x=r), q.max())(q)
 
 
 def harmonics(l, q):

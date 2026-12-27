@@ -60,6 +60,7 @@ Package `src/xcsb/`:
 
 | module | responsibility | imports QEpy? |
 |---|---|---|
+| `planewave/` | our own plane-wave solver for functionals of smeared orbital gradients (Sec. 4b), numpy or cupy; the route of SCH-SI | no |
 | `functional/contract.py` | the per-point contract (Sec. 3): containers, shape and unit checks | no |
 | `functional/libxc.py` | libxc adapter (PBE, r2SCAN, SCAN, TPSS) | no |
 | `functional/xchole.py` | adapter to the user's `xchole` package (SCH-SI sets) | no |
@@ -270,6 +271,66 @@ through the same path with v_τ = 0.
   compilation cache on $W avoids the ~1 min compile per process and job.
 - Room for later: e and the derivative fields have the crystal symmetry, so only the irreducible grid points need evaluation (up
   to 48× in cubic cells). Not before M3.
+
+---
+
+## 4b. Smeared orbital gradients in plane waves (`src/xcsb/planewave`, 2026-12-27)
+
+The SCH-SI model takes Gaussian-smeared orbital gradients and Gaussian-filtered second derivatives of the density. `xcsb.planewave` is our own
+plane-wave solver for them (SG15, k-points, space group, Gaussian smearing; one code for numpy and cupy). It is a separate code, not Quantum ESPRESSO, and
+its records say `code: xcsb.planewave`.
+
+**Why the QE hook of Sec. 4.4 cannot carry the model.** The hook hands QE a multiplicative potential and v_τ, and QE applies −½∇·(v_τ∇ψ). The model needs
+(i) sums over orbitals that QE does not form (p, t and their derivatives in the width, below), and (ii) an operator in which the Gaussian's width varies
+from point to point: it is neither multiplicative nor diagonal in q.
+
+**Definitions** (Hartree units, one spin; f_i the occupations in [0, 1] with the k weights; a = a(ρ, ∇ρ) the width function of `xchole.core.gaussian_filter`
+of the point density and its point gradient; ψ = Ω^(−1/2) Σ_q c(q) e^{iqr}, q = k + G):
+
+    G_c ψ(r) = Ω^(−1/2) Σ_q i q_c exp[−q²/(8 a(r))] c(q) e^{iqr},      c = x, y, z
+    p_c = 2 Σ_i f_i Re ψ_i* G_c ψ_i,      t = ½ Σ_i f_i Σ_c |G_c ψ_i|²
+
+**Separable form.** exp[−q²/(8a)] = Σ_{m=1..M} u_m(a) v_m(q²). With the quintic B-splines B_j of ln(a + A0) on fixed nodes a_n, C the matrix from node values to spline
+coefficients, and P the left singular vectors (relative cutoff 1e-6) of the spline coefficients of the kernel table:
+
+    u_m(a) = Σ_j P_mj B_j(ln(a + A0)),      v_m(q²) = Σ_n (P C)_mn exp[−q²/(8 a_n)]
+
+M is 14 to 16 at 30 to 120 Ry (the record's `rank`); it depends on the cutoff only, not on the system. A point functional is the case M = 1, u = v = 1.
+
+**Hamiltonian** (the exact derivative of the discrete energy; checked by finite differences in `tests/test_planewave.py`):
+
+    H ψ = [−½∇² + V_nl + V] ψ + Σ_c { v_p,c G_c ψ + G_c⁺ [ v_p,c ψ + ½ v_t G_c ψ ] }
+    G_c ψ (r) = Σ_m u_m(a(r)) FFT⁻¹[ i q_c v_m c ](r),      (G_c⁺ φ)(q) = −i q_c Σ_m v_m(q²) FFT[ u_m(a(r)) φ ](q)
+
+v_p = ∂E/∂p and v_t = ∂E/∂t per volume. V = V_loc + V_H + v_ρ, where v_ρ contains the explicit derivative, the transposed density filters, and the width's share:
+v_a = Σ_c v_p,c ∂p_c/∂a + v_t ∂t/∂a gives v_a ∂a/∂ρ − ∇·(v_a ∂a/∂∇ρ).
+
+**Cost per band.** One H application: 2 + 6M FFTs (3M to form G_c ψ, 3M for the transpose, 2 for the local part); a local meta-GGA in this code: 8. The density step:
+2 + 3M FFTs, once per SCF step. ∂p/∂a and ∂t/∂a come from the same transforms with u_m′(a) in place of u_m(a).
+
+**What a host code must exchange per SCF step.**
+
+| direction | quantity | size per spin |
+|---|---|---|
+| host → model | ρ; then, at a(ρ, ∇ρ): p, t, ∂p/∂a, ∂t/∂a (space-group averaged: ρ, t, ∂t/∂a as scalars, p, ∂p/∂a as vectors) | 1 + 8 real fields |
+| model → host | V (with v_ρ), v_p, v_t, a (or the M fields u_m(a)) | 1 + 3 + 1 + 1 real fields |
+| once per cutoff | P and P C (the M functions u_m, v_m) | two small matrices |
+
+In QE this means: `sum_band` accumulates the nine fields in two passes (ρ first, since it sets a); `h_psi` applies the braces above next to `h_psi_meta`; the mixing carries V, v_p,
+v_t and ln a instead of ρ and τ (a mixed τ does not belong to one density matrix); the energy is that of the output orbitals. For a GPU build: QE 7.6 with
+OpenACC/CUDA Fortran (nvfortran, cuFFT), QEpy built against it, the two routines written with QE's batched device FFTs, and device pointers for the fields (or one host copy per
+SCF step, which is cheap: the transfer is once per step, the FFTs are per band).
+
+**Density filter.** H_ij(r) = ∫ [∂_i∂_j g_A](r − r′) ρ(r′) dr′ with A = a(r) + a(r′): exp[−q²/(4A)] = Σ_mn u_m(a(r)) K_mn(q) u_n(a(r′)) with the same construction (about 25
+terms). It is evaluated on the FFT grid once per SCF step per spin density, and once for the total density (which also needs the filtered gradient).
+
+**Self-consistency.** Anderson mixing of (V, v_p, v_t, ln a), long waves of V damped by q²/(q² + 1). The model sees only densities of orbitals, so ρ ≥ 0 and
+τ̂ ≥ τ_W hold without any floor. Cold start: superposed atomic densities with local exchange for one diagonalization, then the functional itself.
+Converged: density-weighted root mean square of the potential's residual below 1e-6 Ha.
+
+**Reference case for another implementation:** `tests/planewave_reference.py` (definition) and `tests/data/planewave_reference.json`: fcc Al, 30 Ry, one k-point, four
+orbitals given in closed form; energies by term, ρ, a, p, t and the potentials at three grid points, and H ψ at six G vectors, for PBE, r²SCAN and SCH-SI. A
+self-consistent value: fcc Al, 40 Ry, 4×4×4 k, degauss 0.01 Ry, SCH-SI: E = −138.471136 Ry (`python -m xcsb.planewave --system Al --functional SCH-SI --ecut 40 --kmesh 4 4 4`).
 
 ---
 
