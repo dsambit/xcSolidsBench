@@ -305,6 +305,17 @@ M is 16 to 19 at 30 to 120 Ry (the record's `rank`); it depends on the cutoff on
 v_p = ∂E/∂p and v_t = ∂E/∂t per volume. V = V_loc + V_H + v_ρ, where v_ρ contains the explicit derivative, the transposed density filters, and the width's share:
 v_a = Σ_c v_p,c ∂p_c/∂a + v_t ∂t/∂a gives v_a ∂a/∂ρ − ∇·(v_a ∂a/∂∇ρ).
 
+**Fitted factors** (`SmearedGradient.fitted`). The expansion above holds for every width and wave number; one run needs only its own. After the first SCF step the kernel
+gets the weights A = Σ_r ρ(r) u(a(r)) u(a(r))ᵀ and B = Σ f q² |c(q)|² v(q²) v(q²)ᵀ (both with a floor of 1e-7 of the largest weight), and keeps the leading singular vectors of
+A^(1/2) B^(1/2): the best form with fewer terms for these weights. The number of terms is the smallest one whose weighted relative rms error is below 1e-6. The new factors are linear
+combinations of the old ones, so they are analytic in a and H stays the exact derivative. The kernel is then fixed for the rest of the run; energies compared at the
+same basis (an energy curve) take one kernel: `System(..., kernel=result["kernel"])`.
+
+**Precision.** The smeared fields (S_m ψ, G ψ, the transpose) are in single precision, everything else, the sums over bands included, in double (`SmearedGradient.dtype`).
+
+**Transforms.** G_c ψ is formed by a 2D FFT over a₂, a₃ of the planes of the first index that the sphere fills, and one loop over planes and terms along a₁; the
+transpose likewise. It is the same discrete sum as 3D FFTs. The loop's cost grows with the number of points along a₁, so the shortest lattice vector goes first.
+
 **Compression, once per SCF step and k-point** (`System.compressed`). W is the part of H in braces, Φ the orthonormal current bands (all of them), X = WΦ, M = Φ⁺X:
 
     W ≈ X Φ⁺ + Φ X⁺ − Φ M Φ⁺
@@ -330,6 +341,22 @@ In QE this means: `sum_band` accumulates the nine fields in two passes (ρ first
 v_t and ln a instead of ρ and τ (a mixed τ does not belong to one density matrix); the energy is that of the output orbitals. For a GPU build: QE 7.6 with
 OpenACC/CUDA Fortran (nvfortran, cuFFT), QEpy built against it, the two routines written with QE's batched device FFTs, and device pointers for the fields (or one host copy per
 SCF step, which is cheap: the transfer is once per step, the FFTs are per band).
+
+**Adding a functional.** Solver, mixing and device kernels know no functional; everything special to a model is one object (`planewave/functionals.py`), made by a factory
+`f(cell)`:
+
+- `kernel`: the class of its orbital gradient G: `rank`, `u(a)`, `v(q2)`, `dtype`, `compress` (whether H uses the compressed form), and optionally `fitted`. Existing:
+  `SmearedGradient` and `PointGradient` (rank 1; full H, double precision).
+- `width(rho, grad)`: the width of G at every grid point (ones for the point gradient).
+- the call `f(spins)`: E_xc and per spin (v_ρ, v_p, v_t), from ρ, ∇ρ, p, t, ∂p/∂a, ∂t/∂a.
+
+A libxc functional needs one name in `FUNCTIONALS`. A model of the smeared ingredients subclasses `SmearedFunctional` and writes `energy(spins, Hn)`: E_xc and its derivatives
+in (ρ, g, τ, Δρ, H) of each spin and in the filtered Hessian and gradient of the total density; the filters, the smearing and the chain rule are inherited. The factory is
+passed to `System`, or entered in `FUNCTIONALS` to be known to the command line; an unknown name raises. `tests/test_planewave.py` defines one functional of
+each kind inside the test and checks H against finite differences and a self-consistent run.
+
+Not in the contract yet: point and smeared p, t in one functional (two gradient kernels), a second width (for example one of the total density), a dependence on orbitals
+beyond p and t.
 
 **Density filter.** H_ij(r) = ∫ [∂_i∂_j g_A](r − r′) ρ(r′) dr′ with A = a(r) + a(r′): exp[−q²/(4A)] = Σ_mn u_m(a(r)) K_mn(q) u_n(a(r′)) with the same construction (about 25
 terms). It is evaluated on the FFT grid once per SCF step per spin density, and once for the total density (which also needs the filtered gradient).
