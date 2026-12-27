@@ -38,10 +38,11 @@ class Well:
 
 
 class Ball(Well):
-    """The uniform positive sphere of n charges; it brings no electrons of its own (1e-9: the starting moment is a share of them)."""
+    """The uniform positive sphere of n charges; as the background of a sphere it brings no electrons (1e-9: the starting
+    moment is a share of them), as an ion of radius R it brings its n."""
 
-    def __init__(self, n):
-        self.z, self.n, self.R = 1e-9, n, RS * n ** (1 / 3)
+    def __init__(self, n, R=None, z=1e-9):
+        self.z, self.n, self.R = z, n, R or RS * n ** (1 / 3)
 
     def local(self, q):
         x = np.where(q > 0, q * self.R, 1.0)
@@ -67,8 +68,8 @@ class Fixed(System):
         return f, 0.5 * sum(mu), ts
 
 
-def system(case, name, ecut, xp, start, sigma=0.005, box=22.0, d=None, a=5.42, k=8, depth=DEPTH, pseudo="r2SCAN-reg_sr"):
-    """start: the wells' starting moments."""
+def system(case, name, ecut, xp, start, sigma=0.005, box=22.0, d=None, a=5.42, k=8, depth=DEPTH, ion=None, pseudo="r2SCAN-reg_sr"):
+    """start: the wells' starting moments. ion: instead of the well a positive sphere of this radius with NEL charges (no background)."""
     make = lambda c: functional(name, c)                                                                        # noqa: E731
     k = tuple(int(x) for x in str(k).split("x")) if "x" in str(k) else (int(k),) * 3
     if case == "sphere":
@@ -78,7 +79,7 @@ def system(case, name, ecut, xp, start, sigma=0.005, box=22.0, d=None, a=5.42, k
         s = Fixed(c, dict(w=Well(depth), b=Ball(NEL * n)), make, sigma, 2, nbnd=13 * n, moments=list(start) + [0.0])
     elif case == "lattice":
         c = Crystal(0.5 * a * np.array([[-1, 1, 1], [1, -1, 1], [1, 1, -1]]), [[0, 0, 0]], ["w"], ecut / 2, k, xp)
-        s = Fixed(c, dict(w=Well(depth)), make, sigma, 2, nbnd=14, moments=list(start))
+        s = Fixed(c, dict(w=Ball(NEL, ion, NEL) if ion else Well(depth)), make, sigma, 2, nbnd=14, moments=list(start))
     else:
         from xcsb.bench.cases import SYSTEMS
         from xcsb.pseudo import check_element
