@@ -8,6 +8,7 @@ the self-consistency? VARIANT (environment), parts joined by '-':
     last      the width a from the last density instead of a mixed one
     metric    Anderson's inner product with V's residual weighted as the density responds to it, 1/(1 + q^2/(2 k_F)^2) (k_F of Al); the norm that
               decides convergence is unchanged
+    floorX    X (bohr^-2) added to the exponent of the total density's filter (correlation); the spin densities' filters unchanged
     drop      DIAGNOSIS ONLY, not a derivative of the energy: without the potential -div(de/dgrad) of the width of the total density's filter
 
 Every step prints the largest residual of the occupied states with the full H at the potential of the step ('true'), the largest error of their Ritz
@@ -21,6 +22,8 @@ from xcsb.planewave import solver as S
 from xcsb.planewave.__main__ import main
 
 V = os.environ["VARIANT"].split("-")
+A0 = sum(float(v[5:]) for v in V if v.startswith("floor"))
+V = [v for v in V if not v.startswith("floor")]
 assert set(V) <= {"once", "anchored", "full", "deep", "last", "metric", "drop"}
 D = {}
 
@@ -106,7 +109,18 @@ def new_shares(self, r, w, rho):
     return s
 
 
-adjoint = K.DensityFilter.adjoint
+adjoint, forward, width_grad = K.DensityFilter.adjoint, K.DensityFilter.forward, K.width_grad
+
+
+def new_forward(self, rho, grad, first=False):
+    def raised(*args):
+        a, ar, ag = width_grad(*args)
+        return a + A0, ar, ag
+    K.width_grad = raised if first else width_grad
+    try:
+        return forward(self, rho, grad, first)
+    finally:
+        K.width_grad = width_grad
 
 
 def new_adjoint(self, state, e):
@@ -114,6 +128,6 @@ def new_adjoint(self, state, e):
     return v, (0 * g if "drop" in V and len(e) == 9 else g)                      # nine rows: the total density (first and second derivatives)
 
 
-K.DensityFilter.adjoint = new_adjoint
+K.DensityFilter.adjoint, K.DensityFilter.forward = new_adjoint, new_forward
 S.System.solve, S.Anderson.step, S.Anderson.shares = new_solve, new_step, new_shares
 main()
