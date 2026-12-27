@@ -1,0 +1,315 @@
+"""Self-consistent Kohn-Sham states in plane waves for a functional of (rho, p, t) (functionals.py).
+
+The energy is a function of the orbital coefficients on the FFT grid, and H is its exact derivative (tests/test_planewave.py):
+
+    H psi = [-lap/2 + V_nl + V(r)] psi + sum_c [v_p,c G_c psi + G_c^+ (v_p,c psi)] + (1/2) sum_c G_c^+ (v_t G_c psi),
+
+G_c the functional's (smeared) gradient with the width a(r); V holds the local pseudopotential, the Hartree potential and v_rho. For a point
+functional the bracket is the usual -div(v_grad psi) + ... - (1/2) div(v_tau grad psi).
+
+Self-consistency mixes the potential (V, v_p, v_t, ln a) by Anderson's method; the model is only ever evaluated on densities of orbitals, so rho >= 0
+and tau >= tau_W hold and the energy of every step is the functional's energy of its orbitals (an upper bound to the converged one)."""
+from __future__ import annotations
+
+import time
+
+import numpy as np
+
+from .crystal import harmonics
+from .kernels import _host
+
+BATCH_GB = 6.0             # memory of one batch of bands
+
+
+class Orbitals:
+    """The plane waves of one k-point: symbols of the operators that are diagonal in q, projectors, coefficients c (spin, band, q)."""
+
+    def __init__(self, sys, k, nbnd, rng):
+        cell, xp = sys.cell, sys.cell.xp
+        kq = k @ cell.B
+        r = np.sqrt(2 * cell.ecut)
+        lim = [int((r + np.linalg.norm(kq)) * np.linalg.norm(a) / (2 * np.pi)) + 1 for a in cell.A]
+        m = np.stack(np.meshgrid(*[np.arange(-i, i + 1) for i in lim], indexing="ij")).reshape(3, -1).T
+        q = m @ cell.B + kq
+        on = 0.5 * (q * q).sum(1) <= cell.ecut
+        m, q = m[on], q[on]
+        q2 = (q * q).sum(1)
+        N = cell.shape
+        mm = np.mod(m, N)
+        self.index = xp.asarray((mm[:, 0] * N[1] + mm[:, 1]) * N[2] + mm[:, 2])
+        self.kin, self.iq, self.v = xp.asarray(0.5 * q2), xp.asarray(1j * q.T), xp.asarray(sys.G.v(q2))
+        beta, D = [], []
+        for el, ps in sys.pseudos.items():
+            f = [ps.projector(i, np.sqrt(q2)) for i in range(len(ps.l))]
+            for a in range(len(cell.x)):
+                if cell.elements[a] != el:
+                    continue
+                ph = np.exp(-1j * (q @ (cell.x[a] @ cell.A)))                     # e^(-i(k + G).R)
+                rows = [(i, mu, f[i] * y * ph / np.sqrt(cell.volume)) for i, l in enumerate(ps.l) for mu, y in enumerate(harmonics(l, q))]
+                beta += [b for _, _, b in rows]
+                D.append(np.array([[ps.D[i, j] * (ps.l[i] == ps.l[j] and mu == nu) for j, nu, _ in rows] for i, mu, _ in rows]))
+        self.beta = xp.asarray(np.array(beta)) if beta else xp.zeros((0, len(q)), complex)
+        n = np.cumsum([0] + [len(d) for d in D])
+        full = np.zeros((n[-1], n[-1]))
+        for d, i in zip(D, n):
+            full[i:i + len(d), i:i + len(d)] = d
+        self.D, self.npw = xp.asarray(full), len(q)
+        c = (rng.normal(size=(sys.nspin, nbnd, len(q))) + 1j * rng.normal(size=(sys.nspin, nbnd, len(q)))) / (1 + q2) ** 2
+        self.c = xp.stack([orthonormal(xp.asarray(x), xp) for x in c])
+
+
+def orthonormal(c, xp):
+    for _ in range(2):
+        L = xp.linalg.cholesky(c @ c.conj().T)
+        c = xp.linalg.solve(L, c)
+    return c
+
+
+class System:
+    """A crystal, its pseudopotentials and a functional: pseudos {element: Pseudo}; make(cell) -> the functional (functionals.functional)."""
+
+    def __init__(self, cell, pseudos, make, sigma=0.005, nspin=1, nbnd=None, seed=0):
+        xp = cell.xp
+        self.cell, self.pseudos, self.nspin, self.sigma = cell, pseudos, nspin, sigma
+        self.xc = make(cell)
+        self.G = self.xc.kernel(np.sqrt(2 * cell.ecut) * 1.0001, xp)
+        z = [pseudos[e].z for e in cell.elements]
+        self.nel, self.e_ion = sum(z), cell.ewald(z) if z else 0.0
+        self.nbnd = nbnd or int(np.ceil(self.nel / 2 * 1.2)) + 4
+        q, S = np.sqrt(_host(cell.q2)), {e: cell.structure_factor(e) for e in pseudos}
+        on = _host(cell.sphere)
+        loc = sum(np.where(on, ps.local(np.where(on, q, 0.0)), 0) * S[e] for e, ps in pseudos.items()) / cell.volume if pseudos else 0 * q
+        self.v_loc = cell.to_r(xp.asarray(loc + 0j))
+        self.rho_atoms = cell.to_r(xp.asarray(sum(np.where(on, ps.density(np.where(on, q, 0.0)), 0) * S[e] for e, ps in pseudos.items())
+                                              / cell.volume)) if pseudos else None
+        rng = np.random.default_rng(seed)
+        self.k = [Orbitals(self, k, self.nbnd, rng) for k in cell.kpoints]
+
+    # -- transforms of orbitals: coefficients (..., q) <-> values (..., n), psi = Omega^(-1/2) sum_q c exp(iqr)
+    def _to_r(self, o, c):
+        xp, N = self.cell.xp, self.cell.shape
+        f = xp.zeros(c.shape[:-1] + (self.cell.n,), complex)
+        f[..., o.index] = c
+        return xp.fft.ifftn(f.reshape(c.shape[:-1] + N), axes=(-3, -2, -1)).reshape(f.shape) * (self.cell.n / np.sqrt(self.cell.volume))
+
+    def _to_q(self, o, f):
+        xp, N = self.cell.xp, self.cell.shape
+        g = xp.fft.fftn(f.reshape(f.shape[:-1] + N), axes=(-3, -2, -1)).reshape(f.shape)
+        return g[..., o.index] * (np.sqrt(self.cell.volume) / self.cell.n)
+
+    def _batches(self, nb):
+        b = max(1, int(BATCH_GB * 1e9 / (16 * self.cell.n * (3 * self.G.rank + 8))))
+        return [slice(i, min(i + b, nb)) for i in range(0, nb, b)]
+
+    def smeared(self, o, c, us):
+        """[G psi (3, band, n)] with each of the factor sets us (u or du/da), all from one set of transforms."""
+        xp = self.cell.xp
+        out = [xp.empty((3, len(c), self.cell.n), complex) for _ in us]
+        for i in range(3):
+            f = self._to_r(o, o.v[:, None] * (o.iq[i] * c)[None])                                                # (m, band, n)
+            for x, u in zip(out, us):
+                x[i] = xp.einsum("mn,mbn->bn", u, f)
+        return out
+
+    def apply(self, o, c, pot):
+        """H c; pot = dict(V, vp, vt, u)."""
+        xp, out = self.cell.xp, o.kin * c
+        if len(o.beta):
+            out = out + ((c @ o.beta.conj().T) @ o.D.T) @ o.beta
+        for sl in self._batches(len(c)):
+            psi = self._to_r(o, c[sl])
+            loc = pot["V"] * psi
+            if pot["vp"] is not None:
+                g, = self.smeared(o, c[sl], [pot["u"]])
+                for i in range(3):
+                    loc += pot["vp"][i] * g[i]
+                    phi = pot["vp"][i] * psi + 0.5 * pot["vt"] * g[i]
+                    f = self._to_q(o, pot["u"][:, None] * phi[None])
+                    out[sl] -= o.iq[i] * (o.v[:, None] * f).sum(0)
+            out[sl] += self._to_q(o, loc)
+        return out
+
+    # -- orbitals -> densities, energy, potential
+    def fields(self, f):
+        """Per spin the functional's inputs (functionals.py); f (k, spin, band) occupations in [0, 1] with the k weights."""
+        cell, xp, out = self.cell, self.cell.xp, []
+        for s in range(self.nspin):
+            rho = xp.zeros(cell.n)
+            for o, fk in zip(self.k, f):
+                for sl in self._batches(self.nbnd):
+                    rho += (xp.asarray(fk[s][sl])[:, None] * xp.abs(self._to_r(o, o.c[s][sl])) ** 2).sum(0)
+            rho = xp.maximum(cell.symmetrize(rho), 0.0)                                                            # round-off of the average
+            grad = cell.grad(rho)
+            a = self.xc.width(rho, grad)
+            u, du = self.G.u(a)
+            p, t, dp, dt = xp.zeros((3, cell.n)), xp.zeros(cell.n), xp.zeros((3, cell.n)), xp.zeros(cell.n)
+            for o, fk in zip(self.k, f):
+                for sl in self._batches(self.nbnd):
+                    w = xp.asarray(fk[s][sl])[:, None]
+                    if float(w.max()) < 1e-14:
+                        continue
+                    psi = self._to_r(o, o.c[s][sl])
+                    g, g1 = self.smeared(o, o.c[s][sl], [u, du])
+                    for i in range(3):
+                        p[i] += 2 * (w * (psi.conj() * g[i]).real).sum(0)
+                        t += 0.5 * (w * xp.abs(g[i]) ** 2).sum(0)
+                        dp[i] += 2 * (w * (psi.conj() * g1[i]).real).sum(0)
+                        dt += (w * (g[i].conj() * g1[i]).real).sum(0)
+            sym = cell.symmetrize
+            out.append(dict(rho=rho, grad=grad, p=sym(p, True), t=sym(t), dp=sym(dp, True), dt=sym(dt), a=a))
+        return out
+
+    def hartree(self, rho):
+        c, xp = self.cell, self.cell.xp
+        return c.to_r(xp.where(c.sphere & (c.q2 > 1e-12), 4 * np.pi / xp.maximum(c.q2, 1e-12), 0.0) * c.to_q(rho))
+
+    def evaluate(self, f, entropy=0.0):
+        """(energies, fields, potentials per spin) of the current orbitals."""
+        cell, xp, g = self.cell, self.cell.xp, 2 / self.nspin
+        sp = self.fields(f)
+        rho = sp[0]["rho"] + sp[-1]["rho"]
+        vh = self.hartree(rho)
+        exc, vs = self.xc(sp)
+        e = dict(xc=exc, hartree=0.5 * cell.w * float((rho * vh).sum()), local=cell.w * float((rho * self.v_loc).sum()), ion=self.e_ion,
+                 smearing=entropy)
+        e["one"] = 0.0
+        for o, fk in zip(self.k, f):
+            for s in range(self.nspin):
+                w, c = xp.asarray(fk[s]), o.c[s]
+                b = c @ o.beta.conj().T
+                e["one"] += g * float((w * ((xp.abs(c) ** 2 * o.kin).sum(1) + ((b @ o.D.T) * b.conj()).real.sum(1))).sum())
+        e["total"] = sum(e.values())
+        return e, sp, [dict(V=self.v_loc + vh + vr, vp=vp, vt=vt, a=x["a"]) for x, (vr, vp, vt) in zip(sp, vs)]
+
+    def occupations(self, eps):
+        """(f (k, spin, band) times the k weights, mu, -T S) for Gaussian smearing; eps (k, spin, band)."""
+        from scipy.optimize import brentq
+        from scipy.special import erfc
+        w, g = self.cell.kweights[:, None, None], 2 / self.nspin
+        N = lambda mu: g * (w * 0.5 * erfc((eps - mu) / self.sigma)).sum() - self.nel                                   # noqa: E731
+        mu = brentq(N, eps.min() - 1, eps.max() + 1, xtol=1e-14)
+        x = (eps - mu) / self.sigma
+        return w * 0.5 * erfc(x), mu, -g * self.sigma * float((w * 0.5 * np.exp(-x * x)).sum()) / np.sqrt(np.pi)
+
+    # -- eigenstates
+    def solve(self, o, s, pot, tol, steps, nocc):
+        """Block Davidson for the lowest bands of H at one k-point: up to `steps` expansions, until the first nocc residuals are below tol."""
+        xp, nb = self.cell.xp, self.nbnd
+        V = o.c[s]
+        HV = self.apply(o, V, pot)
+        for it in range(steps + 1):
+            h = V.conj() @ HV.T
+            e, U = xp.linalg.eigh(0.5 * (h + h.conj().T))
+            C, HC = U[:, :nb].T @ V, U[:, :nb].T @ HV
+            R = HC - e[:nb, None] * C
+            r = xp.sqrt((xp.abs(R) ** 2).sum(1))
+            if it == steps or float(r[:nocc].max()) < tol:
+                break
+            if len(V) + nb > 4 * nb:
+                V, HV = C, HC
+            on = xp.flatnonzero(r > 0.3 * tol)
+            x = o.kin / (1.5 * (xp.abs(C[on]) ** 2 * o.kin).sum(1)[:, None])
+            y = 27 + x * (18 + x * (12 + 8 * x))
+            W = R[on] / r[on][:, None] * y / (y + 16 * x ** 4)
+            for _ in range(2):
+                W = W - (W @ V.conj().T) @ V
+                W = W / xp.sqrt((xp.abs(W) ** 2).sum(1))[:, None]
+            lam, Q = xp.linalg.eigh(W.conj() @ W.T)
+            keep = lam > 1e-10
+            W = (Q[:, keep] / xp.sqrt(lam[keep])).T @ W
+            W = W - (W @ V.conj().T) @ V
+            V, HV = xp.concatenate([V, W]), xp.concatenate([HV, self.apply(o, W, pot)])
+        o.c[s] = C
+        return _host(e[:nb]), float(r[:nocc].max()), it
+
+
+class Anderson:
+    """Mixing of the potential fields per spin. Inner product: int rho [dV^2 + k^2 |dv_p|^2 + k^4 dv_t^2 + W_LNA dln(a)^2], k the local Fermi wave
+    number (each term the square of an energy); the step damps long waves of V by q^2/(q^2 + 1)."""
+    W_LNA = 0.01
+
+    def __init__(self, sys, beta, depth):
+        self.sys, self.beta, self.depth, self.X, self.R = sys, beta, depth, [], []
+
+    def pack(self, pots):
+        xp = self.sys.cell.xp
+        return xp.stack([xp.concatenate([p["V"][None], p["vp"], p["vt"][None], xp.log(p["a"])[None]]) for p in pots])           # (spin, 6, n)
+
+    def unpack(self, x):
+        out = []
+        for y in x:
+            a = self.sys.cell.xp.exp(y[5])
+            out.append(dict(V=y[0], vp=y[1:4], vt=y[4], a=a, u=self.sys.G.u(a)[0]))
+        return out
+
+    def weight(self, spins):
+        xp, out = self.sys.cell.xp, []
+        for s in spins:
+            k2 = (6 * np.pi ** 2 * s["rho"]) ** (2 / 3)
+            out.append(self.sys.cell.w * s["rho"] * xp.stack([1 + 0 * k2, k2, k2, k2, k2 * k2, self.W_LNA + 0 * k2]))
+        return xp.stack(out)
+
+    def norm(self, r, w):
+        """The density-weighted root mean square of the residual (Ha)."""
+        return float(np.sqrt(float((w * r * r).sum()) / float(w[:, 0].sum())))
+
+    def step(self, x, r, w):
+        xp, cell = self.sys.cell.xp, self.sys.cell
+        self.X, self.R = (self.X + [x])[-self.depth - 1:], (self.R + [r])[-self.depth - 1:]
+        n = len(self.X) - 1
+        x, r = x.copy(), r.copy()
+        if n:
+            dR = [r - y for y in self.R[:-1]]
+            M = np.array([[float((w * a * b).sum()) for b in dR] for a in dR])
+            d = np.sqrt(np.diag(M))
+            g = np.linalg.lstsq(M / d / d[:, None], np.array([float((w * a * r).sum()) for a in dR]) / d, rcond=1e-10)[0] / d
+            for c, X, R in zip(g, self.X[:-1], self.R[:-1]):
+                x, r = x - c * (self.X[-1] - X), r - c * (self.R[-1] - R)
+        q2 = xp.where(cell.q2 > 1e-12, cell.q2, 1e9)                      # a constant shift is not damped
+        r[:, 0] = cell.to_r(cell.to_q(r[:, 0]) * (q2 / (q2 + 1)))
+        return x + self.beta * r
+
+
+def scf(sys, tol=1e-6, maxiter=60, beta=0.5, depth=8, log=print):
+    """Cold start: the potential of superposed atomic densities with local exchange, one diagonalization, then the functional itself.
+    Converged: the residual of the potential (Anderson.norm, Ha) below tol. Returns a dict with the history and the final fields."""
+    cell, xp = sys.cell, sys.cell.xp
+    t0, hist = time.time(), []
+    rho = xp.maximum(sys.rho_atoms, 0.0)
+    V = sys.v_loc + sys.hartree(sys.rho_atoms) - (3 * rho / np.pi) ** (1 / 3)
+    pots = [dict(V=V, vp=None, vt=None, u=None)] * sys.nspin
+    mix, x, res, old, status, last = Anderson(sys, beta, depth), None, 1.0, None, "not converged", None
+    nocc = min(sys.nbnd, int(np.ceil(sys.nel / 2)) + 2)
+    for it in range(maxiter + 1):
+        t1 = time.time()
+        out = [[sys.solve(o, s, pots[s], min(1e-2, max(0.1 * res, 0.1 * tol)), 12 if it == 0 else 6, nocc) for s in range(sys.nspin)] for o in sys.k]
+        eps = np.array([[e for e, _, _ in o] for o in out])
+        f, mu, ts = sys.occupations(eps)
+        t2 = time.time()
+        E, sp, new = sys.evaluate(f, ts)
+        t3 = time.time()
+        rho = sp[0]["rho"] + sp[-1]["rho"]
+        y, w = mix.pack(new), mix.weight(sp)
+        h = dict(iter=it, energy=E["total"], fermi=float(mu), davidson=max(n for o in out for _, _, n in o), band_residual=max(r for o in out for _, r, _ in o),
+                 seconds=t3 - t1, seconds_xc=t3 - t2, v_min=float(new[0]["V"].min() * 1), nel=cell.w * float(rho.sum()))
+        if old is not None:
+            h["dN"] = cell.w * float(xp.abs(rho - old).sum())
+        if x is None:
+            x = y                                                                                    # the start's potential is not mixed in
+        else:
+            r = y - x
+            res = h["residual"] = mix.norm(r, w)
+            last = r
+            x = x if res < tol else mix.step(x, r, w)
+        hist.append(h)
+        log(f"{it:3d}  E {E['total']:.9f} Ha  residual {h.get('residual', np.nan):.2e} Ha  dN {h.get('dN', np.nan):.1e}  bands {h['band_residual']:.0e}"
+            f" ({h['davidson']})  {h['seconds']:.1f} s (fields, xc {h['seconds_xc']:.1f})")
+        if not np.isfinite(E["total"]):
+            status = "not finite"
+            break
+        if h.get("residual", 1.0) < tol:
+            status = "converged"
+            break
+        old, pots = rho, mix.unpack(x)
+    return dict(status=status, iterations=it, energies=E, history=hist, seconds=time.time() - t0, fields=sp, potential=new, residual=last,
+                eigenvalues=eps, occupations=f)

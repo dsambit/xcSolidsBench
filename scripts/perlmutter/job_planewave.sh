@@ -1,0 +1,32 @@
+#!/bin/bash
+# The plane-wave solver xcsb.planewave on the GPUs of one allocation (runs on its node): every line of TASKS "SYSTEM FUNCTIONAL ECUT" is one process on
+# one GPU; the GPUs work through the list side by side. Environment: RUN, S (this repository), C (xcHoleModelMeta), TASKS.
+set -u
+source /pscratch/sd/d/dsambit/xc_functional_dev/env.sh
+export PYTHONPATH=$S/src:$C/src XCHOLE_REFDATA=$C/refdata XCHOLE_NATIVE_BUILD=$RUN/native PYTHONDONTWRITEBYTECODE=1 XCSB_PSEUDO_DIR=$W/pseudo/sg15-1.2
+export JAX_PLATFORMS=cuda,cpu XLA_PYTHON_CLIENT_PREALLOCATE=false OMP_NUM_THREADS=8
+PY=$W/envs/xcdev-gpu/bin/python
+mkdir -p $RUN/logs $RUN/records
+log() { echo "$(date -Is) $*" >> $RUN/COMMITS; }
+log "job ${SLURM_JOB_ID:-none} xcsb $(git -C $S rev-parse HEAD) xchole $(git -C $C rev-parse HEAD) host $(hostname)"
+n=$(nvidia-smi --query-gpu=index --format=csv,noheader | wc -l)
+nvidia-smi --query-gpu=index,utilization.gpu,memory.used --format=csv,noheader -l 5 > $RUN/logs/gpu.csv & MON=$!
+$PY -c "import xchole.native as n; print(n.build(gpu=True)); print(n.build(gpu=False))" > $RUN/logs/build.log 2>&1 || log "build failed"
+if [ "${TESTS:-1}" = 1 ]; then
+    (cd $S && CUDA_VISIBLE_DEVICES= JAX_PLATFORMS=cpu $PY -m pytest -q -p no:cacheprovider tests/test_planewave.py) > $RUN/logs/tests.log 2>&1
+    log "tests: $(tail -1 $RUN/logs/tests.log)"
+fi
+Q=$RUN/queue; grep . $TASKS > $Q
+next() { ( flock 9; head -1 $Q; sed -i 1d $Q ) 9> $Q.lock; }
+PIDS=
+for g in $(seq 0 $((n - 1))); do
+    ( while read -r s f e < <(next) && [ -n "${s:-}" ]; do
+          CUDA_VISIBLE_DEVICES=$g timeout ${LIMIT:-1500} $PY -m xcsb.planewave --system $s --functional $f --ecut $e --out $RUN/records --gpu \
+              > $RUN/logs/${s}_${f}_$e.log 2>&1
+          log "gpu $g planewave $s $f $e exit $?: $(tail -1 $RUN/logs/${s}_${f}_$e.log | cut -c1-200)"
+      done ) &
+    PIDS="$PIDS $!"
+done
+wait $PIDS
+kill $MON
+log end

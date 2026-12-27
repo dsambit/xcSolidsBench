@@ -1,0 +1,94 @@
+"""The plane-wave solver: the kernels against direct sums, H against finite differences of the discrete energy, symmetry."""
+import os
+
+import numpy as np
+import pytest
+
+from xcsb.planewave.crystal import Crystal, Pseudo
+from xcsb.planewave.functionals import functional
+from xcsb.planewave.kernels import DensityFilter, SmearedGradient
+from xcsb.planewave.solver import System, scf
+
+UPF = os.path.join(os.path.dirname(__file__), "..", "pseudo", "sg15-1.2", "Al_ONCV_PBE-1.2.upf")
+needs_upf = pytest.mark.skipif(not os.path.exists(UPF), reason="the pseudopotential is not in the repository")
+LAT = np.array([[4.0, 0, 0], [0.5, 4.5, 0], [0, 0.3, 5.0]])
+
+
+def test_filter_and_smeared_gradient_against_direct_sums():
+    from xchole.core.gaussian_filter import width
+    c = Crystal(LAT, np.zeros((0, 3)), [], 3.0, symmetry=False)
+    rng, x = np.random.default_rng(0), np.stack(np.meshgrid(*[np.arange(n) / n for n in c.shape], indexing="ij")).reshape(3, -1)
+    rho = np.exp(2.5 * np.cos(2 * np.pi * x[0]) + np.sin(2 * np.pi * (x[1] + x[2])) - 4.0)                       # 4e-4 ... 0.6
+    grad = c.grad(rho)
+    a, (H, _) = width(rho, grad), DensityFilter(c).forward(rho, grad, first=True)
+    m = np.stack(np.meshgrid(*[np.fft.fftfreq(n, 1 / n) for n in c.shape], indexing="ij")).reshape(3, -1)
+    m = m[:, np.all(2 * np.abs(m) < np.array(c.shape)[:, None], axis=0)]
+    q = (m.T @ c.B).T
+    q2, back = (q * q).sum(0), np.exp(-2j * np.pi * (m.T @ x))
+    for j in rng.integers(0, c.n, 4):
+        s = (np.exp(-q2[:, None] / (4 * (a[j] + a)[None])) * back) @ rho / c.n * np.exp(2j * np.pi * (m.T @ x[:, j]))
+        ref = [-(q[i] * q[k] * s).sum().real for i, k in DensityFilter.PAIRS] + [-(q[i] * s.imag).sum() for i in range(3)]
+        assert np.allclose(H[:, j], ref, rtol=0, atol=1e-5 * np.abs(H).max())
+    G = SmearedGradient(5.0)
+    b = np.concatenate([[0.0], np.geomspace(1e-4, 7e4, 60)])
+    k2 = np.linspace(0, 25, 50)
+    err = np.abs(G.u(b)[0].T @ G.v(k2) - np.exp(-k2[None] / (8 * np.maximum(b, 1e-300)[:, None])))
+    assert err[(b > 0.05) & (b < 100)].max() < 1e-4 and err.max() < 0.05    # the lattice resolves widths above A0
+
+
+def test_the_molecular_and_the_plane_wave_route_give_one_energy():
+    """E_xc(SCH-SI) of two Gaussian orbitals in a box against xcHoleModelMeta's own Gaussian-basis route on an atom-centred grid."""
+    from pyscf import dft, gto
+    from xchole.sch_si import grid_numerics as GN
+    from xchole.trainval.functional import get_adapter
+    L, z = 12.0, 0.35
+    mol = gto.M(atom="He 0 0 0", basis={"He": [[0, [z, 1.0]], [1, [z, 1.0]]]}, verbose=0)
+    g = dft.gen_grid.Grids(mol)
+    g.level = 4
+    g.build(with_non0tab=True)
+    ad, occ = get_adapter("SCH-SI"), np.array([1.0, 0.5, 0.0, 0.0])                                         # AO order s, px, py, pz
+    ref = GN.numerics("cpu", mol, g).xc_energy_and_matrix(ad.scf_model(ad.point("SCH-SI")).e_grad, 2 * np.diag(occ), True)[0]
+    s = System(Crystal(L * np.eye(3), np.zeros((0, 3)), [], 10.0, symmetry=False), {}, lambda c: functional("SCH-SI", c), nbnd=2)
+    o = s.k[0]
+    f = np.exp(-o.kin / (2 * z))
+    c = np.stack([f + 0j, f * o.iq[0]])
+    o.c = (c / np.linalg.norm(c, axis=1)[:, None])[None]
+    e = s.evaluate(occ[None, None, :2])[0]["xc"]
+    assert abs(e - ref) < 1.5e-4, (e, ref)        # the quadrature of the atom-centred route (its filter: 2e-5 in H)
+
+
+@pytest.mark.parametrize("name,nspin", [("r2SCAN", 2), ("SCH-SI", 1), ("SCH-SI", 2)])
+def test_hamiltonian_is_the_derivative_of_the_energy(name, nspin):
+    """E_xc + E_H + the kinetic energy of three orbitals per spin at two k-points along random directions."""
+    cell = Crystal(LAT, np.zeros((0, 3)), [], 3.0, kmesh=(2, 1, 1), symmetry=False)
+    s = System(cell, {}, lambda c: functional(name, c), nspin=nspin, nbnd=3, seed=1)
+    f = np.array([[[1.0, 0.8, 0.3]] * nspin] * len(s.k)) * cell.kweights[:, None, None]
+    if nspin == 2:
+        f[:, 1] *= 0.6
+    _, _, pots = s.evaluate(f)
+    rng, d, slope = np.random.default_rng(2), [], 0.0
+    for o, fk in zip(s.k, f):
+        d.append((rng.normal(size=o.c.shape) + 1j * rng.normal(size=o.c.shape)) * np.abs(o.c))
+        for i, p in enumerate(pots):
+            Hc = s.apply(o, o.c[i], dict(p, u=s.G.u(p["a"])[0]))
+            slope += 2 / nspin * 2 * (fk[i][:, None] * (d[-1][i].conj() * Hc).real).sum()
+    c0, e = [o.c for o in s.k], {}
+    for h in (-2, -1, 1, 2):
+        for o, c, x in zip(s.k, c0, d):
+            o.c = c + 1e-3 * h * x
+        e[h] = s.evaluate(f)[0]["total"]
+    fd = (8 * (e[1] - e[-1]) - (e[2] - e[-2])) / 12e-3
+    assert abs(fd - slope) < 1e-6 * abs(slope), (fd, slope)
+
+
+@needs_upf
+def test_symmetry_and_self_consistency():
+    """fcc Al at a small cutoff: the irreducible k-points give the energy of the full mesh."""
+    e = []
+    for sym in (True, False):
+        cell = Crystal(0.5 * 7.65 * np.array([[0, 1, 1], [1, 0, 1], [1, 1, 0]]), [[0, 0, 0]], ["Al"], 6.0, (2, 2, 2), symmetry=sym)
+        assert (len(cell.ops), len(cell.kpoints)) == ((48, 3) if sym else (1, 8))
+        r = scf(System(cell, {"Al": Pseudo(UPF)}, lambda c: functional("PBE", c), sigma=0.01), tol=1e-5, log=lambda *_: None)
+        assert r["status"] == "converged"
+        e.append(r["energies"]["total"])
+    assert abs(e[0] - e[1]) < 1e-7
