@@ -136,7 +136,9 @@ class Ranks:
         return x[0] if single else tuple(x)
 
     def _edges(self, n):
-        return [n * r // self.size for r in range(self.size + 1)]
+        """Where the parts of n elements begin: at multiples of 16, since libraries that take a part of an array without copying it (JAX) want its address aligned."""
+        blocks = -(-n // 16)
+        return [min(n, 16 * (blocks * r // self.size)) for r in range(self.size + 1)]
 
     def part(self, n):
         e = self._edges(n)

@@ -12,6 +12,7 @@ from toys import SmearedToy
 from xcsb.planewave import device, parallel
 from xcsb.planewave.crystal import Crystal, Pseudo
 from xcsb.planewave.functionals import functional
+from xcsb.planewave.kernels import SmearedGradient
 from xcsb.planewave.solver import System, scf
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -35,6 +36,8 @@ def exchanges(comm):
                 assert np.array_equal(device.host(comm.collect(y, m)), x[:, comm.part(n)])
                 assert abs(device.host(comm.total(module.asarray(x[:, comm.part(n)]).sum(1))) - x.sum(1)).max() < 1e-12 + 1e-5 * (dtype == np.complex64)
     assert comm.total(xp.zeros((3, 0), complex)).shape == (3, 0) and comm.deal(xp.zeros((0, 2), complex), 5 * comm.size).shape == (0, 5 * comm.size)
+    parts = comm.comm.allgather(comm.part(1000))                                         # they cover everything once, and begin at aligned addresses
+    assert [i for p in parts for i in range(1000)[p]] == list(range(1000)) and all(p.start % 16 == 0 for p in parts)
     for module in (np, xp):                                                              # a process without terms transforms an empty batch
         cell = Crystal(FCC, np.zeros((0, 3)), [], 6.0, xp=module, symmetry=False)
         assert cell.to_r(cell.to_q(module.zeros((0, cell.n)))).shape == (0, cell.n)
@@ -47,29 +50,30 @@ def exchanges(comm):
     assert e == 3 and np.array_equal(device.host(u), np.arange(4.0)) and comm.largest(comm.rank) == comm.size - 1
 
 
-def run(name, k, nspin, nbnd, comm=parallel.One(), grid=None):
+def run(name, k, nspin, nbnd, comm=parallel.One(), grid=None, kernel=None):
     cell = Crystal(FCC * (1 + 2.3e-16 * comm.rank), [[0, 0, 0]], ["Al"], ECUT, k, xp, comm=comm)                       # the ranks' inputs differ in the last bits
-    s = System(cell, {"Al": Pseudo(UPF)}, lambda c: functional(name, c), sigma=0.01, nspin=nspin, moments=[1.0] if nspin == 2 else None, nbnd=nbnd, grid=grid)
+    s = System(cell, {"Al": Pseudo(UPF)}, lambda c: functional(name, c), sigma=0.01, nspin=nspin, moments=[1.0] if nspin == 2 else None, nbnd=nbnd, grid=grid,
+               kernel=kernel and kernel(np.sqrt(2 * cell.ecut) * 1.0001, xp))
     return s, scf(s, tol=1e-6, log=lambda *_: None)
 
 
-def same_result(name, k, nspin, nbnd, grids, noise=2e-16):
-    """A run on several processes against one: energy, eigenvalues of the occupied bands, density, residual, number of steps."""
-    _, a = run(name, k, nspin, nbnd)
+def same_result(name, k, nspin, nbnd, grids, kernel=None, tol=1e-10, noise=2e-16):
+    """A run on several processes against one: energy (to tol, Ha), eigenvalues of the occupied bands, density, residual, number of steps."""
+    _, a = run(name, k, nspin, nbnd, kernel=kernel)
     for grid in grids:
         n = grid[0] * grid[1]
         comm = world.split(int(world.rank < n))
         comm.noise = noise
         if world.rank < n:
-            s, b = run(name, k, nspin, nbnd, comm, grid)
+            s, b = run(name, k, nspin, nbnd, comm, grid, kernel)
             on = a["occupations"] > 1e-6
             d = dict(energy=abs(a["energies"]["total"] - b["energies"]["total"]), levels=np.abs(a["eigenvalues"] - b["eigenvalues"])[on].max(),
                      density=float(abs(a["fields"][0]["rho"] - b["fields"][0]["rho"]).max()), steps=abs(a["iterations"] - b["iterations"]))
             if comm.rank == 0:
                 print(name, k, nspin, grid, b["status"], a["iterations"], d, f"residual {b['full_residual']:.1e}", flush=True)
             assert b["status"] == "converged" and b["full_residual"] < 1e-6
-            assert d["energy"] < 1e-8 and d["levels"] < 1e-6 and d["density"] < 1e-6 and d["steps"] <= 1
-            assert all(o.c.shape[1] <= -(-o.npw // grid[1]) for o in s.k)                                       # a rank holds its share of the coefficients
+            assert d["energy"] < tol and d["levels"] < 1e-6 and d["density"] < 1e-6 and d["steps"] <= 1
+            assert all(o.c.shape[1] < o.npw / grid[1] + 16 for o in s.k)                                         # a rank holds its share of the coefficients
         world.comm.Barrier()
 
 
@@ -78,5 +82,7 @@ if __name__ == "__main__":
     exchanges(world)
     if os.path.exists(UPF):
         same_result("PBE", (2, 2, 2), 1, 7, [(3, 1), (1, 3), (2, 2)])                                                 # 3 k-points; 7 bands on 3 and on 2 ranks
-        same_result(SmearedToy, (1, 1, 1), 2, 9, [(1, 4), (2, 2)])                                                # 2 states on 4 processes
+        double = lambda qmax, xp: SmearedGradient(qmax, xp, dtype=np.complex128)                                      # noqa: E731
+        same_result(SmearedToy, (1, 1, 1), 2, 9, [(1, 4), (2, 2)], double)                                            # 2 states on 4 processes
+        same_result(SmearedToy, (1, 1, 1), 2, 9, [(1, 4), (2, 2)], tol=5e-8)      # single precision: its own error here, one process against double, is 5e-8
     print(f"rank {world.rank}: all passed", flush=True)
