@@ -6,16 +6,22 @@ the self-consistency? VARIANT (environment), parts joined by '-':
     full      the full H in every Davidson step
     deep      Anderson history of 20 steps instead of 8
     last      the width a from the last density instead of a mixed one
+    metric    Anderson's inner product with V's residual weighted as the density responds to it, 1/(1 + q^2/(2 k_F)^2) (k_F of Al); the norm that
+              decides convergence is unchanged
+    drop      DIAGNOSIS ONLY, not a derivative of the energy: without the potential -div(de/dgrad) of the width of the total density's filter
 
 Every step prints the largest residual of the occupied states with the full H at the potential of the step ('true'), the largest error of their Ritz
 values, the number of solves, the shares of the potential's residual and the seconds of these diagnostics (contained in 'eigen')."""
 import os
 
+import numpy as np
+
+from xcsb.planewave import kernels as K
 from xcsb.planewave import solver as S
 from xcsb.planewave.__main__ import main
 
 V = os.environ["VARIANT"].split("-")
-assert set(V) <= {"once", "anchored", "full", "deep", "last"}
+assert set(V) <= {"once", "anchored", "full", "deep", "last", "metric", "drop"}
 D = {}
 
 
@@ -46,7 +52,27 @@ def new_solve(self, o, s, pot, tol, steps, nocc):
     return e, r, it
 
 
+def metric_step(self, x, r, w, rho):
+    """Anderson.step with the metric of the density's response for V."""
+    c, xp = self.sys.cell, self.sys.cell.xp
+    soft = lambda d: xp.stack([xp.concatenate([c.to_r(c.to_q(y[0]) / xp.sqrt(1 + c.q2 / 1.85 ** 2))[None], y[1:]]) for y in d])     # noqa: E731
+    self.X, self.R = (self.X + [x])[-self.depth - 1:], (self.R + [r])[-self.depth - 1:]
+    x, r = x.copy(), r.copy()
+    if len(self.X) > 1:
+        dR, s = [soft(r - y) for y in self.R[:-1]], soft(r)
+        M = np.array([[float((w * a * b).sum()) for b in dR] for a in dR])
+        d = np.sqrt(np.diag(M))
+        g = np.linalg.lstsq(M / d / d[:, None], np.array([float((w * a * s).sum()) for a in dR]) / d, rcond=1e-10)[0] / d
+        for k, X, R in zip(g, self.X[:-1], self.R[:-1]):
+            x, r = x - k * (self.X[-1] - X), r - k * (self.R[-1] - R)
+    up = r[:, 0].mean(0)
+    r[:, 0] += S.local_thomas_fermi(c, rho, up) - up
+    return x + self.beta * r
+
+
 def new_step(self, x, r, w, rho):
+    if "metric" in V:
+        return metric_step(self, x, r, w, rho)
     if "last" not in V:
         return step(self, x, r, w, rho)
     a, r = x[:, 5] + r[:, 5], r.copy()
@@ -80,5 +106,14 @@ def new_shares(self, r, w, rho):
     return s
 
 
+adjoint = K.DensityFilter.adjoint
+
+
+def new_adjoint(self, state, e):
+    v, g = adjoint(self, state, e)
+    return v, (0 * g if "drop" in V and len(e) == 9 else g)                      # nine rows: the total density (first and second derivatives)
+
+
+K.DensityFilter.adjoint = new_adjoint
 S.System.solve, S.Anderson.step, S.Anderson.shares = new_solve, new_step, new_shares
 main()
