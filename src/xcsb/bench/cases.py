@@ -63,6 +63,7 @@ SYSTEMS = {
     **{el: _cubic(st.bcc, (el,), a, METAL) for el, a in dict(Na=4.209, K=5.208, Ba=5.003, V=3.023).items()},
     "Fe": _cubic(st.bcc, ("Fe",), 2.858, METAL, {"Fe": 3.0}),
     "Ni": _cubic(st.fcc, ("Ni",), 3.507, METAL, {"Ni": 0.8}),
+    "Co": System(lambda a, c: st.hcp("Co", a * A, c * A), dict(a=2.507, c=4.069), (12, 12, 8), {"Co": 1.8}),          # measured, room temperature
     **{el: _cubic(st.diamond, (el,), a, INSULATOR) for el, a in dict(C=3.553, Si=5.421, Ge=5.646).items()},
     **{"".join(e): _cubic(st.zincblende, e, a, INSULATOR) for e, a in {("Si", "C"): 4.347, ("Ga", "As"): 5.635}.items()},
     **{"".join(e): _cubic(st.rocksalt, e, a, INSULATOR)
