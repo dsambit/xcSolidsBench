@@ -235,7 +235,7 @@ class System:
 
     # -- eigenstates
     def solve(self, o, s, pot, tol, steps, nocc):
-        """Block Davidson for the lowest bands of H at one k-point: up to `steps` expansions, until the first nocc residuals are below tol."""
+        """Block Davidson for the lowest bands of H at one k-point: up to `steps` expansions, until the residuals of the first nocc states are below tol."""
         xp, nb = self.cell.xp, self.nbnd
         V = o.c[s]
         H = self.compressed(o, V, pot)
@@ -322,12 +322,14 @@ def scf(sys, tol=1e-6, maxiter=60, beta=0.8, depth=8, log=print):
     V = cell.to_r(cell.sphere * cell.to_q(V))                              # like every mixed V (Anderson.pack)
     pots = [dict(V=V, vp=None, vt=None, u=None)] * sys.nspin
     mix, x, res, old, status, last = Anderson(sys, beta, depth), None, 1.0, None, "not converged", None
-    nocc = min(sys.nbnd, int(np.ceil(sys.nel / 2)) + 2)
+    nocc = np.full((len(sys.k), sys.nspin), min(sys.nbnd, int(np.ceil(sys.nel / 2)) + 2))           # states that must converge; later the occupied ones
     for it in range(maxiter + 1):
         t1, n0 = sys.now(), sys.applied
-        out = [[sys.solve(o, s, pots[s], min(1e-2, max(0.01 * res, 0.1 * tol)), 12 if it == 0 else 6, nocc) for s in range(sys.nspin)] for o in sys.k]
+        out = [[sys.solve(o, s, pots[s], min(1e-2, max(0.01 * res, 0.1 * tol)), 12 if it == 0 else 6, nocc[i, s])
+                for s in range(sys.nspin)] for i, o in enumerate(sys.k)]
         eps = np.array([[e for e, _, _ in o] for o in out])
         f, mu, ts = sys.occupations(eps)
+        nocc = np.maximum((f > 1e-8 * sys.cell.kweights[:, None, None]).sum(2), 1)
         t2 = sys.now()
         E, sp, new = sys.evaluate(f, ts)
         t3 = sys.now()
@@ -355,10 +357,10 @@ def scf(sys, tol=1e-6, maxiter=60, beta=0.8, depth=8, log=print):
             status = "converged"
             break
         old, pots = rho, mix.unpack(x)
-    full = 0.0                                                             # the residual of the bands with the uncompressed H
-    for o, e in zip(sys.k, eps):
+    full = 0.0                                                             # the residual of the occupied states with the uncompressed H
+    for o, e, n in zip(sys.k, eps, nocc):
         for s in range(sys.nspin):
             R = sys.apply(o, o.c[s], pots[s]) - xp.asarray(e[s])[:, None] * o.c[s]
-            full = max(full, float(xp.sqrt((xp.abs(R[:nocc]) ** 2).sum(1)).max()))
+            full = max(full, float(xp.sqrt((xp.abs(R[:n[s]]) ** 2).sum(1)).max()))
     return dict(status=status, iterations=it, pots=pots, full_residual=full, energies=E, history=hist, seconds=time.time() - t0, fields=sp, potential=new, residual=last,
                 eigenvalues=eps, occupations=f)
