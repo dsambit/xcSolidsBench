@@ -19,6 +19,7 @@ import time
 import traceback
 
 import numpy as np
+import xchole.planewave  # noqa: F401  makes SCH-SI and metaVV10 known to the solver
 
 from ..planewave import device, parallel
 from ..planewave.crystal import Crystal, Pseudo

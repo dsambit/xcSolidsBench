@@ -5,6 +5,8 @@ import sys
 
 import numpy as np
 
+from toys import SmearedToy
+
 from xcsb.planewave import device, parallel
 from xcsb.planewave.crystal import Crystal, Pseudo
 from xcsb.planewave.functionals import functional
@@ -60,5 +62,5 @@ if __name__ == "__main__":
     exchanges(world)
     if os.path.exists(UPF):
         same_result("PBE", (2, 2, 2), 1, 7, [(3, 1), (1, 3), (2, 2)])                                                 # 3 k-points; 7 bands on 3 and on 2 ranks
-        same_result("SCH-SI", (1, 1, 1), 2, 9, [(1, 4), (2, 2)])                                                # 2 states on 4 processes
+        same_result(SmearedToy, (1, 1, 1), 2, 9, [(1, 4), (2, 2)])                                                # 2 states on 4 processes
     print(f"rank {world.rank}: all passed", flush=True)

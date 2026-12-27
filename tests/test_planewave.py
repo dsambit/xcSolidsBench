@@ -1,12 +1,15 @@
 """The plane-wave solver: the kernels against direct sums, H against finite differences of the discrete energy, symmetry."""
 import os
+import subprocess
+import sys
 
 import numpy as np
 import pytest
+from toys import PointToy, SmearedToy
 
 from xcsb.planewave.crystal import Crystal, Pseudo
-from xcsb.planewave.functionals import SmearedFunctional, functional
-from xcsb.planewave.kernels import DensityFilter, PointGradient, SmearedGradient
+from xcsb.planewave.functionals import functional, register
+from xcsb.planewave.kernels import DensityFilter, SmearedGradient
 from xcsb.planewave.mixing import local_thomas_fermi
 from xcsb.planewave.solver import System, scf
 
@@ -16,11 +19,11 @@ LAT = np.array([[4.0, 0, 0], [0.5, 4.5, 0], [0, 0.3, 5.0]])
 
 
 def test_filter_and_smeared_gradient_against_direct_sums():
-    from xchole.core.gaussian_filter import width
     c = Crystal(LAT, np.zeros((0, 3)), [], 3.0, symmetry=False)
     rng, x = np.random.default_rng(0), np.stack(np.meshgrid(*[np.arange(n) / n for n in c.shape], indexing="ij")).reshape(3, -1)
     rho = np.exp(2.5 * np.cos(2 * np.pi * x[0]) + np.sin(2 * np.pi * (x[1] + x[2])) - 4.0)                       # 4e-4 ... 0.6
-    a, (H, _) = width(rho), DensityFilter(c).forward(rho, first=True)
+    toy = SmearedToy(c)
+    a, (H, _) = toy.width(rho), toy.filter.forward(rho, first=True)
     m = np.stack(np.meshgrid(*[np.fft.fftfreq(n, 1 / n) for n in c.shape], indexing="ij")).reshape(3, -1)
     m = m[:, np.all(2 * np.abs(m) < np.array(c.shape)[:, None], axis=0)]
     q = (m.T @ c.B).T
@@ -36,28 +39,7 @@ def test_filter_and_smeared_gradient_against_direct_sums():
     assert err[(b > 0.05) & (b < 100)].max() < 1e-4 and err.max() < 0.05    # the lattice resolves widths above A0
 
 
-def test_the_molecular_and_the_plane_wave_route_give_one_energy():
-    """E_xc(SCH-SI) of two Gaussian orbitals in a box against xcHoleModelMeta's own Gaussian-basis route on an atom-centred grid."""
-    from pyscf import dft, gto
-    from xchole.sch_si import grid_numerics as GN
-    from xchole.trainval.functional import get_adapter
-    L, z = 12.0, 0.35
-    mol = gto.M(atom="He 0 0 0", basis={"He": [[0, [z, 1.0]], [1, [z, 1.0]]]}, verbose=0)
-    g = dft.gen_grid.Grids(mol)
-    g.level = 4
-    g.build(with_non0tab=True)
-    ad, occ = get_adapter("SCH-SI"), np.array([1.0, 0.5, 0.0, 0.0])                                         # AO order s, px, py, pz
-    ref = GN.numerics("cpu", mol, g).xc_energy_and_matrix(ad.scf_model(ad.point("SCH-SI")).e_grad, 2 * np.diag(occ), True)[0]
-    s = System(Crystal(L * np.eye(3), np.zeros((0, 3)), [], 10.0, symmetry=False), {}, lambda c: functional("SCH-SI", c), nbnd=2)
-    o = s.k[0]
-    f = np.exp(-o.kin / (2 * z))
-    c = np.stack([f + 0j, f * o.iq[0]])
-    o.c = c / np.linalg.norm(c, axis=1)[:, None]
-    e = s.evaluate(occ[None, None, :2])[0]["xc"]
-    assert abs(e - ref) < 1.5e-4, (e, ref)        # the quadrature of the atom-centred route (its filter: 2e-5 in H)
-
-
-@pytest.mark.parametrize("name,nspin", [("r2SCAN", 2), ("SCH-SI", 1), ("SCH-SI", 2)])
+@pytest.mark.parametrize("name,nspin", [("r2SCAN", 2), (PointToy, 2), (SmearedToy, 1), (SmearedToy, 2)])
 def test_hamiltonian_is_the_derivative_of_the_energy(name, nspin):
     """E_xc + E_H + the kinetic energy of three orbitals per spin at two k-points along random directions."""
     cell = Crystal(LAT, np.zeros((0, 3)), [], 3.0, kmesh=(2, 1, 1), symmetry=False)
@@ -83,7 +65,7 @@ def test_hamiltonian_is_the_derivative_of_the_energy(name, nspin):
 
 def test_the_compressed_operator_is_hermitian_and_exact_on_its_bands():
     cell, rng = Crystal(LAT, np.zeros((0, 3)), [], 3.0, kmesh=(2, 1, 1), symmetry=False), np.random.default_rng(3)
-    s = System(cell, {}, lambda c: functional("SCH-SI", c), nbnd=3, seed=1, expansion=np.complex128)
+    s = System(cell, {}, SmearedToy, nbnd=3, seed=1, expansion=np.complex128)
     s.G.dtype = np.complex128
     p = s.evaluate(np.ones((len(s.k), 1, 3)) * cell.kweights[:, None, None])[2][0]
     p, o = dict(p, u=s.G.u(p["a"])[0]), s.k[1]
@@ -128,37 +110,9 @@ def test_the_thomas_fermi_step():
         assert np.abs(local_thomas_fermi(c, np.full(c.n, rho), r) - ref).max() < 1e-10 * np.abs(r).max()
 
 
-class SmearedToy(SmearedFunctional):
-    """A functional of every smeared ingredient, defined here only."""
-
-    def energy(self, spins, Hn):
-        w, out, e, n = self.cell.w * 2 / len(spins), [], 0.0, Hn.shape[1]
-        for r, g, t, lap, H in spins:
-            e += w * (-0.9 * r ** (4 / 3) + 0.05 * t - 0.01 * (g * g).sum(0) + 0.002 * lap * r + 0.001 * (H * H).sum(0)).sum()
-            out.append((-1.2 * r ** (1 / 3) + 0.002 * lap, -0.02 * g, 0.05 + 0 * r, 0.002 * r, 0.002 * H))
-        return float(e + self.cell.w * 1e-3 * (Hn ** 2).sum()), out, 2e-3 * Hn
-
-
-class PointToy:
-    """The same with the point gradient: a kinetic, a gradient and a local term."""
-    kernel = PointGradient
-
-    def __init__(self, cell):
-        self.cell = cell
-
-    def width(self, rho):
-        return self.cell.xp.ones_like(rho)
-
-    def __call__(self, spins):
-        w, x = self.cell.w * 2 / len(spins), [(s["rho"], s["p"], s["t"]) for s in spins]
-        e = sum(w * (-0.9 * r ** (4 / 3) + 0.05 * t + 0.01 * (p * p).sum(0)).sum() for r, p, t in x)
-        return float(e), [(-1.2 * r ** (1 / 3), 0.02 * p, 0.05 + 0 * t) for r, p, t in x]
-
-
 @needs_upf
 @pytest.mark.parametrize("make", [SmearedToy, PointToy])
 def test_a_new_functional_needs_no_change_of_the_package(make):
-    test_hamiltonian_is_the_derivative_of_the_energy(make, 2)
     cell = Crystal(0.5 * 7.65 * np.array([[0, 1, 1], [1, 0, 1], [1, 1, 0]]), [[0, 0, 0]], ["Al"], 6.0, (2, 2, 2))
     s = System(cell, {"Al": Pseudo(UPF)}, make, sigma=0.01)
     r = scf(s, tol=1e-5, log=lambda *_: None)
@@ -171,9 +125,32 @@ def test_a_new_functional_needs_no_change_of_the_package(make):
         assert abs(new.evaluate(r["occupations"])[0]["xc"] - e) < 1e-7
 
 
-def test_an_unknown_functional_is_refused():
-    with pytest.raises(KeyError, match="r2SCAN"):
-        functional("SCH-S1", None)
+def test_names():
+    """An unknown name is refused; a package adds functionals and terms, and cannot take a name that is in use."""
+    for name, known in (("r2SCAM", "r2SCAN"), ("PBE+none(1.0)", "no term 'none'")):
+        with pytest.raises(KeyError, match=known):
+            functional(name, None)
+
+    class Scaled:
+        def __init__(self, base, x, y=1.0):
+            self.cell, self.base, self.factor = base.cell, base, x * y
+    register({"toy": PointToy}, {"scaled": Scaled})
+    register({"toy": PointToy}, {"scaled": Scaled})
+    f = functional("toy+scaled(0.5,3)", "a cell")
+    assert (type(f.base), f.factor, f.cell) == (PointToy, 1.5, "a cell")
+    with pytest.raises(ValueError, match="toy"):
+        register({"toy": SmearedToy})
+
+
+def test_the_solver_needs_no_other_package_of_the_project():
+    """xchole cannot be imported here, and jax neither: r2SCAN and a functional of the smeared ingredients run."""
+    code = ("import sys\nsys.modules.update(xchole=None, jax=None)\nimport numpy as np\nfrom toys import SmearedToy\n"
+            "from xcsb.planewave import device, parallel, pairs\nfrom xcsb.planewave.crystal import Crystal\n"
+            "from xcsb.planewave.functionals import functional\nfrom xcsb.planewave.solver import System\n"
+            "for f in ('r2SCAN', SmearedToy):\n    s = System(Crystal(5 * np.eye(3), np.zeros((0, 3)), [], 3.0, symmetry=False), {}, lambda c: functional(f, c), nbnd=2)\n"
+            "    assert np.isfinite(s.evaluate(np.ones((1, 1, 2)))[0]['total'])\n")
+    r = subprocess.run([sys.executable, "-c", code], env=dict(os.environ, PYTHONPATH=os.pathsep.join([os.path.dirname(__file__)] + sys.path)), capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
 
 
 @needs_upf
@@ -190,7 +167,7 @@ def test_symmetry_and_self_consistency():
 
 
 @needs_upf
-@pytest.mark.parametrize("name", ["PBE", "SCH-SI"])
+@pytest.mark.parametrize("name", ["PBE", SmearedToy])
 def test_the_symmetry_average_is_the_sum_over_the_full_mesh(name):
     """A slab with vacuum, orbitals of a local potential: rho, p and t of the irreducible k-points against the full mesh, and t >= |p|^2/(8 rho)."""
     from xcsb.bench import structures as st
@@ -205,17 +182,3 @@ def test_the_symmetry_average_is_the_sum_over_the_full_mesh(name):
     assert out[0][0] == out[1][0]
     for a, b in zip(out[0][1:], out[1][1:]):
         assert np.abs(a - b).max() < 1e-6 * np.abs(b).max()
-
-
-@needs_upf
-def test_the_stored_reference_case():
-    import json
-
-    from planewave_reference import case
-    ref = json.load(open(os.path.join(os.path.dirname(__file__), "data", "planewave_reference.json")))["cases"]
-    for r in ref:
-        if r["functional"] == "PBE":
-            continue
-        new = case(r["functional"])
-        assert abs(new["energies_ha"]["xc"] - r["energies_ha"]["xc"]) < 1e-6
-        assert np.allclose(new["h_psi_real"], r["h_psi_real"], rtol=0, atol=1e-5) and np.allclose(new["h_psi_imag"], r["h_psi_imag"], rtol=0, atol=1e-5)

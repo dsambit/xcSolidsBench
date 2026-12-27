@@ -26,7 +26,7 @@ any "scanfam" repository is read or used.
 | `reports/` | finished notes, each with its data and `make.py` |
 | `explore/` | explorations; they import the package read-only |
 
-Dependencies point one way: `bench` → `planewave` → `functional`. The solver, its device kernels and the mixing never name or special-case a functional, and
+Dependencies point one way: `bench` → `planewave` → `functional`; `bench` also imports the project's functionals, `xchole.planewave`. The solver, its device kernels and the mixing never name or special-case a functional, and
 the solver knows nothing of systems, records or files of cases.
 
 ## 2. Milestones
@@ -103,7 +103,7 @@ Quantum ESPRESSO 7.6 (functional supplied from outside, same pseudopotential and
 The SCH-SI model takes Gaussian-smeared orbital gradients and Gaussian-filtered second derivatives of the density. Its potential contains an operator in which the
 Gaussian's width varies from point to point: it is neither multiplicative nor diagonal in q.
 
-**Definitions** (Hartree units, one spin; f_i the occupations in [0, 1] with the k weights; a = a(ρ) the width function of `xchole.core.gaussian_filter`; ψ = Ω^(−1/2) Σ_q c(q) e^{iqr}, q = k + G):
+**Definitions** (Hartree units, one spin; f_i the occupations in [0, 1] with the k weights; a = a(ρ) the width that the functional supplies; ψ = Ω^(−1/2) Σ_q c(q) e^{iqr}, q = k + G):
 
     G_c ψ(r) = Ω^(−1/2) Σ_q i q_c exp[−q²/(8 a(r))] c(q) e^{iqr},      c = x, y, z
     p_c = 2 Σ_i f_i Re ψ_i* G_c ψ_i,      t = ½ Σ_i f_i Σ_c |G_c ψ_i|²
@@ -131,10 +131,10 @@ same basis (an energy curve) take one kernel: `System(..., kernel=result["kernel
 
 **Precision.** The smeared fields (S_m ψ, G ψ, the transpose) are in single precision, everything else, the sums over bands included, in double (`SmearedGradient.dtype`).
 
-**metaVV10** (`metavv10.py`; model: `xchole.metavv10`, reports/metaVV10 of xcHoleModelMeta). `NAME+metaVV10(b)` adds the dispersion term to any functional. Its double
-integral over the crystal, all images included, is a sum of about 60 Fourier convolutions: with c = κ/ω₀ the pair function is a product of three simple poles
-in u², whose transform is analytic, and it is separated in (n, ω₀) as the filters above. A term is left out when it is below 1e-5 of the local energy density β n.
-∇n in ω₀ and y is the point gradient of n; J (polarized densities only) takes the functional's own gradient and τ, so no further orbital transforms are needed.
+**VV10-type pair integrals** (`pairs.py`). ∫ Φ(r, r′) f(r′) dr′ over the crystal, all images included, for the pair function of VV10 with ω₀ and κ supplied by the functional,
+is a sum of about 60 Fourier convolutions: with c = κ/ω₀ the pair function is a product of three simple poles in u², whose transform is analytic, and it is separated in (n, ω₀)
+as the filters above. A term is left out when it is below 1e-5 of the local energy density. The formulas of metaVV10 are in `xchole.metavv10`, its use of this kernel in
+`xchole.planewave`.
 
 **Transforms.** G_c ψ is formed by a 2D FFT over a₂, a₃ of the planes of the first index that the sphere fills, and one loop over planes and terms along a₁; the
 transpose likewise. It is the same discrete sum as 3D FFTs. The loop's cost grows with the number of points along a₁, so the shortest lattice vector goes first.
@@ -151,18 +151,18 @@ structures, gaps from extra bands) need the full operator (`System.apply`) or a 
 **Cost per band.** One application of the full H: 2 + 6M FFTs (3M to form G_c ψ, 3M for the transpose, 2 for the local part); a local meta-GGA in this code: 8. The density step:
 2 + 3M FFTs, once per SCF step. ∂p/∂a and ∂t/∂a come from the same transforms with u_m′(a) in place of u_m(a).
 
-**Adding a functional.** Solver, mixing and device kernels know no functional; everything special to a model is one object (`planewave/functionals.py`), made by a factory
-`f(cell)`:
+**Adding a functional.** The solver, the mixing and the device kernels know no functional; everything special to a model is one object (`planewave/functionals.py`), made
+by a factory `f(cell)`:
 
 - `kernel`: the class of its orbital gradient G: `rank`, `u(a)`, `v(q2)`, `dtype`, `compress` (whether H uses the compressed form), and optionally `fitted`. Existing:
   `SmearedGradient` and `PointGradient` (rank 1; full H, double precision).
-- `width(rho)`: the width of G at every grid point (ones for the point gradient).
-- the call `f(spins)`: E_xc and per spin (v_ρ, v_p, v_t), from ρ, p, t, ∂p/∂a, ∂t/∂a.
+- `width(rho)`: the width of G at every grid point, up to `kernels.A_MAX` (ones for the point gradient). The functional chooses it.
+- the call `f(spins)`: E_xc and per spin (v_ρ, v_p, v_t), from ρ, p, t, ∂p/∂a, ∂t/∂a. It uses `DensityFilter(cell, width)`, `PairKernel(cell, b)` and `over_points` as it needs them; they share the work
+  over the processes, and every process gets the whole result.
 
-A libxc functional needs one name in `FUNCTIONALS`. A model of the smeared ingredients subclasses `SmearedFunctional` and writes `energy(spins, Hn)`: E_xc and its derivatives
-in (ρ, g, τ, Δρ, H) of each spin and in the filtered Hessian and gradient of the total density; the filters, the smearing and the chain rule are inherited. The factory is
-passed to `System`, or entered in `FUNCTIONALS` to be known to the command line; an unknown name raises. `tests/test_planewave.py` defines one functional of
-each kind inside the test and checks H against finite differences and a self-consistent run.
+The factory is passed to `System`, or a package makes names known when it is imported, `register(functionals={name: factory}, terms={name: make})`; a term, `NAME+TERM(numbers)`, is added to any functional. A
+libxc functional needs one name in `functional/libxc.py`. `tests/toys.py` has a functional of each kind. The hole model and metaVV10 are registered by `xchole.planewave` of xcHoleModelMeta, which the benchmark
+layer imports; the solver imports nothing of xchole and runs without it (a test checks this).
 
 Not in the contract yet: point and smeared p, t in one functional (two gradient kernels), a second width (for example one of the total density), a dependence on orbitals
 beyond p and t.
@@ -170,14 +170,11 @@ beyond p and t.
 **Density filter.** H_ij(r) = ∫ [∂_i∂_j g_A](r − r′) ρ(r′) dr′ with A = a(r) + a(r′): exp[−q²/(4A)] = Σ_mn u_m(a(r)) K_mn(q) u_n(a(r′)) with the same construction (about 25
 terms). It is evaluated on the FFT grid once per SCF step per spin density, and once for the total density (which also needs the filtered gradient).
 
-**Reference case for another implementation:** `tests/planewave_reference.py` (definition) and `tests/data/planewave_reference.json`: fcc Al, 30 Ry, one k-point, four
-orbitals given in closed form; energies by term, ρ, a, p, t and the potentials at three grid points, and H ψ at six G vectors, for PBE, r²SCAN and SCH-SI.
-
 ## 5. Tests
 
 `pytest` (laptop, under a minute; tests that need a pseudopotential file or a GPU are skipped without it): kernels and filters against direct sums; H against finite
-differences of the discrete energy, for each kind of functional and one or two spins; the compressed operator; symmetry; device against host; functionals defined inside
-the test; the stored reference case; libxc derivatives; the pseudopotential module; the benchmark layer from the command line to the table.
+differences of the discrete energy, for each kind of functional and one or two spins; the pair kernel against a direct sum; the compressed operator; symmetry; device against host; several
+processes against one; the tests of the hole model in the solver are in xcHoleModelMeta, `tests/planewave`; libxc derivatives; the pseudopotential module; the benchmark layer from the command line to the table.
 
 ## 6. Open questions
 

@@ -60,7 +60,7 @@ clock("Davidson, 6 expansions, one k-point", lambda: s.solve(o, pot, 1e-12, 6, n
 clock("fields (all k-points)", lambda: s.fields(f), len(s.k) * nb, 2)
 clock("exchange-correlation call", lambda: s.xc(sp), 1, 3)
 if hasattr(s.xc, "filter"):                                                     # its parts, one spin density
-    from xchole.core.gaussian_filter import laplacian
+    from xchole.core.gaussian_filter import laplacian                          # the parts of xchole.planewave's SmearedFunctional
     x, F = sp[0], s.xc.filter
     clock("  density filter", lambda: F.forward(x["rho"]))
     clock("  density filter with the gradient", lambda: F.forward(2 * x["rho"], first=True))

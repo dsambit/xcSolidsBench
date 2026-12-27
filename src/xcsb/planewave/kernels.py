@@ -1,4 +1,4 @@
-"""The model's smeared quantities in plane waves (formulation of xcHoleModelMeta, sections on the filtered first and second derivatives).
+"""Gaussian-smeared orbital gradients and Gaussian-filtered derivatives of the density in plane waves, for a width a(rho) that the functional supplies.
 
 A Gaussian of exponent b multiplies the plane wave exp(iqr) by exp(-q^2/(4b)). With widths that vary in space every kernel is separated,
 
@@ -13,25 +13,28 @@ from __future__ import annotations
 import copy
 
 import numpy as np
-from xchole.core.gaussian_filter import C_WIDTH, GROW, STEP, WIDTH_TOL, _spline, bspline, width_grad
 
 from .device import host
+from .splines import bspline, spline
 
 A0 = 0.01                # numerical: offset of the width lattice (bohr^-2); narrower widths (densities below 3e-5) are resolved less and carry nothing
 TOL = 1e-6               # numerical: singular values left out (relative)
-A_FINE = 100.0           # the lattice grows by GROW above it; the widths of densities up to about 25 bohr^-3 per spin lie below
+STEP = float(np.log(1.45))  # numerical: spacing of the lattice in ln(a + A0)
+A_FINE = 100.0           # above it the spacing grows by the factor GROW; the widths of densities up to about 25 bohr^-3 per spin lie below
+GROW = 1.3
+A_MAX = 7.5e4            # the largest width a functional may use (bohr^-2)
 
 
 class Widths:
-    """The B-splines of the width a in [0, c X/2]."""
+    """The B-splines of the width a in [0, A_MAX]."""
 
     def __init__(self):
-        t, d, end = [np.log(A0)], STEP, np.log(0.5 * C_WIDTH * WIDTH_TOL + A0)
+        t, d, end = [np.log(A0)], STEP, np.log(A_MAX + A0)
         while t[-1] < end:
             d *= GROW if t[-1] > np.log(A_FINE) else 1.0
             t.append(t[-1] + d)
         self.nodes, self.nb = np.maximum(np.exp(t) - A0, 0.0), len(t)
-        self.knots, self.coef = _spline(np.array(t))
+        self.knots, self.coef = spline(np.array(t))
 
     def compress(self, table):
         """(P (rank, basis), the factors' node coefficients (rank, node)) of a kernel given at the nodes and a sample of its other arguments."""
@@ -109,11 +112,13 @@ class PointGradient:
 
 
 class DensityFilter:
-    """H_ij(r) = int [d_i d_j g_A](r - r') rho(r') dr', A = a(r) + a(r'), and with first=True the filtered gradient; the transpose."""
+    """H_ij(r) = int [d_i d_j g_A](r - r') rho(r') dr', A = a(r) + a(r'), and with first=True the filtered gradient; the transpose.
+    width(rho) -> (a, da/drho). The terms m are dealt over the processes of cell.comm; each evaluates its own ones, and
+    every process gets the whole result."""
     PAIRS = ((0, 0), (0, 1), (0, 2), (1, 1), (1, 2), (2, 2))
 
-    def __init__(self, cell):
-        self.cell, self.W = cell, Widths()
+    def __init__(self, cell, width):
+        self.cell, self.width, self.W = cell, width, Widths()
         xp, x = cell.xp, self.W.nodes
         q2, inverse = np.unique(np.round(host(cell.q2), 9), return_inverse=True)
         A = x[:, None] + x[None]
@@ -128,35 +133,39 @@ class DensityFilter:
         q = cell.q
         self.second = xp.stack([-q[i] * q[j] for i, j in self.PAIRS]) * cell.inside
 
-    def _kernel(self, S):
-        """sum_n K_mn S_n, in slices of reciprocal space."""
-        xp, out = self.cell.xp, self.cell.xp.empty_like(S)
-        for i in range(0, S.shape[1], 65536):
-            out[:, i:i + 65536] = xp.einsum("mnq,nq->mq", self.K[:, :, self.shell[i:i + 65536]], S[:, i:i + 65536])
-        return out
-
     def _symbols(self, rows):
         return [self.second[c] for c in range(6)] + [1j * self.cell.q[c] * self.cell.inside for c in range(rows - 6)]
 
     def forward(self, rho, first=False):
         """(H (6 or 9, n), state)."""
-        xp, rows = self.cell.xp, 9 if first else 6
-        a, ar = width_grad(rho, xp)
-        u, du = self.W.factors(self.P, a, xp)
-        T = self._kernel(self.cell.to_q(u * rho))
-        H, dH = xp.empty((rows, a.size)), xp.empty((rows, a.size))                                   # dH: the derivative in the width at r
+        xp, comm, rows = self.cell.xp, self.cell.comm, 9 if first else 6
+        a, ar = self.width(rho)
+        u, du = self.W.factors(self.P[comm.own], a, xp)
+        T = convolve(self.cell, self.K, self.shell, self.cell.to_q(u * rho))
+        H = xp.empty((2, rows, a.size))                                                              # H and its derivative in the width at r
         for c, s in enumerate(self._symbols(rows)):
             h = self.cell.to_r(s * T)
-            H[c], dH[c] = (u * h).sum(0), (du * h).sum(0)
+            H[0, c], H[1, c] = (u * h).sum(0), (du * h).sum(0)
+        H, dH = comm.total(H)
         return H, (rho, ar, u, du, dH)
 
     def adjoint(self, state, e):
         """v_rho: sum_c e_c dH_c = v_rho drho."""
         rho, ar, u, du, dH = state
-        S = 0
-        for c, s in enumerate(self._symbols(len(e))):
-            S = S + s.conj() * self.cell.to_q(u * e[c])
-        Q = self.cell.to_r(self._kernel(S))
-        va = (e * dH).sum(0) + rho * (du * Q).sum(0)
-        return (u * Q).sum(0) + va * ar
+        S = sum(s.conj() * self.cell.to_q(u * e[c]) for c, s in enumerate(self._symbols(len(e))))
+        Q = self.cell.to_r(convolve(self.cell, self.K, self.shell, S))
+        uQ, dQ = self.cell.comm.total(self.cell.xp.stack([(u * Q).sum(0), (du * Q).sum(0)]))
+        return uQ + ((e * dH).sum(0) + rho * dQ) * ar
 
+
+def convolve(cell, K, shell, own):
+    """The own terms m (m, q) of sum_n K_mn(q) S_n(q) from the own terms of S; K (m, n, shell), shell: the shell of every q. In slices of
+    reciprocal space."""
+    xp, comm = cell.xp, cell.comm
+    S = xp.zeros((K.shape[1],) + own.shape[1:], own.dtype)
+    S[comm.own] = own
+    S, K = comm.total(S), K[comm.own]
+    out = xp.empty((len(K), S.shape[1]), S.dtype)
+    for i in range(0, S.shape[1], 65536):
+        out[:, i:i + 65536] = xp.einsum("mnq,nq->mq", K[:, :, shell[i:i + 65536]], S[:, i:i + 65536])
+    return out
