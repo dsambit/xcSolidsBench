@@ -99,8 +99,8 @@ def test_the_compressed_operator_is_hermitian_and_exact_on_its_bands():
 def test_device_and_host_agree(dtype, tol):
     """Fields, energy and H psi of the same orbitals; the energy density part of the model runs on the host in both (r2SCAN)."""
     cp, out = pytest.importorskip("cupy"), []
-    if not cp.cuda.runtime.getDeviceCount():
-        pytest.skip("no GPU")
+    if not cp.cuda.is_available():                                                # cupy without a visible device raises when asked for their number
+        pytest.skip("no visible GPU")
     from xcsb.planewave.device import host
     c0, a = None, None
     for xp in (np, cp):

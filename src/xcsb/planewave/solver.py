@@ -372,16 +372,12 @@ def scf(sys, tol=1e-6, maxiter=60, beta=0.8, depth=8, log=print):
             x = y.copy()                                    # the start has a V only: its difference is damped like every other one
             x[:, 0] = V
         r = y - x
-        shift = float((w[:, 0] * r[:, 0]).sum() / w[:, 0].sum())               # the constant in V changes no orbital: that of V_out is taken over, not
-        x[:, 0] += shift                                                      # mixed (in a slab it follows the vacuum, where v_xc settles last)
-        r[:, 0] -= shift
-        h["shift"], h["fermi"], eps = shift, h["fermi"] + shift, eps + shift
         res = h["residual"] = mix.norm(r, w)
         h["residual_shares"] = mix.shares(r, w, rho)
         last = r
         x = x if res < tol else mix.step(x, r, w, rho)
         hist.append(h)
-        log(f"{it:3d}  E {E['total']:.9f} Ha  residual {res:.2e} Ha  shift {shift:+.1e}  dN {h.get('dN', np.nan):.1e}  bands {h['band_residual']:.0e}"
+        log(f"{it:3d}  E {E['total']:.9f} Ha  residual {res:.2e} Ha  dN {h.get('dN', np.nan):.1e}  bands {h['band_residual']:.0e}"
             f" ({h['davidson']})  {h['applied']} H, {h['seconds']:.2f} s (eigen {h['seconds_eigen']:.2f}, fields {h['seconds_fields']:.2f}, xc {h['seconds_xc']:.2f})")
         if not np.isfinite(E["total"]):
             status = "not finite"
@@ -395,7 +391,7 @@ def scf(sys, tol=1e-6, maxiter=60, beta=0.8, depth=8, log=print):
     full = 0.0                                                             # the residual of the occupied states with the uncompressed H
     for o, e, n in zip(sys.k, eps, nocc):
         for s in range(sys.nspin):
-            R = sys.apply(o, o.c[s], pots[s]) - xp.asarray(e[s] - shift)[:, None] * o.c[s]
+            R = sys.apply(o, o.c[s], pots[s]) - xp.asarray(e[s])[:, None] * o.c[s]
             full = max(full, float(xp.sqrt((xp.abs(R[:n[s]]) ** 2).sum(1)).max()))
     return dict(status=status, iterations=it, pots=pots, kernel=sys.G, full_residual=full, energies=E, history=hist, seconds=time.time() - t0, fields=sp, potential=new, residual=last,
                 eigenvalues=eps, occupations=f)
