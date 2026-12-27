@@ -10,8 +10,8 @@ import numpy as np
 
 from xcsb.bench import cases
 from xcsb.bench.run import build
-from xcsb.planewave import device
-from xcsb.planewave.solver import scf
+from nonlocalxcpw import device
+from nonlocalxcpw.solver import scf
 
 xp = device.array_module("--gpu" in sys.argv)
 for line in (a for a in sys.argv[1:] if a != "--gpu"):

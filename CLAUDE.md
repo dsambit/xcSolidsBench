@@ -1,12 +1,10 @@
 # xcSolidsBench
 
-Tests of exchange-correlation functionals in solids. Our own plane-wave solver `src/xcsb/planewave` is the primary and default code for every plane-wave
+Tests of exchange-correlation functionals in solids. Our own plane-wave solver nonlocalXCPW is the primary and default code for every plane-wave
 calculation (user 2026-12-27); the interface to Quantum ESPRESSO was removed. Design: DESIGN.md (authoritative; update it with every design change).
 
 ## Binding rules
-- The solver, the device kernels and the mixing never name or special-case a functional. A functional is one object with the contract of
-  `planewave/functionals.py`; all that depends on the device is in `planewave/device.py`.
-- `planewave` knows nothing of systems, cases or records; those are in `bench`.
+- The solver is the package `nonlocalxcpw` (repository nonlocalXCPW, with its own rules in CLAUDE.md there); it knows nothing of systems, cases or records, which are in `bench`.
 - Point functionals run with the full H in double precision. No tolerance is loosened for speed.
 - CLEAN ROOM (user 2026-11-10): written from the physics and from public sources and documentation. Never open, read, copy or adapt code from a collaborator's
   fork of the model repository or from any "scanfam" repository.

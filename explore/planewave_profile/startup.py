@@ -19,11 +19,11 @@ a = ap.parse_args()
 from jax import monitoring  # noqa: E402
 events = {}
 monitoring.register_event_duration_secs_listener(lambda k, d, **kw: events.setdefault((k, kw.get("fun_name", "")), []).append(d))
-from xcsb.planewave import device  # noqa: E402
-from xcsb.planewave.crystal import Crystal  # noqa: E402
+from nonlocalxcpw import device  # noqa: E402
+from nonlocalxcpw.crystal import Crystal  # noqa: E402
 import xchole.planewave  # noqa: E402, F401
-from xcsb.planewave.functionals import functional  # noqa: E402
-from xcsb.planewave.solver import System  # noqa: E402
+from nonlocalxcpw.functionals import functional  # noqa: E402
+from nonlocalxcpw.solver import System  # noqa: E402
 lap("imports")
 xp = device.array_module(a.gpu)
 cell = Crystal(20 * np.eye(3), np.zeros((0, 3)), [], 20.0, symmetry=False, xp=xp)

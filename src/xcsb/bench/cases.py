@@ -2,7 +2,7 @@
 
     SYSTEM FUNCTIONAL ECUT [a=4.05] [k=10x10x10] [moments=Ni:0.8] [smearing=0.01] [tol=1e-6] [maxiter=60]
 
-SYSTEM: a name of SYSTEMS; FUNCTIONAL: a name known to xcsb.planewave.functionals; ECUT: cutoff of the orbitals in Ry. The geometry of a system is set by
+SYSTEM: a name of SYSTEMS; FUNCTIONAL: a name known to nonlocalxcpw.functionals; ECUT: cutoff of the orbitals in Ry. The geometry of a system is set by
 its own numbers (Angstrom): a, the lattice constant; vacuum, the distance between the outermost metal planes of neighbouring slabs; h, the height of the adsorbed
 atoms above the outermost plane. k: Gamma-centred mesh. moments: starting moments (Bohr magnetons) by atom label, LABEL:M,LABEL:M, for a spin-polarized
 calculation, or none for one without spin. What is not given is the system's own. smearing: Gaussian width in Ry; tol: residual of the potential in Ha.

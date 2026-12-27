@@ -5,7 +5,7 @@ import sys
 import numpy as np
 
 from xcsb.__main__ import main
-from xcsb.planewave.kernels import SmearedGradient
+from nonlocalxcpw.kernels import SmearedGradient
 
 del SmearedGradient.fitted
 SmearedGradient.__init__.__defaults__ = (np, np.complex128)

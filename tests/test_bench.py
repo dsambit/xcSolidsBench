@@ -2,21 +2,24 @@
 import dataclasses
 import json
 import os
+import shutil
+import subprocess
+import sys
 
 import numpy as np
 import pytest
+from nonlocalxcpw.crystal import Crystal, Pseudo
+from nonlocalxcpw.functionals import functional
+from nonlocalxcpw.solver import System, scf
 
 from xcsb.__main__ import main
 from xcsb.bench import cases, tables
 from xcsb.bench import properties as P
 from xcsb.bench.eos import RY_BOHR3_TO_GPA, EOSError, bm3_fit
 from xcsb.bench.structures import BOHR_PER_ANGSTROM, neighbours
-from xcsb.planewave.crystal import Crystal, Pseudo
-from xcsb.planewave.functionals import functional
-from xcsb.planewave.solver import System, scf
 from xcsb.pseudo import PseudoError, check_element
 
-UPF = os.path.join(os.path.dirname(__file__), "..", "pseudo", "sg15-1.2", "Al_ONCV_PBE-1.2.upf")
+UPF = os.path.join(os.environ.get("XCSB_PSEUDO_DIR") or os.path.join(os.path.dirname(__file__), "..", "pseudo", "sg15-1.2"), "Al_ONCV_PBE-1.2.upf")
 needs_upf = pytest.mark.skipif(not os.path.exists(UPF), reason="the pseudopotential is not in the repository")
 
 
@@ -159,7 +162,7 @@ def test_a_list_runs_to_a_table(tmp_path, capsys):
     assert main(["run", "--list", str(tmp_path / "list"), "--out", str(out)]) == 1               # one of the two stops with an error, the other runs
     r = json.load(open(out / "Al_PBE_12_k2x2x2_tol0.0001.json"))
     assert r["status"] == "converged" and r["case"]["k"] == [2, 2, 2] and r["history"][-1]["residual"] < 1e-4
-    assert r["pseudopotentials"]["Al"]["sha256"] and set(r["commits"]) == {"xcsb", "xchole"} and np.isclose(r["energy_ry"], 2 * r["energies"]["total"])
+    assert r["pseudopotentials"]["Al"]["sha256"] and set(r["commits"]) == {"xcsb", "nonlocalxcpw", "xchole"} and np.isclose(r["energy_ry"], 2 * r["energies"]["total"])
     before = sorted((p.name, p.stat().st_mtime_ns) for p in out.iterdir())
     assert main(["run", "--list", str(tmp_path / "list"), "--out", str(out)]) == 0               # finished cases are not repeated
     assert before == sorted((p.name, p.stat().st_mtime_ns) for p in out.iterdir())
@@ -189,3 +192,24 @@ def test_magnetic_moments(tmp_path):
     assert abs(cell.w * m.sum()) < 1e-2 and cell.w * np.abs(m).sum() > 1.0
     with pytest.raises(ValueError):
         System(cell, {"Fe": Pseudo(FE)}, lambda c: functional("PBE", c), moments=[3.0, -3.0])
+
+
+MPIEXEC = shutil.which("mpiexec", path=os.path.dirname(sys.executable) + os.pathsep + os.environ.get("PATH", ""))
+
+
+@pytest.mark.skipif(MPIEXEC is None or "SLURM_JOB_ID" in os.environ, reason="no mpiexec, or a Slurm job")
+def test_an_error_on_one_rank_ends_all(tmp_path):
+    """The failing rank writes the record of the error; the launch ends instead of waiting for it; the same command then has nothing left to do."""
+    script = tmp_path / "fail.py"
+
+    def launch():
+        return subprocess.run([MPIEXEC, "-n", "2", sys.executable, str(script)], capture_output=True, text=True, timeout=300,
+                              env=dict(os.environ, OMP_NUM_THREADS="1", PYTHONPATH=os.pathsep.join(sys.path)))
+    script.write_text("import sys\nfrom xcsb.bench import run\nfrom nonlocalxcpw import parallel\nsolve = run.solve\n"
+                      "def broken(case, xp, log, kernel, comm, grid):\n    if comm.rank == 1:\n        raise ValueError('rank 1 stops')\n    comm.total(__import__('numpy').ones(3))\n"
+                      "run.solve = broken\nfrom xcsb.bench import cases\n"
+                      f"print(run.run([cases.parse('Al PBE 12')], {str(tmp_path / 'out')!r}, mpi=True))\n")
+    assert launch().returncode != 0
+    assert "rank 1 stops" in json.load(open(tmp_path / "out" / "Al_PBE_12.json"))["error"]
+    again = launch()
+    assert again.returncode == 0 and "has a record" in again.stdout

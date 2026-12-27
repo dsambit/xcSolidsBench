@@ -1,6 +1,6 @@
 # xcSolidsBench
 
-Tests of exchange-correlation functionals in solids with our own plane-wave solver, `xcsb.planewave`: self-consistent generalized Kohn-Sham calculations with
+Tests of exchange-correlation functionals in solids with our own plane-wave solver, nonlocalXCPW (package `nonlocalxcpw`): self-consistent generalized Kohn-Sham calculations with
 norm-conserving pseudopotentials, k-points, space-group symmetry and smearing, on the CPU (numpy) or a GPU (cupy). It runs libxc functionals (PBE, r2SCAN, TPSS), the SCH-SI hole model of
 xcHoleModelMeta, whose smeared orbital gradients no standard code offers, and any of them with the metaVV10 dispersion term.
 
@@ -17,15 +17,14 @@ Design, formulas and what comes next: [DESIGN.md](DESIGN.md).
 
 `python -m xcsb run --help` lists the systems and the options of a case. Each case leaves one self-describing JSON record; a case that has a record is not repeated.
 
-Requirements: numpy, scipy, jax, pyscf (libxc) and the package `xchole` of xcHoleModelMeta on the Python path; cupy for `--gpu`. Pseudopotentials (SG15):
+Requirements: numpy, scipy, jax, pyscf (libxc) and the packages `nonlocalxcpw` of nonlocalXCPW and `xchole` of xcHoleModelMeta on the Python path; cupy for `--gpu`. Pseudopotentials (SG15):
 `python scripts/fetch_pseudos.py pseudo/sg15-1.2 pseudo/MANIFEST.json`; another folder is given by `XCSB_PSEUDO_DIR`.
 
 On Perlmutter, a list of cases on one or four GPUs in one self-terminating allocation: `scripts/perlmutter/launch_planewave.sh` (arguments in its header).
 
-A new functional is one object with a small contract; the solver, its device kernels and the mixing stay as they are (DESIGN.md, Sec. 4b).
+A new functional is one object with a small contract; the solver, its device kernels and the mixing stay as they are (DESIGN.md of nonlocalXCPW).
 
 ## Layout
-- `src/xcsb/planewave/`: the solver
 - `src/xcsb/bench/`: cells, cases, runs and records, properties from records, tables
 - `src/xcsb/pseudopotentials/`: generation and tests of PBE pseudopotentials with a model core (density and kinetic energy density)
 - `reports/`: finished notes; `explore/`: explorations

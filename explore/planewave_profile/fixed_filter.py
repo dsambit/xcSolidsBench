@@ -3,7 +3,7 @@ counts. Same arguments; the converged energies must agree."""
 import sys
 
 from xcsb.__main__ import main
-from xcsb.planewave import solver
+from nonlocalxcpw import solver
 
 
 def fixed(cell, rho, r):

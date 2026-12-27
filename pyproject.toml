@@ -7,7 +7,7 @@ name = "xcsb"
 version = "0.0.1"
 description = "xcSolidsBench: solid-state tests of exchange-correlation functionals with our own plane-wave solver"
 requires-python = ">=3.11"
-dependencies = ["numpy", "scipy", "jax", "pyscf"]
+dependencies = ["numpy", "scipy", "jax", "pyscf", "nonlocalxcpw", "xchole"]
 
 [project.optional-dependencies]
 gpu = ["cupy"]

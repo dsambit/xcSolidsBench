@@ -3,7 +3,7 @@
 A record holds the case, the cell, the pseudopotential files, the commits and versions of the code, every iteration, the energies, the ranges of the
 inputs and of the potential, the residual by shells of |q| and planar averages along a3; no grid data. A case whose record exists is not repeated, and
 several processes (one per GPU) can work through one list: each line is locked by the process that runs it. Or the processes of an MPI launch share every
-case (planewave/parallel.py). A calculation that stops with an error leaves a record with status "failed" and the error, and the list goes on; with several
+case (nonlocalxcpw.parallel). A calculation that stops with an error leaves a record with status "failed" and the error, and the list goes on; with several
 processes on one case the error ends all of them, since the others would wait for ever, and the same command continues the list."""
 from __future__ import annotations
 
@@ -20,12 +20,12 @@ import traceback
 
 import numpy as np
 import xchole.planewave  # noqa: F401  makes SCH-SI and metaVV10 known to the solver
+from nonlocalxcpw import device, parallel
+from nonlocalxcpw.crystal import Crystal, Pseudo
+from nonlocalxcpw.device import host
+from nonlocalxcpw.functionals import functional
+from nonlocalxcpw.solver import System, scf
 
-from ..planewave import device, parallel
-from ..planewave.crystal import Crystal, Pseudo
-from ..planewave.device import host
-from ..planewave.functionals import functional
-from ..planewave.solver import System, scf
 from ..pseudo import check_element
 from .cases import Case
 
@@ -38,9 +38,10 @@ def commit(module):
 
 def provenance(case: Case, files: dict):
     import xcsb
+    import nonlocalxcpw
     import xchole
     x = case.structure
-    return dict(code="xcsb.planewave", case=dataclasses.asdict(case), commits=dict(xcsb=commit(xcsb), xchole=commit(xchole)),
+    return dict(code="nonlocalxcpw", case=dataclasses.asdict(case), commits=dict(xcsb=commit(xcsb), nonlocalxcpw=commit(nonlocalxcpw), xchole=commit(xchole)),
                 versions={p: importlib.metadata.version(p) for p in ("numpy", "scipy", "jax", "pyscf")}, host=platform.node(),
                 started=time.strftime("%Y-%m-%dT%H:%M:%S%z"), structure=dict(name=x.name, lattice_bohr=x.lattice.tolist(), labels=list(x.labels), frac=x.frac.tolist()),
                 pseudopotentials={e: {k: f[k] for k in ("file", "sha256", "z_valence")} for e, f in files.items()},

@@ -1,4 +1,4 @@
-"""Where a step of xcsb.planewave spends its time: seconds of its parts with the device's work finished after each, on the starting orbitals of one system.
+"""Where a step of nonlocalxcpw spends its time: seconds of its parts with the device's work finished after each, on the starting orbitals of one system.
 
     python explore/planewave_profile/run.py --system Al111x5 --ecut 100 [--kmesh 10 10 1] [--gpu]
 
@@ -9,7 +9,7 @@ import numpy as np
 
 from xcsb.bench.cases import Case
 from xcsb.bench.run import build
-from xcsb.planewave import device
+from nonlocalxcpw import device
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--system", default="Al111x5"); ap.add_argument("--ecut", type=float, default=100.0); ap.add_argument("--kmesh", type=int, nargs=3)
@@ -72,7 +72,7 @@ if hasattr(s.xc, "filter"):                                                     
     clock("  transposed filter with the gradient", lambda: F.adjoint(total, vn))
 if hasattr(s.xc, "pairs"):
     clock("  nonlocal part", lambda: s.xc.nonlocal_part(sp))
-from xcsb.planewave.solver import Anderson                                       # noqa: E402
+from nonlocalxcpw.solver import Anderson                                       # noqa: E402
 mix = Anderson(s, 0.8, 8)
 y, w = mix.pack(new), mix.weight(sp)
 number = iter(range(100))

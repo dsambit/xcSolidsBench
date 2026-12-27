@@ -14,7 +14,7 @@ from pathlib import Path
 
 import numpy as np
 
-from ..planewave.libxc import Libxc
+from nonlocalxcpw.libxc import Libxc
 from . import core, generate
 from .upf import data
 
