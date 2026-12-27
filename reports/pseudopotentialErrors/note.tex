@@ -1,0 +1,164 @@
+\documentclass[11pt]{article}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{lmodern,amsmath,amssymb,booktabs,graphicx,caption,microtype}
+\usepackage[T1]{fontenc}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\renewcommand{\topfraction}{0.9}\renewcommand{\bottomfraction}{0.8}\renewcommand{\textfraction}{0.07}\renewcommand{\floatpagefraction}{0.85}
+\captionsetup{font=small}
+\newcommand{\PS}{\mathrm{PS}}\newcommand{\Ae}{\mathrm{AE}}
+\title{Errors of PBE pseudopotentials with $\rho$ and $\tau$ core corrections}
+\author{}
+\date{27 December 2026}
+\begin{document}
+\maketitle
+
+\section{Question and answer}
+
+A functional of $\rho$, $\nabla\rho$ and $\tau$ is used with pseudopotentials made for PBE. How large is the error, and does a model core that carries both $\rho$ and
+$\tau$ reduce it? We test norm-conserving PBE pseudopotentials for Al, Mg, Si, O, Fe and Ni on single atoms, with r$^2$SCAN as the functional. No solid has been
+calculated with these files.
+
+\begin{itemize}
+\item \textbf{A $\rho+\tau$ core helps where core and valence overlap.} It lowers the largest error of Al from 429 to 213~meV, of Mg from 294 to 180~meV and of Si from
+138 to 91~meV. Not every state gains: Al $3s^2$ goes from $-30$ to 39~meV and Mg $3s^1$ from 69 to 123~meV.
+\item \textbf{A core with $\rho$ alone is worse than no core} in nearly all states of Al, Mg and Si. The same holds for the $\rho$ cores of the PseudoDojo inputs in
+most states of these atoms and of O.
+\item \textbf{For O, Fe, Ni and Al with 11 valence electrons the model core changes nothing} (less than 10~meV). A core soft enough for the plane-wave cutoff is too small
+to matter there.
+\item \textbf{Spin-polarized Fe is the largest open error:} $-378$~meV beyond PBE and $-646$~meV in all for four unpaired electrons. Even the exact core leaves most of
+it. It comes from the pseudized $3d$ orbital inside its core radius, so a pseudopotential made with the functional itself is not expected to remove it. The remedy to test is a smaller core
+radius.
+\item \textbf{Mg is not ready for use:} it has a ghost flag at 2.8~Ha and a poor $d$ channel.
+\end{itemize}
+
+\section{The pseudopotentials}
+
+\paragraph{Generation.} The files are made with our fork of ONCVPSP (\url{https://github.com/oncvpsp/oncvpsp}) from the PBE inputs of PseudoDojo
+(repository \href{https://github.com/PseudoDojo/ONCVPSP-PBE-PDv0.4}{ONCVPSP-PBE-PDv0.4}); both commits are recorded in \texttt{data.json}. With the original inputs the present ONCVPSP gives a bound ghost
+state for Al and Si. We raised the energy of the second $s$ projector (Table~\ref{tab:files}), which removes it.
+
+\paragraph{Model core.} Every core orbital that still has weight at a matching radius $r_m$ is kept beyond $r_m$ and continued inside by a smooth function,
+\begin{equation}
+R(r)=r^{l}\exp\!\big[P(r^2)\big],\qquad r<r_m .
+\end{equation}
+The polynomial $P$ has degree eight. Five of its coefficients match the value and four derivatives at $r_m$. The other four minimize the kinetic energy of the orbital in wave
+vectors beyond the pseudopotential's own cutoff. The core densities follow from these orbitals and their occupations $f_i$:
+\begin{equation}
+\rho_{\rm c}=\sum_i\frac{f_i}{4\pi}R_i^2,\qquad
+\tau_{\rm c}=\sum_i\frac{f_i}{8\pi}\Big[\Big(\frac{dR_i}{dr}\Big)^{2}+\frac{l_i(l_i+1)}{r^2}R_i^2\Big].
+\end{equation}
+Since $\rho_{\rm c}$ and $\tau_{\rm c}$ come from the same orbitals, $\tau\ge|\nabla\rho|^2/8\rho$ holds for the core alone and for core plus valence. The radius $r_m$ is the smallest
+core radius of the pseudopotential. Inside it the valence orbitals are pseudo orbitals, and there is no all-electron valence for the core to be consistent with.
+
+\begin{table}[h]\centering\small
+\caption{The files. $E_{\rm cut}$ is ONCVPSP's ``normal'' plane-wave cutoff; $r_c$ gives the smallest and largest core radius.}\label{tab:files}
+\input{tab_files}
+\end{table}
+
+\section{How the error is measured}
+
+\paragraph{Difference between two states.} Take the PBE orbitals of the reference atom, all-electron ($\Ae$) or pseudo ($\PS$), and keep them fixed. Changing the occupations or the spins of
+the valence shells changes the exchange-correlation energy by
+\begin{equation}
+\Delta E_{\rm xc}[F]=E_{\rm xc}[F;\text{state}]-E_{\rm xc}[F;\text{reference}] ,\label{eq:diff}
+\end{equation}
+for a functional $F$. The densities are spherical averages; $M$ denotes the number of unpaired electrons.
+
+\paragraph{Error beyond PBE.} A PBE pseudopotential is built so that PBE differences come out well. What r$^2$SCAN adds is
+\begin{equation}
+\delta=\big(\Delta E_{\rm xc}[\text{r}^2\text{SCAN}]-\Delta E_{\rm xc}[\text{PBE}]\big)_{\PS}-\big(\Delta E_{\rm xc}[\text{r}^2\text{SCAN}]-\Delta E_{\rm xc}[\text{PBE}]\big)_{\Ae}.\label{eq:beyond}
+\end{equation}
+To first order in the difference of the two functionals, $\delta$ is the error of an r$^2$SCAN total-energy difference in addition to that of the PBE one: the other energies
+are the same for the same orbitals.
+
+\paragraph{Nonlinear error.} The part of $\Delta E_{\rm xc}$ that is linear in the change of the occupations is a shift of the orbital energies, which a pseudopotential made with $F$
+itself would reproduce. We remove it,
+\begin{equation}
+\delta_{\rm nl}=\big(\Delta E_{\rm xc}[F]-\Delta E^{\rm lin}_{\rm xc}[F]\big)_{\PS}-\big(\Delta E_{\rm xc}[F]-\Delta E^{\rm lin}_{\rm xc}[F]\big)_{\Ae},\qquad F=\text{r}^2\text{SCAN},\label{eq:nl}
+\end{equation}
+and use $\delta_{\rm nl}$ as an estimate of what would remain with such a pseudopotential at the same core radii. For a spin polarization at fixed occupations the linear part vanishes, and
+$\delta_{\rm nl}$ is the whole error.
+
+\section{Results}
+
+\paragraph{Beyond PBE.} Figure~\ref{fig:errors} and Table~\ref{tab:beyond} give $\delta$. Al, Mg and Si have $2s$ and $2p$ core shells that reach into the valence. Without a core the largest errors are those of the spin-polarized states of Al and Mg.
+A $\rho$ core alone moves every one of these states except Si $3s^13p^3$ further up. Adding $\tau$ brings them back towards zero.
+
+\begin{figure}[h]\centering
+\includegraphics[width=0.95\textwidth]{fig_errors}
+\caption{Error $\delta$ of Eq.~(\ref{eq:beyond}) for three treatments of the core. The values are those of Table~\ref{tab:beyond}.}\label{fig:errors}
+\end{figure}
+
+\begin{table}[h]\centering\small
+\caption{Error $\delta$ beyond PBE, Eq.~(\ref{eq:beyond}), in meV. The all-electron column is the value itself, not an error. ``PseudoDojo'' is the $\rho$ core of the original input; the Al-sp input has none.
+``Exact core'' uses the all-electron core with the pseudo valence. SG15 has no core correction; its Al has 11 and its Mg 10 valence electrons.}\label{tab:beyond}
+\input{tab_beyond}
+\end{table}
+
+\paragraph{Why $\rho$ alone does harm.} Figure~\ref{fig:core} shows Al. At $r_m$ the core holds a fifth of the valence density but ten times its $\tau$. A meta-GGA reads the ratio of
+$\tau$ to $\rho$ as the kind of bonding region. A core with $\rho$ alone keeps the density and its steep gradient but removes the $\tau$ that belongs to them, which can even violate $\tau\ge|\nabla\rho|^2/8\rho$.
+
+\begin{figure}[h]\centering
+\includegraphics[width=0.95\textwidth]{fig_core}
+\caption{Al with 3 valence electrons: core and pseudo valence. The curves of the core leave the frame; the model core reaches 0.51~bohr$^{-3}$ in $\rho$ and 1.55~Ha\,bohr$^{-3}$ in $\tau$.}\label{fig:core}
+\end{figure}
+
+\paragraph{Compact cores.} For O, Al-sp, Fe-sp and Ni-sp the columns ``no core'' and ``$\rho+\tau$ core'' agree within 9~meV. The error is in the valence. The PseudoDojo core gives a small $\delta$ for Fe $M=4$, 31~meV, but
+the exact core gives $-241$~meV. The small value is therefore a cancellation between the core and the pseudized valence, and the same core makes O much worse.
+
+\paragraph{What a pseudopotential of the functional itself would leave.} Table~\ref{tab:nl} gives $\delta_{\rm nl}$. With the $\rho+\tau$ core all values of Al, Mg and Si are at most 66~meV, and O $2s^12p^5$ falls from 270 to 35~meV. The
+spin-polarized states of Fe and Ni do not improve: $-646$~meV for Fe $M=4$, 14\,\% of the all-electron value, and $-121$~meV for Ni $M=2$, 10\,\%. This points to the core radii, not to the functional
+the pseudopotential is made with.
+
+\begin{table}[h]\centering\small
+\caption{Nonlinear error $\delta_{\rm nl}$ of r$^2$SCAN, Eq.~(\ref{eq:nl}), in meV. Columns as in Table~\ref{tab:beyond}; the all-electron column is the nonlinear part itself.}\label{tab:nl}
+\input{tab_nonlinear}
+\end{table}
+
+\paragraph{PBE itself.} Table~\ref{tab:pbe} gives the self-consistent PBE excitation energies of the pseudo atom. The model core changes them by at most 6~meV. The largest errors are those of O, Fe $3d^74s^1$ and Ni $3d^94s^1$, and
+of He, whose excitation removes an electron at 27~eV.
+
+\begin{table}[h]\centering\small
+\caption{PBE excitation energies: all-electron value, and error of the pseudo atom in meV.}\label{tab:pbe}
+\input{tab_pbe}
+\end{table}
+
+\section{Scattering, ghosts and the density grid}
+
+\paragraph{Scattering.} Table~\ref{tab:scat} compares the logarithmic derivatives with the all-electron ones. They agree within 0.05 up to 3~Ha for $l\le2$, except for the $d$ channel of Mg. No file has a bound ghost state. Al and Mg keep a flag for a ghost at positive
+energy. The one of Al lies at 6.1~Ha, far above the occupied states; the one of Mg lies at 2.8~Ha.
+
+\begin{table}[h]\centering\small
+\caption{Largest difference (rad) of $\arctan$ of the logarithmic derivative between pseudo and all-electron atom, in the energy windows $-1$ to 1, 1 to 3 and 3 to 5~Ha.}\label{tab:scat}
+\input{tab_scattering}
+\end{table}
+
+\paragraph{Density grid.} The usual grid holds waves up to $4E_{\rm cut}$. Table~\ref{tab:grid} gives what is lost there. The core $\tau$ of Al, Mg and Si is harder than their valence, so these three may need a larger density cutoff. This has to be tested in a solid.
+
+\begin{table}[h]\centering\small
+\caption{Largest error in real space (atomic units) when a field is cut off at $4E_{\rm cut}$.}\label{tab:grid}
+\input{tab_grid}
+\end{table}
+
+\section{Limits of these tests}
+
+\begin{itemize}
+\item The r$^2$SCAN errors use frozen, spherically averaged PBE orbitals of free atoms. Equation~(\ref{eq:beyond}) is a first-order estimate, not a self-consistent r$^2$SCAN calculation.
+\item The SG15 files contain no all-electron orbitals. We made them again from the input printed in each file. The integrated difference of the valence density from the file is 0.002 to 0.08 electrons, so the SG15 columns are
+approximate.
+\item Our own functional has not been evaluated. Its smeared gradients need the core orbitals, which the files contain.
+\item Lattice constants, bulk moduli and moments with these files are still to be calculated.
+\end{itemize}
+
+\section{Consequences}
+
+\begin{enumerate}
+\item Use the $\rho+\tau$ core for Al and Si, and never a $\rho$ core alone with a functional of $\tau$.
+\item Test Al with 3 against Al with 11 valence electrons in bulk Al, at $4E_{\rm cut}$ and with a larger density cutoff.
+\item Replace Mg by a version with $2s$ and $2p$ in the valence.
+\item For Fe and Ni, test smaller core radii against the $M=2$ and $M=4$ states before any magnetic solid.
+\end{enumerate}
+
+\noindent The tables and figures are produced by \texttt{collect.py} and \texttt{make.py} in this folder.
+\end{document}
