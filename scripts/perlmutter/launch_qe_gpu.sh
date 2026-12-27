@@ -11,7 +11,7 @@ S=$RUN/code/xcSolidsBench
 [ -d $S ] || { git clone -q --shared --no-checkout $W/xcSolidsBench.git $S && git -C $S checkout -q --detach $XS; } || { log "REFUSED: xcSolidsBench $XS"; exit 1; }
 [ -f $S/$1 ] || { log "REFUSED: no $1 at $XS"; exit 1; }
 END=$(( $(date +%s) + ${WAIT_H:-6} * 3600 ))
-log "waiting for a free slot"
+log "waiting for a free slot (launcher pid $$ on $(hostname))"
 while Q=$(squeue --me -h -o %j) || Q=xcgpu_unknown; echo "$Q" | grep -q "^xcgpu_"; do
     [ $(date +%s) -gt $END ] && { log "STOP: no free slot"; exit 1; }
     sleep 300
