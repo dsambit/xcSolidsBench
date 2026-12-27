@@ -55,10 +55,11 @@ def _gauss(q2, a):
 
 
 class SmearedGradient:
-    """G psi = int [grad g_b](r - r') psi(r') dr' for |q| up to qmax."""
+    """G psi = int [grad g_b](r - r') psi(r') dr' for |q| up to qmax. dtype: the precision of the smeared fields (sums over bands are double)."""
+    compress = True                                       # H uses the compressed form of the gradient part (solver.System.compressed)
 
-    def __init__(self, qmax, xp=np):
-        self.xp, self.W = xp, Widths()
+    def __init__(self, qmax, xp=np, dtype=np.complex64):
+        self.xp, self.W, self.dtype = xp, Widths(), dtype
         q2 = np.concatenate([[0.0], np.geomspace(1e-4, qmax ** 2, 400)])
         self.P, self.D = self.W.compress(_gauss(q2[None], 2 * self.W.nodes[:, None]))
         self.rank = len(self.P)
@@ -72,8 +73,8 @@ class SmearedGradient:
 
 
 class PointGradient:
-    """The gradient itself: the kernel 1."""
-    rank = 1
+    """The gradient itself: the kernel 1. Point functionals run in the standard mode: the full H in every step, double precision."""
+    rank, compress, dtype = 1, False, np.complex128
 
     def __init__(self, qmax=None, xp=np):
         self.xp = xp

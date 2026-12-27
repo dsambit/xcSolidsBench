@@ -78,6 +78,7 @@ class System:
         self.xc = make(cell)
         self.G = self.xc.kernel(np.sqrt(2 * cell.ecut) * 1.0001, xp)
         z = [pseudos[e].z for e in cell.elements]
+        self.hamiltonian = self.compressed if self.G.compress else lambda o, c, pot: lambda x: self.apply(o, x, pot)
         self.nel, self.e_ion = sum(z), cell.ewald(z) if z else 0.0
         self.nbnd = nbnd or max(int(0.6 * self.nel + 0.5), int(0.5 * self.nel + 0.5) + 4)                            # as Quantum ESPRESSO, metals
         self.applied = 0                                                                                 # H applications, counted per band
@@ -113,22 +114,22 @@ class System:
 
     def _batches(self, nb):
         N = self.cell.shape
-        b = max(1, int(BATCH_GB * 1e9 / (16 * (2 * self.G.rank * len(self.planes) * N[1] * N[2] + 10 * self.cell.n))))
+        b = max(1, int(BATCH_GB * 1e9 / (np.dtype(self.G.dtype).itemsize * (2 * self.G.rank * len(self.planes) * N[1] * N[2] + 10 * self.cell.n))))
         return [slice(i, min(i + b, nb)) for i in range(0, nb, b)]
 
     def smeared(self, o, c, i, us):
         """[G_i psi (band, n)] with each of the factor sets us (u, or u and du/da), from one set of transforms: along a2 and a3 an FFT of the planes of the
         first index that the sphere fills, along a1 the sum over planes and terms in one loop."""
         xp, N, K = self.cell.xp, self.cell.shape, len(self.planes)
-        F = device.scatter(xp, o.iq[i] * c, o.v, o.plane_index, K * N[1] * N[2]).reshape(-1, len(c), K, N[1], N[2])
+        F = device.scatter(xp, o.iq[i] * c, o.v, o.plane_index, K * N[1] * N[2], self.G.dtype).reshape(-1, len(c), K, N[1], N[2])
         F = device.fft(xp, "ifftn", F, N[1:]).reshape(F.shape[:3] + (-1,))
-        F *= N[1] * N[2] / np.sqrt(self.cell.volume)
-        return device.synthesis(xp, F, us, self.E, self.planes)
+        F *= float(N[1] * N[2] / np.sqrt(self.cell.volume))
+        return device.synthesis(xp, F, [u.astype(F.real.dtype) for u in us], self.E.astype(F.dtype), self.planes)
 
     def smeared_adjoint(self, o, f, i, u):
         """G_i^+ f."""
         xp, N, K = self.cell.xp, self.cell.shape, len(self.planes)
-        F = device.fft(xp, "fftn", device.analysis(xp, f, u, self.E, self.planes).reshape(-1, len(f), K, N[1], N[2]), N[1:])
+        F = device.fft(xp, "fftn", device.analysis(xp, f, u.astype(f.real.dtype), self.E.astype(f.dtype), self.planes).reshape(-1, len(f), K, N[1], N[2]), N[1:])
         return -o.iq[i] * device.gather(xp, F.reshape(F.shape[:2] + (-1,)), o.v, o.plane_index) * (np.sqrt(self.cell.volume) / self.cell.n)
 
     def local(self, o, c, V):
@@ -164,7 +165,7 @@ class System:
         hermitian, and exact on Phi whatever the sign of W (the form X M^-1 X^+ of exact exchange needs a definite M). W is applied once; an
         eigenstate that Phi contains at self-consistency is an eigenstate of the full H (scf reports the residual with the full H)."""
         if pot["vp"] is None:
-            return lambda x: self.local(o, x, pot["V"])
+            return lambda x: self.apply(o, x, pot)
         X = self.smeared_operator(o, c, pot)
         M = X @ c.conj().T                                                                  # (i, j): <Phi_j|W|Phi_i>, bands are rows
         Y = X - 0.25 * (M + M.conj().T) @ c
@@ -238,7 +239,7 @@ class System:
         """Block Davidson for the lowest bands of H at one k-point: up to `steps` expansions, until the residuals of the first nocc states are below tol."""
         xp, nb = self.cell.xp, self.nbnd
         V = o.c[s]
-        H = self.compressed(o, V, pot)
+        H = self.hamiltonian(o, V, pot)
         HV = H(V)
         for it in range(steps + 1):
             h = V.conj() @ HV.T

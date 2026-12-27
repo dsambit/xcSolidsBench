@@ -63,6 +63,7 @@ def test_hamiltonian_is_the_derivative_of_the_energy(name, nspin):
     """E_xc + E_H + the kinetic energy of three orbitals per spin at two k-points along random directions."""
     cell = Crystal(LAT, np.zeros((0, 3)), [], 3.0, kmesh=(2, 1, 1), symmetry=False)
     s = System(cell, {}, lambda c: functional(name, c), nspin=nspin, nbnd=3, seed=1)
+    s.G.dtype = np.complex128                                                                # the default of the smeared part is single precision
     f = np.array([[[1.0, 0.8, 0.3]] * nspin] * len(s.k)) * cell.kweights[:, None, None]
     if nspin == 2:
         f[:, 1] *= 0.6
@@ -85,6 +86,7 @@ def test_hamiltonian_is_the_derivative_of_the_energy(name, nspin):
 def test_the_compressed_operator_is_hermitian_and_exact_on_its_bands():
     cell, rng = Crystal(LAT, np.zeros((0, 3)), [], 3.0, kmesh=(2, 1, 1), symmetry=False), np.random.default_rng(3)
     s = System(cell, {}, lambda c: functional("SCH-SI", c), nbnd=3, seed=1)
+    s.G.dtype = np.complex128
     p = s.evaluate(np.ones((len(s.k), 1, 3)) * cell.kweights[:, None, None])[2][0]
     p, o = dict(p, u=s.G.u(p["a"])[0]), s.k[1]
     phi = np.linalg.qr(o.c[0].T)[0].T
@@ -94,7 +96,8 @@ def test_the_compressed_operator_is_hermitian_and_exact_on_its_bands():
     assert abs(np.vdot(x[0], Hx[1]) - np.vdot(Hx[0], x[1])) < 1e-11 * abs(np.vdot(x[0], Hx[0]))
 
 
-def test_device_and_host_agree():
+@pytest.mark.parametrize("dtype,tol", [(np.complex128, 1e-12), (np.complex64, 3e-6)])
+def test_device_and_host_agree(dtype, tol):
     """Fields, energy and H psi of the same orbitals; the energy density part of the model runs on the host in both (r2SCAN)."""
     cp, out = pytest.importorskip("cupy"), []
     if not cp.cuda.runtime.getDeviceCount():
@@ -104,7 +107,7 @@ def test_device_and_host_agree():
     for xp in (np, cp):
         cell = Crystal(LAT, np.zeros((0, 3)), [], 5.0, kmesh=(2, 1, 1), symmetry=False, xp=xp)
         s = System(cell, {}, lambda c: functional("r2SCAN", c), nbnd=5, seed=1)
-        s.G = SmearedGradient(np.sqrt(10.0) * 1.0001, xp)                                        # the smeared operator with a given width
+        s.G = SmearedGradient(np.sqrt(10.0) * 1.0001, xp, dtype)                                   # the smeared operator with a given width
         a = xp.asarray(np.exp(np.random.default_rng(5).normal(size=cell.n)))
         c0 = c0 or [host(o.c) for o in s.k]
         for o, c in zip(s.k, c0):
@@ -114,7 +117,7 @@ def test_device_and_host_agree():
         pot = dict(V=f["rho"], vp=f["p"], vt=f["t"], u=s.G.u(a)[0])
         out.append([host(f[k]) for k in ("p", "t", "dp", "dt")] + [host(s.apply(o, o.c[0], pot)) for o in s.k])
     for x, y in zip(*out):
-        assert np.abs(x - y).max() < 1e-12 * np.abs(x).max()
+        assert np.abs(x - y).max() < tol * np.abs(x).max()
 
 
 def test_the_thomas_fermi_step():

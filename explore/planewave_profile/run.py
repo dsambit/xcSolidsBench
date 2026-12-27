@@ -17,14 +17,14 @@ from xcsb.pseudo import check_element
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--system", default="Al111x5"); ap.add_argument("--ecut", type=float, default=100.0); ap.add_argument("--kmesh", type=int, nargs=3)
-ap.add_argument("--gpu", action="store_true")
+ap.add_argument("--gpu", action="store_true"); ap.add_argument("--functional", default="SCH-SI")
 a = ap.parse_args()
 xp = device.array_module(a.gpu)
 make, k = SYSTEMS[a.system]
 x = make()
 el = [x.elements[lab] for lab in x.labels]
 cell = Crystal(x.lattice, x.frac, el, a.ecut / 2, a.kmesh or k, xp)
-s = System(cell, {e: Pseudo(check_element(e, os.environ["XCSB_PSEUDO_DIR"])["path"]) for e in dict.fromkeys(el)}, lambda c: functional("SCH-SI", c))
+s = System(cell, {e: Pseudo(check_element(e, os.environ["XCSB_PSEUDO_DIR"])["path"]) for e in dict.fromkeys(el)}, lambda c: functional(a.functional, c))
 o, M, nb, N = s.k[-1], s.G.rank, s.nbnd, cell.shape
 print(f"{a.system} {a.ecut:g} Ry: grid {N}, {len(s.k)} k, {nb} bands, rank {M}, batches of {s._batches(nb)[0].stop} bands", flush=True)
 
@@ -44,13 +44,14 @@ c, n = o.c[0][:b], M * b
 f = xp.ones((n,) + N, complex)
 clock("3D FFT of the whole box, in place", lambda: device.fft(xp, "ifftn", f, N), n)
 del f
-u, du = s.G.u(xp.full(cell.n, 1.0))
+u, du = [x.astype(s.G.dtype(0).real.dtype) for x in s.G.u(xp.full(cell.n, 1.0))]
+E = s.E.astype(s.G.dtype)
 KL = K * N[1] * N[2]
-F = clock("scatter", lambda: device.scatter(xp, c, o.v, o.plane_index, KL), n).reshape(M, b, K, N[1], N[2])
+F = clock("scatter", lambda: device.scatter(xp, c, o.v, o.plane_index, KL, s.G.dtype), n).reshape(M, b, K, N[1], N[2])
 F = clock("2D FFT of the filled planes", lambda: device.fft(xp, "ifftn", F, N[1:]), n).reshape(M, b, K, -1)
-g, = clock("synthesis, one set", lambda: device.synthesis(xp, F, [u], s.E, s.planes), n)
-g, g1 = clock("synthesis, two sets", lambda: device.synthesis(xp, F, [u, du], s.E, s.planes), n)
-F = clock("analysis", lambda: device.analysis(xp, g, u, s.E, s.planes), n).reshape(M, b, -1)
+g, = clock("synthesis, one set", lambda: device.synthesis(xp, F, [u], E, s.planes), n)
+g, g1 = clock("synthesis, two sets", lambda: device.synthesis(xp, F, [u, du], E, s.planes), n)
+F = clock("analysis", lambda: device.analysis(xp, g, u, E, s.planes), n).reshape(M, b, -1)
 clock("gather", lambda: device.gather(xp, F, o.v, o.plane_index), n)
 del F
 psi, w, z = s._to_r(o, c), xp.ones(b), [xp.zeros(cell.n) for _ in range(4)]
