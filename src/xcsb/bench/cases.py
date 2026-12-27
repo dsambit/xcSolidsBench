@@ -1,11 +1,12 @@
 """The systems of the bench, and one calculation as one line of text, on the command line and in list files:
 
-    SYSTEM FUNCTIONAL ECUT [a=4.05] [k=10x10x10] [moments=Ni:0.8] [smearing=0.01] [tol=1e-6] [maxiter=60]
+    SYSTEM FUNCTIONAL ECUT [a=4.05] [k=10x10x10] [moments=Ni:0.8] [smearing=0.01] [pseudo=sg15-1.2] [tol=1e-6] [maxiter=60]
 
 SYSTEM: a name of SYSTEMS; FUNCTIONAL: a name known to nonlocalxcpw.functionals; ECUT: cutoff of the orbitals in Ry. The geometry of a system is set by
 its own numbers (Angstrom): a, the lattice constant; vacuum, the distance between the outermost metal planes of neighbouring slabs; h, the height of the adsorbed
 atoms above the outermost plane. k: Gamma-centred mesh. moments: starting moments (Bohr magnetons) by atom label, LABEL:M,LABEL:M, for a spin-polarized
-calculation, or none for one without spin. What is not given is the system's own. smearing: Gaussian width in Ry; tol: residual of the potential in Ha.
+calculation, or none for one without spin. What is not given is the system's own. smearing: Gaussian width in Ry; pseudo: the set of
+pseudopotentials (xcsb.pseudo); tol: residual of the potential in Ha.
 
 A number of the geometry can be a list, a=3.9,4.0,4.1, or a range START:STOP:NUMBER, a=3.9:4.1:5. The line is then a curve: its points are computed one after
 the other with the gradient kernel fitted in the first one."""
@@ -88,6 +89,7 @@ class Case:
     k: tuple | None = None
     moments: dict | None = None        # by label; {}: without spin; None: the system's own
     smearing: float = 0.01             # Ry
+    pseudo: str = "sg15-1.2"           # the set of pseudopotentials
     tol: float = 1e-6                  # Ha
     maxiter: int = 60
 
@@ -114,7 +116,7 @@ class Case:
         more = [(f"{g}{x:.6g}", x != s.geometry[g]) for g, x in self.geometry.items()]
         more += [("k" + "x".join(map(str, self.k)), self.k != s.kmesh),
                  ("-".join(["moments"] + [f"{lab}{m:g}" for lab, m in self.moments.items()]) if self.moments else "nospin", self.moments != s.moments),
-                 (f"smearing{self.smearing:g}", self.smearing != d.smearing), (f"tol{self.tol:g}", self.tol != d.tol), (f"maxiter{self.maxiter}", self.maxiter != d.maxiter)]
+                 (f"smearing{self.smearing:g}", self.smearing != d.smearing), (self.pseudo, self.pseudo != d.pseudo), (f"tol{self.tol:g}", self.tol != d.tol), (f"maxiter{self.maxiter}", self.maxiter != d.maxiter)]
         return "_".join([self.system, self.functional, f"{self.ecut:g}"] + [t for t, on in more if on])
 
 
@@ -125,7 +127,7 @@ def _values(text):
     return [float(x) for x in text.split(",")]
 
 
-READ = dict(k=lambda t: tuple(int(n) for n in t.split("x")), smearing=float, tol=float, maxiter=int,
+READ = dict(k=lambda t: tuple(int(n) for n in t.split("x")), smearing=float, pseudo=str, tol=float, maxiter=int,
             moments=lambda t: {} if t == "none" else {lab: float(m) for lab, m in (x.split(":") for x in t.split(","))})
 
 

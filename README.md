@@ -18,7 +18,7 @@ Design, formulas and what comes next: [DESIGN.md](DESIGN.md).
 `python -m xcsb run --help` lists the systems and the options of a case. Each case leaves one self-describing JSON record; a case that has a record is not repeated.
 
 Requirements: numpy, scipy, jax, pyscf (libxc) and the packages `nonlocalxcpw` of nonlocalXCPW and `xchole` of xcHoleModelMeta on the Python path; cupy for `--gpu`. Pseudopotentials (SG15):
-`python scripts/fetch_pseudos.py pseudo/sg15-1.2 pseudo/MANIFEST.json`; another folder is given by `XCSB_PSEUDO_DIR`.
+`python scripts/fetch_pseudos.py pseudo/sg15-1.2 pseudo/MANIFEST.json`; `XCSB_PSEUDO_DIR` names another folder of sets.
 
 On Perlmutter, a list of cases on one or four GPUs in one self-terminating allocation: `scripts/perlmutter/launch_planewave.sh` (arguments in its header).
 

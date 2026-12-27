@@ -1,4 +1,4 @@
-"""The pseudopotential files and their checks: norm-conserving, no nonlinear core correction, sha256 = manifest."""
+"""The sets of pseudopotentials and the checks of their files: norm-conserving, sha256 = manifest."""
 from __future__ import annotations
 
 import hashlib
@@ -7,16 +7,17 @@ import os
 import re
 
 FOLDER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "pseudo")
-MANIFEST = os.path.join(FOLDER, "MANIFEST.json")
 
 
 class PseudoError(RuntimeError):
     pass
 
 
-def manifest(path: str | None = None) -> dict:
-    p = path or os.environ.get("XCSB_PSEUDO_MANIFEST") or MANIFEST
-    return json.load(open(p))
+def manifest(family: str) -> dict:
+    path = os.path.join(FOLDER, "MANIFEST.json" if family == "sg15-1.2" else f"MANIFEST-{family}.json")
+    if not os.path.exists(path):
+        raise PseudoError(f"no set of pseudopotentials {family!r} ({path})")
+    return json.load(open(path))
 
 
 def upf_header(path: str) -> dict:
@@ -28,14 +29,15 @@ def upf_header(path: str) -> dict:
             "z_valence": float(attr("z_valence")), "functional": attr("functional"), "relativistic": attr("relativistic")}
 
 
-def check_element(element: str, pseudo_dir: str | None = None, man: dict | None = None) -> dict:
-    """The manifest entry of `element` after checking its file (sha256, NC, no NLCC). Raises PseudoError. The files lie in pseudo_dir, by default
-    $XCSB_PSEUDO_DIR or pseudo/sg15-1.2 of the repository."""
-    pseudo_dir = pseudo_dir or os.environ.get("XCSB_PSEUDO_DIR") or os.path.join(FOLDER, "sg15-1.2")
-    man = man or manifest()
-    if element not in man["files"]:
-        raise PseudoError(f"{element}: not in the pseudopotential manifest ({man['family']} {man['version']})")
-    entry = man["files"][element]
+def check_element(element: str, family: str = "sg15-1.2", root: str | None = None) -> dict:
+    """The manifest entry of `element` in a set of pseudopotentials after checking its file (sha256, norm-conserving). Raises PseudoError. The files of a set
+    lie in the folder of its name under root, by default $XCSB_PSEUDO_DIR or pseudo/ of the repository. An element is found by its symbol, or by the only
+    name that begins with it (Fe-sp)."""
+    pseudo_dir, man = os.path.join(root or os.environ.get("XCSB_PSEUDO_DIR") or FOLDER, family), manifest(family)
+    names = [n for n in man["files"] if n == element] or [n for n in man["files"] if n.split("-")[0] == element]
+    if len(names) != 1:
+        raise PseudoError(f"{element}: {len(names)} pseudopotentials in the set {family} ({', '.join(names)})")
+    entry = man["files"][names[0]]
     path = os.path.join(pseudo_dir, entry["file"])
     if not os.path.exists(path):
         raise PseudoError(f"{path}: missing (fetch with scripts/fetch_pseudos.py)")
@@ -45,6 +47,4 @@ def check_element(element: str, pseudo_dir: str | None = None, man: dict | None 
     h = upf_header(path)
     if h["pseudo_type"] != "NC":
         raise PseudoError(f"{path}: pseudo_type {h['pseudo_type']}: only norm-conserving pseudopotentials are supported")
-    if h["core_correction"] not in ("F", "f", "false", ".false.", "FALSE"):
-        raise PseudoError(f"{path}: nonlinear core correction ({h['core_correction']}) is not supported (no core tau)")
     return dict(entry, path=path, header=h)

@@ -7,7 +7,7 @@
 # first; PROFILE="SYSTEM ECUT": explore/planewave_profile/run.py first, alone on GPU 0.
 set -u
 source /pscratch/sd/d/dsambit/xc_functional_dev/env.sh
-export PYTHONPATH=$S/src:$N/src:$C/src XCHOLE_REFDATA=$C/refdata XCHOLE_NATIVE_BUILD=$RUN/native PYTHONDONTWRITEBYTECODE=1 XCSB_PSEUDO_DIR=$W/pseudo/sg15-1.2 NONLOCALXCPW_PSEUDO_DIR=$W/pseudo/sg15-1.2
+export PYTHONPATH=$S/src:$N/src:$C/src XCHOLE_REFDATA=$C/refdata XCHOLE_NATIVE_BUILD=$RUN/native PYTHONDONTWRITEBYTECODE=1 XCSB_PSEUDO_DIR=$W/pseudo NONLOCALXCPW_PSEUDO_DIR=$W/pseudo/sg15-1.2
 export JAX_PLATFORMS=cuda,cpu XLA_PYTHON_CLIENT_PREALLOCATE=false OMP_NUM_THREADS=8
 PY=$W/envs/xcdev-gpu/bin/python
 mkdir -p $RUN/logs

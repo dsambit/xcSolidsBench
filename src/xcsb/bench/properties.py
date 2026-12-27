@@ -18,6 +18,11 @@ def usable(records):
     return [r for r in records if r["status"] == "converged" and r["case"]["system"] in SYSTEMS and "geometry" in r["case"]]
 
 
+def pseudo(case):
+    """The set of pseudopotentials; records made before the sets had names are of SG15."""
+    return case.get("pseudo", "sg15-1.2")
+
+
 def curves(records, coordinate):
     """The converged records that differ in one number of the geometry only, sorted by it: [records], for two or more points."""
     groups = {}
@@ -25,7 +30,7 @@ def curves(records, coordinate):
         c = r["case"]
         if coordinate in c["geometry"]:
             fixed = {k: v for k, v in c["geometry"].items() if k != coordinate}
-            key = repr((c["system"], c["functional"], c["ecut"], c["smearing"], list(c["k"]), sorted(c["moments"].items()), sorted(fixed.items())))
+            key = repr((c["system"], c["functional"], c["ecut"], c["smearing"], pseudo(c), list(c["k"]), sorted(c["moments"].items()), sorted(fixed.items())))
             groups.setdefault(key, {})[c["geometry"][coordinate]] = r
     return [[g[x] for x in sorted(g)] for g in groups.values() if len(g) > 1]
 
@@ -50,7 +55,7 @@ def part(records, whole, name):
     c, found = whole["case"], []
     for r in usable(records):
         p = r["case"]
-        if p["system"] == name and all(p[k] == c[k] for k in ("functional", "ecut", "smearing")) and all(c["geometry"].get(g, x) == x for g, x in p["geometry"].items()):
+        if p["system"] == name and pseudo(p) == pseudo(c) and all(p[k] == c[k] for k in ("functional", "ecut", "smearing")) and all(c["geometry"].get(g, x) == x for g, x in p["geometry"].items()):
             found.append(((list(p["k"]) != list(c["k"]), -np.prod(p["k"]), r["energy_ry"]), r))
     return min(found, key=lambda x: x[0])[1] if found else None
 
@@ -87,7 +92,7 @@ def thickness_fits(records):
         c, s = r["case"], SYSTEMS[r["case"]["system"]]
         if s.units is None and len(s.parts) == 1:
             (bulk, n), = s.parts.items()
-            key = repr((bulk, c["functional"], c["ecut"], c["smearing"], list(c["k"]), sorted(c["geometry"].items()), sorted(c["moments"].items())))
+            key = repr((bulk, c["functional"], c["ecut"], c["smearing"], pseudo(c), list(c["k"]), sorted(c["geometry"].items()), sorted(c["moments"].items())))
             groups.setdefault(key, {})[n] = r
     out = []
     for g in groups.values():

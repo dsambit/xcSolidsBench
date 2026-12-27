@@ -62,7 +62,7 @@ def report(s, r):
     rng = lambda f: [float(f.min()), float(f.max())]                                                             # noqa: E731
     dense = x["rho"] > 1e-3
     tw = (x["p"] ** 2).sum(0) / (8 * cell.xp.maximum(x["rho"], 1e-60))
-    vh = s.v_loc + s.hartree(r["fields"][0]["rho"] + r["fields"][-1]["rho"])
+    vh = s.v_loc + s.hartree(r["fields"][0]["valence"] + r["fields"][-1]["valence"])
     vx = v["V"] - vh                                                                             # the multiplicative part of the xc potential
     out["ranges"] = dict(rho=rng(x["rho"]), v_xc=rng(vx), v_xc_dense=rng(vx[dense]), v_p=rng(v["vp"]), v_t=rng(v["vt"]), v_t_dense=rng(v["vt"][dense]),
                          min_t_minus_tw=float((x["t"] - tw).min()))
@@ -81,7 +81,7 @@ def build(case: Case, xp, kernel=None, comm=parallel.One(), grid=None) -> System
     elements = [x.elements[label] for label in x.labels]
     cell = Crystal(x.lattice, x.frac, elements, case.ecut / 2, case.k, xp, kinds=x.labels, comm=comm)
     moments = [case.moments.get(label, 0.0) for label in x.labels] if case.moments else None
-    pseudos = {e: Pseudo(check_element(e)["path"]) for e in dict.fromkeys(elements)}
+    pseudos = {e: Pseudo(check_element(e, case.pseudo)["path"]) for e in dict.fromkeys(elements)}
     return System(cell, pseudos, lambda c: functional(case.functional, c), sigma=case.smearing / 2, nspin=2 if moments else 1, moments=moments, kernel=kernel, grid=grid)
 
 
@@ -93,7 +93,7 @@ def moments(s, r):
 
 def solve(case: Case, xp, log=print, kernel=None, comm=parallel.One(), grid=None):
     """(record, result of scf) of one case; kernel, grid: solver.System."""
-    record = provenance(case, {e: check_element(e) for e in case.structure.elements.values()})
+    record = provenance(case, {e: check_element(e, case.pseudo) for e in case.structure.elements.values()})
     t0 = time.time()
     s = build(case, xp, kernel, comm, grid)
     cell, setup = s.cell, time.time() - t0
