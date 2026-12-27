@@ -18,7 +18,10 @@ Design, formulas and what comes next: [DESIGN.md](DESIGN.md).
 `python -m xcsb run --help` lists the systems and the options of a case. Each case leaves one self-describing JSON record; a case that has a record is not repeated.
 
 Requirements: numpy, scipy, jax, pyscf (libxc) and the packages `nonlocalxcpw` of nonlocalXCPW and `xchole` of xcHoleModelMeta on the Python path; cupy for `--gpu`. Pseudopotentials (SG15):
-`python scripts/fetch_pseudos.py pseudo/sg15-1.2 pseudo/MANIFEST.json`; `XCSB_PSEUDO_DIR` names another folder of sets.
+`python scripts/fetch_pseudos.py pseudo/sg15-1.2 pseudo/MANIFEST.json`; `XCSB_PSEUDO_DIR` names another folder of sets. Our own sets, with a model core and made with r2SCAN-reg
+(`r2SCAN-reg_sr`, 72 elements, and `r2SCAN-reg_sr_stringent`, harder files for 30 of them), are stored in our private oncvpsp fork (branch xcsb, folder `pseudos/`, with a README of
+cutoffs and errors): `python scripts/fetch_pseudos.py pseudo/r2SCAN-reg_sr pseudo/MANIFEST-r2SCAN-reg_sr.json <clone of the fork>`. Making them needs gfortran, cmake and that clone
+in `../external/oncvpsp`: `python -m xcsb.pseudopotentials r2SCAN-reg_sr all`.
 
 On Perlmutter, a list of cases on one or four GPUs in one self-terminating allocation: `scripts/perlmutter/launch_planewave.sh` (arguments in its header).
 
@@ -26,7 +29,7 @@ A new functional is one object with a small contract; the solver, its device ker
 
 ## Layout
 - `src/xcsb/bench/`: cells, cases, runs and records, properties from records, tables
-- `src/xcsb/pseudopotentials/`: generation and tests of PBE pseudopotentials with a model core (density and kinetic energy density)
+- `src/xcsb/pseudopotentials/`: generation and tests of PBE and r2SCAN-reg pseudopotentials with a model core (density and kinetic energy density)
 - `reports/`: finished notes; `explore/`: explorations
 - `tests/`: `pytest`, under a minute on a laptop
 

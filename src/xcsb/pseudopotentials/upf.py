@@ -1,6 +1,6 @@
 """UPF files with a model core: density, kinetic-energy density, orbitals.
 
-Sections beyond oncvpsp's own (the first three and the header flag as METAPSP writes them and Quantum ESPRESSO 7.6 reads them):
+Sections beyond oncvpsp's own (all but the last one and the header flag as METAPSP writes them and Quantum ESPRESSO 7.6 reads them):
     with_metagga_info="T"     header flag
     PP_NLCC                   core density, 1/bohr^3 (per volume, no 4 pi r^2; written by oncvpsp)
     PP_TAUMOD, PP_TAUATOM     (1/2) sum f |grad phi|^2 of the core and of the valence pseudo atom, Ha/bohr^3, per volume. QE adds the first to
@@ -15,7 +15,7 @@ import numpy as np
 
 from . import core
 
-TOL_NLCC = 1e-6                # the density oncvpsp unscreened with against that of the orbitals, relative to its maximum
+TOL_NLCC = 1e-6                # density and tau the program unscreened with against those of the orbitals, relative to the maximum
 
 
 def _section(tag, values, attributes=""):
@@ -34,17 +34,30 @@ def finish(text: str, date: str, orbitals, atom) -> str:
     spline = lambda R, dR: core.CubicHermiteSpline(atom.r, R, dR)                                                         # noqa: E731
     valence = [(l, o, spline(R, dR)(near), spline(R, dR)(near, 1)) for l, o, R, dR in atom.pseudo]
     shells = core.shells_at(orbitals, r)
-    rho, nlcc = core.density(shells), data(text, "PP_NLCC")
-    if np.abs(rho - nlcc).max() > TOL_NLCC * rho.max():
-        raise RuntimeError(f"PP_NLCC is not the density of the core orbitals: {np.abs(rho - nlcc).max():.1e} of {rho.max():.1e}")
-    new = _section("PP_TAUMOD", core.tau(r, shells)) + _section("PP_TAUATOM", core.tau(near, valence))
+    _same("PP_NLCC", data(text, "PP_NLCC"), core.density(shells))
+    if "<PP_TAUMOD" in text:                                                                               # METAPSP, which unscreened with it
+        _same("PP_TAUMOD", data(text, "PP_TAUMOD"), core.tau(r, shells))
+        new = ""
+    else:
+        new = _section("PP_TAUMOD", core.tau(r, shells)) + _section("PP_TAUATOM", core.tau(near, valence))
+        text = re.sub(r'( *)core_correction="T"', r'\g<0>\n\1with_metagga_info="T"', text, count=1)
     new += f'  <PP_CORE_ORBITALS number="{len(orbitals)}" matching_radius="{orbitals[0].r_m:.6f}">\n'
     for i, (o, (l, occ, R, dR)) in enumerate(zip(orbitals, shells), 1):
         a = f' n="{o.n}" l="{l}" occupation="{occ:.4f}"'
         new += _section(f"PP_CORE_CHI.{i}", r * R, a) + _section(f"PP_CORE_DCHI.{i}", R + r * dR, a)
     new += "  </PP_CORE_ORBITALS>\n"
-    text = re.sub(r'( *)core_correction="T"', r'\g<0>\n\1with_metagga_info="T"', text, count=1)
     return text.replace("</UPF>", new + "</UPF>")
+
+
+def _same(tag, there, ours):
+    """What the program unscreened with is what the orbitals give."""
+    if np.abs(there - ours).max() > TOL_NLCC * ours.max():
+        raise RuntimeError(f"{tag} is not that of the core orbitals: {np.abs(there - ours).max():.1e} of {ours.max():.1e}")
+
+
+def without_input(text: str, note: str) -> str:
+    """The file with PP_INFO, which holds the program's input, replaced by a note."""
+    return re.sub(r"<PP_INFO>.*?</PP_INFO>", lambda _: f"<PP_INFO>\n{note}\n  </PP_INFO>", text, count=1, flags=re.S)
 
 
 def data(text: str, tag: str) -> np.ndarray:
@@ -56,8 +69,8 @@ def attribute(text: str, tag: str, name: str) -> str:
 
 
 def read_core(text: str):
-    """(r, rho_core, tau_core, [(n, l, occ, u, du/dr)]) of a file; None without a model core with tau."""
-    if 'with_metagga_info="T"' not in text:
+    """(r, rho_core, tau_core, [(n, l, occ, u, du/dr)]) of a file; None without a model core of orbitals."""
+    if "<PP_CORE_ORBITALS" not in text:
         return None
     orbitals = []
     for i in range(1, int(attribute(text, "PP_CORE_ORBITALS", "number")) + 1):

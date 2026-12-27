@@ -25,6 +25,7 @@ from scipy.optimize import least_squares
 from scipy.special import spherical_jn
 
 ORDER, FREE = 4, 4         # continuous derivatives at r_m; coefficients left for the smoothness
+DEEP = 1e-6                # a core shell with less than this beyond r_m has no model
 FIT = 10                   # points on each side of r_m from which the derivatives there are taken
 
 
@@ -96,10 +97,10 @@ class Orbital:
 
 def model_core(r, shells, n, r_m, q_c):
     """The pseudo core orbitals [Orbital] of the all-electron core shells (principal quantum numbers n) on oncvpsp's grid, matched at the grid
-    point r_m. A shell that oncvpsp has cut to zero before r_m (a deep one, below 1e-5 of its maximum) has no density there and is left out."""
+    point r_m. A deep shell, whose r R(r) beyond r_m is below DEEP of its maximum (often cut to zero there), is left out."""
     i, out = int(np.argmin(np.abs(r - r_m))), []
     for k, (l, o, R, dR) in zip(n, shells):
-        if R[i + FIT] == 0:
+        if abs(r[i + FIT] * R[i + FIT]) < DEEP * np.abs(r * R).max():
             continue
         s = np.sign(R[i])
         if np.any(s * R[i - FIT:] < 0):
@@ -113,6 +114,29 @@ def shells_at(orbitals, r):
 
 
 # -------------------------------------------------------------------------------------------------------- plane-wave convergence
+def kinetic_cutoffs(orbitals, errors, q_max=60.0):
+    """The plane-wave cutoffs (Ha) beyond which the kinetic energy per electron of every core orbital is below each of the errors (Ha), as oncvpsp's
+    hints for the valence orbitals."""
+    q, worst = np.linspace(0.0, q_max, 1201), np.zeros(len(errors))
+    for o in orbitals:
+        r, R = o.r, o(o.r)[0]
+        w = r ** 3 * np.log(r[1] / r[0]) * R
+        e = q ** 4 / np.pi * np.array([spherical_jn(o.l, x * r) @ w for x in q]) ** 2                         # 1/2 q^4 (2/pi) |int r^2 R j_l|^2
+        beyond = np.cumsum(((e[1:] + e[:-1]) / 2)[::-1])[::-1] * q[1]
+        worst = np.maximum(worst, [q[np.flatnonzero(beyond > x).max(initial=-1) + 1] for x in errors])
+    return worst ** 2 / 2
+
+
+def in_sphere(orbitals, e_cut, r):
+    """The shells at the radii r made of the plane waves up to e_cut (Ha) only, as a plane-wave program has them."""
+    q, h = np.linspace(0.0, np.sqrt(2 * e_cut), 401, retstep=True)
+    s, out = np.r_[0.5, np.ones(399), 0.5] * h * 2 / np.pi * q * q, []
+    for o in orbitals:
+        f = s * (np.array([spherical_jn(o.l, x * o.r) for x in q]) @ (o.r ** 3 * np.log(o.r[1] / o.r[0]) * o(o.r)[0]))
+        out.append((o.l, o.occ, f @ np.array([spherical_jn(o.l, x * r) for x in q]), f @ np.array([x * spherical_jn(o.l, x * r, True) for x in q])))
+    return out
+
+
 def band_limited(r, w, f, q_max, at):
     """The spherical function f (table on r, quadrature weights w with 4 pi r^2) with its wave vectors beyond q_max removed, at the points `at`."""
     q, h = np.linspace(0.0, q_max, 401, retstep=True)

@@ -18,8 +18,8 @@ any "scanfam" repository is read or used.
 |---|---|
 | `src/xcsb/bench/` | `structures.py` cells and slabs; `cases.py` named systems, a calculation as a line of text; `run.py` cases → records; `properties.py` lattice constants, surface and adsorption energies from records; `tables.py`; `eos.py` fit of an energy curve |
 | `src/xcsb/__main__.py` | the command line, `python -m xcsb` |
-| `src/xcsb/pseudopotentials/` | generation of PBE pseudopotentials with a model core of orbitals (density and τ) and their tests |
-| `src/xcsb/pseudo.py`, `pseudo/` | manifests (name, sha256) and checks of the pseudopotential files; the files themselves are never committed |
+| `src/xcsb/pseudopotentials/` | generation of pseudopotentials with a model core of orbitals (density and τ) and their tests: PBE with oncvpsp, r2SCAN-reg with METAPSP, both in our oncvpsp fork at a pinned commit, from PseudoDojo's PBE inputs. The changes to these are in one table (`generate.py`); a ghost below the bound states is an error |
+| `src/xcsb/pseudo.py`, `pseudo/` | manifests and checks of the pseudopotential files. A manifest has the sha256 and, for our own sets, the source, the changes, cutoffs and errors of every file; the stringent set refers to the standard one for the elements they share. The files are never committed here: ours are in the fork (`pseudos/<set>`), `scripts/fetch_pseudos.py` gets them |
 | `scripts/perlmutter/` | `launch_planewave.sh`, `job_planewave.sh`: a list of cases on one to four GPUs |
 | `reports/` | finished notes, each with its data and `make.py` |
 | `explore/` | explorations; they import the package read-only |
@@ -82,7 +82,7 @@ ESPRESSO, moment 2.359 in both.
 ## 4. The solver
 
 The package `nonlocalxcpw`, repository nonlocalXCPW (design, equations, numerical parameters: its DESIGN.md). Until 7ea9b5a it was `xcsb.planewave` in this repository. `bench/run.py` is the only
-module that uses it, besides the libxc wrapper in `pseudopotentials/validate.py`. The hole model and metaVV10 are registered with it by `xchole.planewave` of xcHoleModelMeta.
+module that uses it, besides the libxc wrapper in `pseudopotentials/validate.py`, which takes r2SCAN-reg from `xchole.benchmarks`. The hole model and metaVV10 are registered with it by `xchole.planewave` of xcHoleModelMeta.
 
 ## 5. Tests
 

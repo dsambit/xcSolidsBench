@@ -1,0 +1,2059 @@
+{
+ "family": "ONCV r2SCAN-reg, scalar-relativistic, with a model core of orbitals",
+ "files": {
+  "As-spd-high": {
+   "Z": 33,
+   "atom_tests_meV": {
+    "ion": [
+     -313.1,
+     0.3
+    ],
+    "spin": [
+     -2237.6,
+     -3.6
+    ]
+   },
+   "core_cut_meV": 0.0,
+   "core_cutoffs_Ha": [
+    23.5,
+    27.8,
+    32.4
+   ],
+   "core_shells": [
+    "2s",
+    "2p"
+   ],
+   "e_cut_Ha": 47.92,
+   "e_cut_hints_Ha": [
+    45.97,
+    47.92,
+    50.43
+   ],
+   "file": "As-spd-high.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "As/As-spd-high.in",
+    "sha256": "3dd9430043f04e4766de077384e927fa1270c3dc6741c52ccb8e2d722a6ac39f"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.0,
+     0.001,
+     0.004
+    ],
+    "1": [
+     0.0,
+     0.0,
+     0.002
+    ],
+    "2": [
+     0.002,
+     0.002,
+     0.007
+    ],
+    "3": [
+     0.032,
+     0.132,
+     0.086
+    ]
+   },
+   "r_m": 1.201627,
+   "sha256": "91be0a0ce7613b0969bd389f92c12d6e1b7da0f00c76359ec4ad8187dbf29079",
+   "state_errors": {
+    "energy_Ha": 1.6e-05,
+    "norm": 0.00038,
+    "slope": 0.0012
+   },
+   "z_valence": 23.0
+  },
+  "Ba-sp-high": {
+   "Z": 56,
+   "atom_tests_meV": {
+    "ion": [
+     -325.7,
+     -0.0
+    ]
+   },
+   "core_cut_meV": 0.02,
+   "core_cutoffs_Ha": [
+    20.5,
+    22.1,
+    56.2
+   ],
+   "core_shells": [
+    "3s",
+    "3p",
+    "3d",
+    "4s",
+    "4p",
+    "4d"
+   ],
+   "e_cut_Ha": 22.12,
+   "e_cut_hints_Ha": [
+    19.41,
+    22.12,
+    31.58
+   ],
+   "file": "Ba-sp-high.upf",
+   "ghosts": [
+    [
+     0,
+     3.155,
+     0.37
+    ]
+   ],
+   "input": {
+    "changes": {},
+    "file": "Ba/Ba-sp-high.in",
+    "sha256": "7876a475aee1b7510b8eb941fe189a728f72dc7337c140fa92a80cd1ab7f3068"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.0,
+     1.038,
+     1.567
+    ],
+    "1": [
+     0.0,
+     0.004,
+     0.284
+    ],
+    "2": [
+     0.012,
+     0.002,
+     0.102
+    ],
+    "3": [
+     1.565,
+     1.554,
+     0.251
+    ]
+   },
+   "r_m": 1.802963,
+   "sha256": "4922aa8a6ff534027588d77f94690a1dbd3f54f03fcbe65c3d7c7368cbf49aae",
+   "state_errors": {
+    "energy_Ha": 2.7e-05,
+    "norm": 0.00035,
+    "slope": 0.00035
+   },
+   "z_valence": 10.0
+  },
+  "Be-s-high": {
+   "Z": 4,
+   "atom_tests_meV": {
+    "ion": [
+     -622.8,
+     -3.9
+    ]
+   },
+   "core_cut_meV": 0.0,
+   "core_cutoffs_Ha": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "core_shells": [],
+   "e_cut_Ha": 53.14,
+   "e_cut_hints_Ha": [
+    49.01,
+    53.14,
+    88.91
+   ],
+   "file": "Be-s-high.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "Be/Be-s-high.in",
+    "sha256": "02165ae276d99d7b86638a5100a12312247c090e9eb95fb5a2b3f2281f493603"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.001,
+     0.003,
+     0.005
+    ],
+    "1": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "2": [
+     0.016,
+     0.062,
+     0.062
+    ],
+    "3": [
+     0.0,
+     0.002,
+     0.009
+    ]
+   },
+   "r_m": null,
+   "sha256": "366f3d5d31148906c3d6420bc1fb29c7939233ca4bdffb0a675fb7ed550cd0ad",
+   "state_errors": {
+    "energy_Ha": 6.6e-06,
+    "norm": 0.00013,
+    "slope": 0.00013
+   },
+   "z_valence": 4.0
+  },
+  "Bi-spd-high": {
+   "Z": 83,
+   "atom_tests_meV": {
+    "ion": [
+     -269.9,
+     -0.3
+    ],
+    "spin": [
+     -1914.1,
+     -2.5
+    ]
+   },
+   "core_cut_meV": 1.31,
+   "core_cutoffs_Ha": [
+    38.7,
+    124.8,
+    145.4
+   ],
+   "core_shells": [
+    "4s",
+    "4p",
+    "4d",
+    "4f"
+   ],
+   "e_cut_Ha": 37.62,
+   "e_cut_hints_Ha": [
+    35.45,
+    37.62,
+    39.71
+   ],
+   "file": "Bi-spd-high.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "Bi/Bi-spd-high.in",
+    "sha256": "f829e8a17a10d6b27a94a5d6fdb0f921c39ceb1ff7e5936e432180e411a2d7c7"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.0,
+     0.001,
+     0.001
+    ],
+    "1": [
+     0.0,
+     0.003,
+     0.003
+    ],
+    "2": [
+     0.0,
+     0.0,
+     0.013
+    ],
+    "3": [
+     0.186,
+     0.162,
+     0.025
+    ]
+   },
+   "r_m": 1.400363,
+   "sha256": "a52d7434f50bd738ebff32954768b0ad8928311c5e4d2817171da7893921fdd9",
+   "state_errors": {
+    "energy_Ha": 7.4e-05,
+    "norm": 0.00048,
+    "slope": 0.00048
+   },
+   "z_valence": 23.0
+  },
+  "Br-d": {
+   "Z": 35,
+   "atom_tests_meV": {
+    "ion": [
+     -286.6,
+     2.1
+    ],
+    "spin": [
+     -228.6,
+     2.9
+    ]
+   },
+   "core_cut_meV": 0.07,
+   "core_cutoffs_Ha": [
+    28.5,
+    30.4,
+    31.6
+   ],
+   "core_shells": [
+    "2s",
+    "2p",
+    "3s",
+    "3p"
+   ],
+   "e_cut_Ha": 35.12,
+   "e_cut_hints_Ha": [
+    33.81,
+    35.12,
+    37.59
+   ],
+   "file": "Br-d.upf",
+   "ghosts": [
+    [
+     0,
+     5.916,
+     0.45
+    ]
+   ],
+   "input": {
+    "changes": {},
+    "file": "Br/Br-d.in",
+    "sha256": "f6bd8112e0d0bcb96a122df7c4b86bf2cf2e141380820b5e80108d1893f7d88e"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.0,
+     0.002,
+     0.025
+    ],
+    "1": [
+     0.002,
+     0.001,
+     0.01
+    ],
+    "2": [
+     0.002,
+     0.014,
+     0.244
+    ],
+    "3": [
+     0.04,
+     0.092,
+     0.113
+    ]
+   },
+   "r_m": 1.501424,
+   "sha256": "fb14d4418df8ccd8f27f46c07a01493ce34ed8c82f128379f0880c154e598666",
+   "state_errors": {
+    "energy_Ha": 9.3e-06,
+    "norm": 0.00034,
+    "slope": 0.00034
+   },
+   "z_valence": 17.0
+  },
+  "Cd-sp-high": {
+   "Z": 48,
+   "atom_tests_meV": {
+    "ion": [
+     -442.3,
+     -0.2
+    ]
+   },
+   "core_cut_meV": 0.33,
+   "core_cutoffs_Ha": [
+    48.5,
+    51.5,
+    54.6
+   ],
+   "core_shells": [
+    "3s",
+    "3p",
+    "3d"
+   ],
+   "e_cut_Ha": 56.34,
+   "e_cut_hints_Ha": [
+    53.12,
+    56.34,
+    59.4
+   ],
+   "file": "Cd-sp-high.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "Cd/Cd-sp-high.in",
+    "sha256": "9a9edc30f31c6ba50018d8f6d7b38ff4bc7de7acd0870ab2da9a57e9c0269778"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.0,
+     0.001,
+     0.008
+    ],
+    "1": [
+     0.0,
+     0.0,
+     0.007
+    ],
+    "2": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "3": [
+     0.45,
+     0.684,
+     0.435
+    ]
+   },
+   "r_m": 1.201321,
+   "sha256": "b1b5e27ad45c47b97da29299129d3f831b4f745b7bce296e53a794c70d8ebe7d",
+   "state_errors": {
+    "energy_Ha": 0.00017,
+    "norm": 0.00051,
+    "slope": 0.00051
+   },
+   "z_valence": 20.0
+  },
+  "Co-sp-high": {
+   "Z": 27,
+   "atom_tests_meV": {
+    "ion": [
+     -475.7,
+     -0.7
+    ],
+    "spin": [
+     -2733.2,
+     -317.0
+    ]
+   },
+   "core_cut_meV": 0.02,
+   "core_cutoffs_Ha": [
+    34.0,
+    37.4,
+    40.5
+   ],
+   "core_shells": [
+    "2s",
+    "2p"
+   ],
+   "e_cut_Ha": 48.18,
+   "e_cut_hints_Ha": [
+    46.17,
+    48.18,
+    50.71
+   ],
+   "file": "Co-sp-high.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "Co/Co-sp-high.in",
+    "sha256": "cfaad514269ac5ffed2710a510214106238365cc42b52d776cd6e6d54ec11e8a"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.0,
+     0.0,
+     0.001
+    ],
+    "1": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "2": [
+     0.0,
+     0.009,
+     0.008
+    ],
+    "3": [
+     0.02,
+     0.13,
+     0.107
+    ]
+   },
+   "r_m": 1.201593,
+   "sha256": "8a923da6d7570d61340c1fbeea4e77c5d1dd4758a308617711a5a5f0dc7412ef",
+   "state_errors": {
+    "energy_Ha": 4.9e-05,
+    "norm": 0.00025,
+    "slope": 0.00024
+   },
+   "z_valence": 17.0
+  },
+  "Cr-sp-high": {
+   "Z": 24,
+   "atom_tests_meV": {
+    "ion": [
+     -546.2,
+     -0.0
+    ],
+    "spin": [
+     -7256.1,
+     -648.5
+    ]
+   },
+   "core_cut_meV": 0.15,
+   "core_cutoffs_Ha": [
+    44.7,
+    48.0,
+    51.0
+   ],
+   "core_shells": [
+    "2s",
+    "2p"
+   ],
+   "e_cut_Ha": 55.18,
+   "e_cut_hints_Ha": [
+    52.23,
+    55.18,
+    58.31
+   ],
+   "file": "Cr-sp-high.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "Cr/Cr-sp-high.in",
+    "sha256": "f98d7ff3dfedfb9a6d04560aab77d022e0c18671c96bc6733277a34b9c4f30a6"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.0,
+     0.001,
+     0.001
+    ],
+    "1": [
+     0.0,
+     0.001,
+     0.002
+    ],
+    "2": [
+     0.0,
+     0.001,
+     0.016
+    ],
+    "3": [
+     0.018,
+     0.11,
+     0.108
+    ]
+   },
+   "r_m": 1.102673,
+   "sha256": "e940b85b02279de2a62e8ccb3498652bf901e60dd2d5cda49476d8ad3b92c8d7",
+   "state_errors": {
+    "energy_Ha": 0.00015,
+    "norm": 0.0003,
+    "slope": 0.0003
+   },
+   "z_valence": 14.0
+  },
+  "Cu-sp-high": {
+   "Z": 29,
+   "atom_tests_meV": {
+    "ion": [
+     -595.4,
+     -1.3
+    ],
+    "spin": [
+     -417.3,
+     -1.5
+    ]
+   },
+   "core_cut_meV": 0.01,
+   "core_cutoffs_Ha": [
+    30.4,
+    34.0,
+    37.4
+   ],
+   "core_shells": [
+    "2s",
+    "2p"
+   ],
+   "e_cut_Ha": 46.99,
+   "e_cut_hints_Ha": [
+    44.61,
+    46.99,
+    49.73
+   ],
+   "file": "Cu-sp-high.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "Cu/Cu-sp-high.in",
+    "sha256": "3ece0d31c843f832693849fc676fb7d01225ecbb849735ace6a440febc33121d"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.0,
+     0.0,
+     0.002
+    ],
+    "1": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "2": [
+     0.0,
+     0.002,
+     0.005
+    ],
+    "3": [
+     0.012,
+     0.105,
+     0.091
+    ]
+   },
+   "r_m": 1.202114,
+   "sha256": "c632678860c9580365309271f9b74ead24ffff9c6ef754e9edc18bfd1a39b77e",
+   "state_errors": {
+    "energy_Ha": 6.7e-06,
+    "norm": 0.00029,
+    "slope": 0.00029
+   },
+   "z_valence": 19.0
+  },
+  "Fe-sp-high": {
+   "Z": 26,
+   "atom_tests_meV": {
+    "ion": [
+     -463.1,
+     -0.2
+    ],
+    "spin": [
+     -4746.5,
+     -589.6
+    ]
+   },
+   "core_cut_meV": 0.12,
+   "core_cutoffs_Ha": [
+    43.2,
+    46.6,
+    49.5
+   ],
+   "core_shells": [
+    "2s",
+    "2p"
+   ],
+   "e_cut_Ha": 55.01,
+   "e_cut_hints_Ha": [
+    52.47,
+    55.01,
+    59.11
+   ],
+   "file": "Fe-sp-high.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "Fe/Fe-sp-high.in",
+    "sha256": "16696b4af35482968cfa66ba620736cf62f73415d4b608a4f03b5e3fc565c24d"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "1": [
+     0.0,
+     0.001,
+     0.001
+    ],
+    "2": [
+     0.0,
+     0.003,
+     0.023
+    ],
+    "3": [
+     0.021,
+     0.141,
+     0.141
+    ]
+   },
+   "r_m": 1.100294,
+   "sha256": "12fc0354032d895d8358ef55a3b12ba0075e8bfb14457abca593ec207c1a6e1c",
+   "state_errors": {
+    "energy_Ha": 5.7e-05,
+    "norm": 0.00032,
+    "slope": 0.00032
+   },
+   "z_valence": 16.0
+  },
+  "Ga-spd-high": {
+   "Z": 31,
+   "atom_tests_meV": {
+    "ion": [
+     -430.0,
+     -0.4
+    ],
+    "spin": [
+     -279.4,
+     -0.4
+    ]
+   },
+   "core_cut_meV": 0.0,
+   "core_cutoffs_Ha": [
+    30.0,
+    34.9,
+    38.7
+   ],
+   "core_shells": [
+    "2s",
+    "2p"
+   ],
+   "e_cut_Ha": 53.23,
+   "e_cut_hints_Ha": [
+    51.17,
+    53.23,
+    55.89
+   ],
+   "file": "Ga-spd-high.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "Ga/Ga-spd-high.in",
+    "sha256": "54ddb281dc4d125ebc2c2e2311d89212e72acf73d2bbe085eca19dda25a77bb2"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.0,
+     0.001,
+     0.003
+    ],
+    "1": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "2": [
+     0.0,
+     0.001,
+     0.003
+    ],
+    "3": [
+     0.015,
+     0.103,
+     0.094
+    ]
+   },
+   "r_m": 1.201164,
+   "sha256": "7f1be15332a9d2632128fcb4e49cf5f319b3fa45bd3ebe7a335355c09d0f89e7",
+   "state_errors": {
+    "energy_Ha": 1.2e-05,
+    "norm": 0.00037,
+    "slope": 0.00037
+   },
+   "z_valence": 21.0
+  },
+  "Ge-spd-high": {
+   "Z": 32,
+   "atom_tests_meV": {
+    "ion": [
+     -340.2,
+     -0.6
+    ],
+    "spin": [
+     -1017.3,
+     -2.7
+    ]
+   },
+   "core_cut_meV": 0.0,
+   "core_cutoffs_Ha": [
+    29.3,
+    34.4,
+    38.7
+   ],
+   "core_shells": [
+    "2s",
+    "2p"
+   ],
+   "e_cut_Ha": 56.05,
+   "e_cut_hints_Ha": [
+    53.74,
+    56.05,
+    58.2
+   ],
+   "file": "Ge-spd-high.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "Ge/Ge-spd-high.in",
+    "sha256": "79aed3c9bf15da362b01659425584b21e810afbb567bdab66f70e9fc0f55e3d2"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.0,
+     0.0,
+     0.002
+    ],
+    "1": [
+     0.0,
+     0.0,
+     0.001
+    ],
+    "2": [
+     0.001,
+     0.001,
+     0.004
+    ],
+    "3": [
+     0.031,
+     0.173,
+     0.147
+    ]
+   },
+   "r_m": 1.202609,
+   "sha256": "72d7c3915f044903ed220b5e869c905719964ca7da88349d17bfd032bce14606",
+   "state_errors": {
+    "energy_Ha": 1.1e-05,
+    "norm": 0.00035,
+    "slope": 0.00035
+   },
+   "z_valence": 22.0
+  },
+  "Hf-fsp": {
+   "Z": 72,
+   "atom_tests_meV": {
+    "ion": [
+     -385.4,
+     0.2
+    ],
+    "spin": [
+     -701.0,
+     1.2
+    ]
+   },
+   "core_cut_meV": 0.06,
+   "core_cutoffs_Ha": [
+    48.0,
+    51.0,
+    53.0
+   ],
+   "core_shells": [
+    "3p",
+    "3d",
+    "4s",
+    "4p",
+    "4d"
+   ],
+   "e_cut_Ha": 61.79,
+   "e_cut_hints_Ha": [
+    59.24,
+    61.79,
+    64.14
+   ],
+   "file": "Hf-fsp.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "Hf/Hf-fsp.in",
+    "sha256": "e6094199ae976b94ec00939a440b1292001461ed8af2d4ff10b31b2467ecf645"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.0,
+     0.019,
+     0.019
+    ],
+    "1": [
+     0.0,
+     0.003,
+     0.075
+    ],
+    "2": [
+     0.0,
+     0.001,
+     0.024
+    ],
+    "3": [
+     0.0,
+     0.004,
+     0.008
+    ]
+   },
+   "r_m": 1.402305,
+   "sha256": "da48ec57c606c8dc07e8146440531f806e3322ab5139ca859cc31815d2ba8b83",
+   "state_errors": {
+    "energy_Ha": 2.4e-05,
+    "norm": 0.00045,
+    "slope": 0.00046
+   },
+   "z_valence": 26.0
+  },
+  "Hg-sp-high": {
+   "Z": 80,
+   "atom_tests_meV": {
+    "ion": [
+     -393.1,
+     -1.4
+    ]
+   },
+   "core_cut_meV": 2.8,
+   "core_cutoffs_Ha": [
+    48.5,
+    131.2,
+    146.2
+   ],
+   "core_shells": [
+    "4s",
+    "4p",
+    "4d",
+    "4f"
+   ],
+   "e_cut_Ha": 37.49,
+   "e_cut_hints_Ha": [
+    35.31,
+    37.49,
+    40.07
+   ],
+   "file": "Hg-sp-high.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "Hg/Hg-sp-high.in",
+    "sha256": "a1a153807f1c4944cedd79b3f8a42b6a1b83a6ac43411736c50b863edf3935ee"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.001,
+     0.003,
+     0.008
+    ],
+    "1": [
+     0.0,
+     0.001,
+     0.001
+    ],
+    "2": [
+     0.0,
+     0.0,
+     0.015
+    ],
+    "3": [
+     0.007,
+     0.018,
+     0.013
+    ]
+   },
+   "r_m": 1.401579,
+   "sha256": "d7c064ce9f1ec2850f193519a865db6254eb6a29a80bcf09aee8108608638ed1",
+   "state_errors": {
+    "energy_Ha": 9.4e-05,
+    "norm": 0.00056,
+    "slope": 0.00056
+   },
+   "z_valence": 20.0
+  },
+  "I-d": {
+   "Z": 53,
+   "atom_tests_meV": {
+    "ion": [
+     -244.8,
+     -0.0
+    ],
+    "spin": [
+     -194.6,
+     0.6
+    ]
+   },
+   "core_cut_meV": 0.04,
+   "core_cutoffs_Ha": [
+    24.5,
+    25.9,
+    27.4
+   ],
+   "core_shells": [
+    "3s",
+    "3p",
+    "3d",
+    "4s",
+    "4p"
+   ],
+   "e_cut_Ha": 33.85,
+   "e_cut_hints_Ha": [
+    32.23,
+    33.85,
+    35.51
+   ],
+   "file": "I-d.upf",
+   "ghosts": [
+    [
+     0,
+     3.732,
+     0.32
+    ]
+   ],
+   "input": {
+    "changes": {},
+    "file": "I/I-d.in",
+    "sha256": "5152ab1f61d58115e7965bf729a966e488737e27fe82a6a037efe9910468ff0a"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.0,
+     0.004,
+     1.366
+    ],
+    "1": [
+     0.004,
+     0.001,
+     1.54
+    ],
+    "2": [
+     0.001,
+     0.003,
+     0.015
+    ],
+    "3": [
+     1.178,
+     1.558,
+     1.069
+    ]
+   },
+   "r_m": 1.854345,
+   "sha256": "9dd3e17574e2d3861bd0420f843b311cc0cd17601c0578e2cb931f3e40434819",
+   "state_errors": {
+    "energy_Ha": 8.2e-06,
+    "norm": 0.00043,
+    "slope": 0.00043
+   },
+   "z_valence": 17.0
+  },
+  "In-spd-high": {
+   "Z": 49,
+   "atom_tests_meV": {
+    "ion": [
+     -392.8,
+     -0.1
+    ],
+    "spin": [
+     -249.1,
+     -0.1
+    ]
+   },
+   "core_cut_meV": 0.0,
+   "core_cutoffs_Ha": [
+    24.9,
+    27.4,
+    29.6
+   ],
+   "core_shells": [
+    "3s",
+    "3p",
+    "3d"
+   ],
+   "e_cut_Ha": 36.78,
+   "e_cut_hints_Ha": [
+    34.95,
+    36.78,
+    38.6
+   ],
+   "file": "In-spd-high.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "In/In-spd-high.in",
+    "sha256": "c84a1f940450fd00759d5ec7a2bf0b7cd34c3e1e0fe79cefca9a1cea7100afac"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.0,
+     0.001,
+     0.004
+    ],
+    "1": [
+     0.0,
+     0.0,
+     0.001
+    ],
+    "2": [
+     0.0,
+     0.003,
+     0.003
+    ],
+    "3": [
+     0.587,
+     0.717,
+     1.558
+    ]
+   },
+   "r_m": 1.60214,
+   "sha256": "12a79d14cfed69b908c88b75d9ba13c54ea7e9af36dca48ed2462e1315c82151",
+   "state_errors": {
+    "energy_Ha": 9.6e-06,
+    "norm": 0.00032,
+    "slope": 0.00032
+   },
+   "z_valence": 21.0
+  },
+  "Li-s-high": {
+   "Z": 3,
+   "atom_tests_meV": {
+    "ion": [
+     -922.8,
+     0.5
+    ],
+    "spin": [
+     -367.2,
+     0.6
+    ]
+   },
+   "core_cut_meV": 0.0,
+   "core_cutoffs_Ha": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "core_shells": [],
+   "e_cut_Ha": 44.05,
+   "e_cut_hints_Ha": [
+    41.51,
+    44.05,
+    117.51
+   ],
+   "file": "Li-s-high.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "Li/Li-s-high.in",
+    "sha256": "f35a70d772c697282619da093d963768f3cce3d97e31b3dba285cab0402ceb6c"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.0,
+     0.004,
+     0.005
+    ],
+    "1": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "2": [
+     0.001,
+     0.003,
+     0.003
+    ],
+    "3": [
+     0.0,
+     0.0,
+     0.001
+    ]
+   },
+   "r_m": null,
+   "sha256": "5b8d421d8d4c8694e8fa931ef3e6661803b9dcbba1f27fc62dced6fdd298983f",
+   "state_errors": {
+    "energy_Ha": 1.1e-05,
+    "norm": 6.4e-05,
+    "slope": 5.6e-05
+   },
+   "z_valence": 3.0
+  },
+  "Mn-sp-high": {
+   "Z": 25,
+   "atom_tests_meV": {
+    "ion": [
+     -449.6,
+     -0.0
+    ],
+    "spin": [
+     -7239.7,
+     -921.1
+    ]
+   },
+   "core_cut_meV": 0.1,
+   "core_cutoffs_Ha": [
+    47.0,
+    50.5,
+    53.6
+   ],
+   "core_shells": [
+    "2s",
+    "2p"
+   ],
+   "e_cut_Ha": 60.07,
+   "e_cut_hints_Ha": [
+    57.24,
+    60.07,
+    63.48
+   ],
+   "file": "Mn-sp-high.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "Mn/Mn-sp-high.in",
+    "sha256": "1f0f6d4f558e939580ad96b20a472c254bfdb546eb974e19fecb45eb3e33f301"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.0,
+     0.001,
+     0.001
+    ],
+    "1": [
+     0.0,
+     0.001,
+     0.001
+    ],
+    "2": [
+     0.0,
+     0.001,
+     0.015
+    ],
+    "3": [
+     0.022,
+     0.132,
+     0.131
+    ]
+   },
+   "r_m": 1.100601,
+   "sha256": "787acf59b898585c1c9bfb492b11fe5bdec80c526ff4399354d8f587281f704d",
+   "state_errors": {
+    "energy_Ha": 5.3e-05,
+    "norm": 0.00031,
+    "slope": 0.00031
+   },
+   "z_valence": 15.0
+  },
+  "Ne-high": {
+   "Z": 10,
+   "atom_tests_meV": {
+    "ion": [
+     -613.9,
+     7.8
+    ]
+   },
+   "core_cut_meV": 0.0,
+   "core_cutoffs_Ha": [
+    18.3,
+    21.8,
+    24.9
+   ],
+   "core_shells": [
+    "1s"
+   ],
+   "e_cut_Ha": 37.77,
+   "e_cut_hints_Ha": [
+    35.21,
+    37.77,
+    43.78
+   ],
+   "file": "Ne-high.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "Ne/Ne-high.in",
+    "sha256": "14c3f37dd7d06516f907f522923cc370ddf73f820a13c86f3f2196629c3b0c34"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.0,
+     0.001,
+     0.002
+    ],
+    "1": [
+     0.0,
+     0.004,
+     0.005
+    ],
+    "2": [
+     0.087,
+     0.144,
+     0.073
+    ],
+    "3": [
+     0.002,
+     0.022,
+     0.043
+    ]
+   },
+   "r_m": 1.301178,
+   "sha256": "197a18d682e17fb67b3197bc0c519b1cbd86f6eb5469bc4ad9f354200220faf7",
+   "state_errors": {
+    "energy_Ha": 8.6e-06,
+    "norm": 0.00015,
+    "slope": 0.00015
+   },
+   "z_valence": 8.0
+  },
+  "Ni-sp-high": {
+   "Z": 28,
+   "atom_tests_meV": {
+    "ion": [
+     -487.5,
+     -1.1
+    ],
+    "spin": [
+     -1243.8,
+     -124.2
+    ]
+   },
+   "core_cut_meV": 0.01,
+   "core_cutoffs_Ha": [
+    32.4,
+    35.7,
+    39.2
+   ],
+   "core_shells": [
+    "2s",
+    "2p"
+   ],
+   "e_cut_Ha": 47.74,
+   "e_cut_hints_Ha": [
+    45.7,
+    47.74,
+    49.83
+   ],
+   "file": "Ni-sp-high.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "Ni/Ni-sp-high.in",
+    "sha256": "c53c9d27ce61c8afcc9bb09ee1f57bb770665915f1a064a9677b68bb2a915399"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.0,
+     0.0,
+     0.001
+    ],
+    "1": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "2": [
+     0.0,
+     0.008,
+     0.008
+    ],
+    "3": [
+     0.018,
+     0.122,
+     0.103
+    ]
+   },
+   "r_m": 1.201087,
+   "sha256": "f72f2a0f43896dffbd8944f13c2b844a91277afd147c5d05fe34f5b07df9b212",
+   "state_errors": {
+    "energy_Ha": 1.6e-05,
+    "norm": 0.00027,
+    "slope": 0.00027
+   },
+   "z_valence": 18.0
+  },
+  "O-high": {
+   "Z": 8,
+   "atom_tests_meV": {
+    "ion": [
+     -573.6,
+     -22.6
+    ],
+    "spin": [
+     -1941.6,
+     -65.8
+    ]
+   },
+   "core_cut_meV": 0.0,
+   "core_cutoffs_Ha": [
+    26.6,
+    29.3,
+    32.0
+   ],
+   "core_shells": [
+    "1s"
+   ],
+   "e_cut_Ha": 40.92,
+   "e_cut_hints_Ha": [
+    38.33,
+    40.92,
+    43.93
+   ],
+   "file": "O-high.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "O/O-high.in",
+    "sha256": "325a9d2182dcdf22f4f9ee410b57be9de179f3afecea918497efc36d007096af"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "1": [
+     0.0,
+     0.002,
+     0.014
+    ],
+    "2": [
+     0.0,
+     0.004,
+     0.007
+    ],
+    "3": [
+     0.002,
+     0.013,
+     0.041
+    ]
+   },
+   "r_m": 1.251482,
+   "sha256": "49c7d9d9baa7bed8a2045d7eb29c8916978ba2c0530fe818f0e01827f0ad11de",
+   "state_errors": {
+    "energy_Ha": 1.9e-05,
+    "norm": 0.00013,
+    "slope": 0.00013
+   },
+   "z_valence": 6.0
+  },
+  "Pb-spd-high": {
+   "Z": 82,
+   "atom_tests_meV": {
+    "ion": [
+     -309.5,
+     -0.2
+    ],
+    "spin": [
+     -898.3,
+     -0.8
+    ]
+   },
+   "core_cut_meV": 1.69,
+   "core_cutoffs_Ha": [
+    44.7,
+    128.0,
+    146.2
+   ],
+   "core_shells": [
+    "4s",
+    "4p",
+    "4d",
+    "4f"
+   ],
+   "e_cut_Ha": 37.61,
+   "e_cut_hints_Ha": [
+    35.48,
+    37.61,
+    39.67
+   ],
+   "file": "Pb-spd-high.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "Pb/Pb-spd-high.in",
+    "sha256": "b9cd49787bf4a1b4b6847d325f9788cfbf521ed26d13e9cc7e16abbc790ef7a3"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.0,
+     0.0,
+     0.001
+    ],
+    "1": [
+     0.0,
+     0.005,
+     0.005
+    ],
+    "2": [
+     0.0,
+     0.0,
+     0.017
+    ],
+    "3": [
+     0.254,
+     0.246,
+     0.044
+    ]
+   },
+   "r_m": 1.400558,
+   "sha256": "9d0db05a9b633b41531f51c3e40eb44ff052ebd3f213f7554f74d45bd9a26377",
+   "state_errors": {
+    "energy_Ha": 4.4e-05,
+    "norm": 0.00035,
+    "slope": 0.00035
+   },
+   "z_valence": 22.0
+  },
+  "Po-spd-high": {
+   "Z": 84,
+   "atom_tests_meV": {
+    "ion": [
+     -246.4,
+     -0.4
+    ],
+    "spin": [
+     -787.0,
+     -1.4
+    ]
+   },
+   "core_cut_meV": 0.92,
+   "core_cutoffs_Ha": [
+    37.8,
+    117.0,
+    145.4
+   ],
+   "core_shells": [
+    "4s",
+    "4p",
+    "4d",
+    "4f"
+   ],
+   "e_cut_Ha": 37.56,
+   "e_cut_hints_Ha": [
+    35.36,
+    37.56,
+    39.67
+   ],
+   "file": "Po-spd-high.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "Po/Po-spd-high.in",
+    "sha256": "205069a7543e08d499f69a8fc091fb5db96ca66655083d5829fa5e9fd4354951"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.0,
+     0.001,
+     0.001
+    ],
+    "1": [
+     0.0,
+     0.002,
+     0.003
+    ],
+    "2": [
+     0.0,
+     0.0,
+     0.008
+    ],
+    "3": [
+     0.124,
+     0.089,
+     0.009
+    ]
+   },
+   "r_m": 1.400371,
+   "sha256": "37bfac078367159c49c8b57e329be2b1f752c36ccaa0f741592eb5a5932678af",
+   "state_errors": {
+    "energy_Ha": 9.6e-05,
+    "norm": 0.00055,
+    "slope": 0.00055
+   },
+   "z_valence": 24.0
+  },
+  "Sb-spd-high": {
+   "Z": 51,
+   "atom_tests_meV": {
+    "ion": [
+     -274.1,
+     -0.2
+    ],
+    "spin": [
+     -1940.5,
+     -1.3
+    ]
+   },
+   "core_cut_meV": 0.08,
+   "core_cutoffs_Ha": [
+    37.0,
+    40.1,
+    42.8
+   ],
+   "core_shells": [
+    "3s",
+    "3p",
+    "3d"
+   ],
+   "e_cut_Ha": 46.04,
+   "e_cut_hints_Ha": [
+    43.72,
+    46.04,
+    48.22
+   ],
+   "file": "Sb-spd-high.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "Sb/Sb-spd-high.in",
+    "sha256": "f3f4caa3aa461df1d8ef11a8eb70bb4dfff57142fd4ef2bc0a32c11b03e35215"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.002,
+     0.008,
+     0.027
+    ],
+    "1": [
+     0.0,
+     0.001,
+     0.002
+    ],
+    "2": [
+     0.0,
+     0.001,
+     0.002
+    ],
+    "3": [
+     0.786,
+     0.806,
+     0.663
+    ]
+   },
+   "r_m": 1.30159,
+   "sha256": "0f6f167b5c5a6512699f744b52985de83ff1fec9dfe9e464816cfd9c743fa0c6",
+   "state_errors": {
+    "energy_Ha": 5.9e-05,
+    "norm": 0.00071,
+    "slope": 0.0007
+   },
+   "z_valence": 23.0
+  },
+  "Se-spd-high": {
+   "Z": 34,
+   "atom_tests_meV": {
+    "ion": [
+     -298.2,
+     1.8
+    ],
+    "spin": [
+     -938.3,
+     4.6
+    ]
+   },
+   "core_cut_meV": 0.0,
+   "core_cutoffs_Ha": [
+    21.5,
+    26.3,
+    30.4
+   ],
+   "core_shells": [
+    "2s",
+    "2p"
+   ],
+   "e_cut_Ha": 48.22,
+   "e_cut_hints_Ha": [
+    46.27,
+    48.22,
+    53.84
+   ],
+   "file": "Se-spd-high.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "Se/Se-spd-high.in",
+    "sha256": "245b792a48ff584e894afabf086449d6cc96bf80f75ae8680109873e9d92e017"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.0,
+     0.001,
+     0.008
+    ],
+    "1": [
+     0.0,
+     0.0,
+     0.003
+    ],
+    "2": [
+     0.001,
+     0.002,
+     0.009
+    ],
+    "3": [
+     0.033,
+     0.123,
+     0.077
+    ]
+   },
+   "r_m": 1.20175,
+   "sha256": "435f7a6fd49d59c09fe07d85d1a0a023ae7aa356d6f10a6d136b06d1484ce1e5",
+   "state_errors": {
+    "energy_Ha": 2e-05,
+    "norm": 0.00042,
+    "slope": 0.00042
+   },
+   "z_valence": 24.0
+  },
+  "Sn-spd-high": {
+   "Z": 50,
+   "atom_tests_meV": {
+    "ion": [
+     -305.1,
+     -0.1
+    ],
+    "spin": [
+     -896.9,
+     -0.3
+    ]
+   },
+   "core_cut_meV": 0.16,
+   "core_cutoffs_Ha": [
+    37.0,
+    40.1,
+    42.8
+   ],
+   "core_shells": [
+    "3s",
+    "3p",
+    "3d"
+   ],
+   "e_cut_Ha": 45.22,
+   "e_cut_hints_Ha": [
+    42.71,
+    45.22,
+    47.4
+   ],
+   "file": "Sn-spd-high.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "Sn/Sn-spd-high.in",
+    "sha256": "280971b602e5da817984b2b801203516c3c4435be0b2b6324b5eaa46cbe61a00"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.001,
+     0.002,
+     0.005
+    ],
+    "1": [
+     0.0,
+     0.001,
+     0.002
+    ],
+    "2": [
+     0.0,
+     0.0,
+     0.002
+    ],
+    "3": [
+     0.693,
+     0.771,
+     0.484
+    ]
+   },
+   "r_m": 1.300073,
+   "sha256": "d4fe0623b1b59e142b9d68820165f642a7e27177919d8399cf6c1d4c1f5dffb4",
+   "state_errors": {
+    "energy_Ha": 2e-05,
+    "norm": 0.00042,
+    "slope": 0.00041
+   },
+   "z_valence": 22.0
+  },
+  "Sr-sp-high": {
+   "Z": 38,
+   "atom_tests_meV": {
+    "ion": [
+     -360.9,
+     -0.1
+    ]
+   },
+   "core_cut_meV": 1.64,
+   "core_cutoffs_Ha": [
+    91.8,
+    140.3,
+    154.0
+   ],
+   "core_shells": [
+    "2s",
+    "2p",
+    "3s",
+    "3p",
+    "3d"
+   ],
+   "e_cut_Ha": 32.27,
+   "e_cut_hints_Ha": [
+    28.87,
+    32.27,
+    35.41
+   ],
+   "file": "Sr-sp-high.upf",
+   "ghosts": [
+    [
+     0,
+     5.046,
+     0.4
+    ]
+   ],
+   "input": {
+    "changes": {},
+    "file": "Sr/Sr-sp-high.in",
+    "sha256": "19c70a7d39e84a9a6f0b2595ef56640db8c8a1c822b811085270a7fea96c9f08"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.0,
+     0.006,
+     1.569
+    ],
+    "1": [
+     0.0,
+     0.0,
+     0.015
+    ],
+    "2": [
+     0.005,
+     0.001,
+     0.002
+    ],
+    "3": [
+     0.138,
+     0.221,
+     0.109
+    ]
+   },
+   "r_m": 1.302474,
+   "sha256": "56e2cae3608193ee45ac0e1ea9e52d1014ad22c763d7155192297da2e2581a29",
+   "state_errors": {
+    "energy_Ha": 5.9e-05,
+    "norm": 0.00036,
+    "slope": 0.00036
+   },
+   "z_valence": 10.0
+  },
+  "Ta-fsp": {
+   "Z": 73,
+   "atom_tests_meV": {
+    "ion": [
+     -383.3,
+     0.4
+    ],
+    "spin": [
+     -1629.3,
+     6.4
+    ]
+   },
+   "core_cut_meV": 0.0,
+   "core_cutoffs_Ha": [
+    41.4,
+    44.2,
+    46.6
+   ],
+   "core_shells": [
+    "4s",
+    "4p",
+    "4d"
+   ],
+   "e_cut_Ha": 61.8,
+   "e_cut_hints_Ha": [
+    59.46,
+    61.8,
+    64.32
+   ],
+   "file": "Ta-fsp.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "Ta/Ta-fsp.in",
+    "sha256": "ee71f9cf6474db9a1f510e3960f6c598d0dbb0987ee2af3a11dab9d58d5eaf48"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.002,
+     0.045,
+     1.56
+    ],
+    "1": [
+     0.0,
+     0.0,
+     0.01
+    ],
+    "2": [
+     0.0,
+     0.0,
+     0.002
+    ],
+    "3": [
+     0.002,
+     0.005,
+     0.424
+    ]
+   },
+   "r_m": 1.601761,
+   "sha256": "19cbc1010ce3cbaccdbc5f0f05ce485e2df82d745c1dbc27f4314a0b026769f2",
+   "state_errors": {
+    "energy_Ha": 1.8e-05,
+    "norm": 0.00048,
+    "slope": 0.00049
+   },
+   "z_valence": 27.0
+  },
+  "Te-spd-high": {
+   "Z": 52,
+   "atom_tests_meV": {
+    "ion": [
+     -256.7,
+     -0.3
+    ],
+    "spin": [
+     -805.9,
+     -1.0
+    ]
+   },
+   "core_cut_meV": 0.03,
+   "core_cutoffs_Ha": [
+    37.0,
+    39.6,
+    42.3
+   ],
+   "core_shells": [
+    "3s",
+    "3p",
+    "3d"
+   ],
+   "e_cut_Ha": 46.87,
+   "e_cut_hints_Ha": [
+    44.64,
+    46.87,
+    49.08
+   ],
+   "file": "Te-spd-high.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "Te/Te-spd-high.in",
+    "sha256": "16130ac4e052ad7b6e4e7e75b78f7c53024c425ab13dee876e5906332e57a713"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "1": [
+     0.001,
+     0.004,
+     0.007
+    ],
+    "2": [
+     0.0,
+     0.001,
+     0.001
+    ],
+    "3": [
+     0.793,
+     0.789,
+     0.943
+    ]
+   },
+   "r_m": 1.303609,
+   "sha256": "e0ed95208650b7d04baf13b2fd14216e4344cbfb9eb3834715fbbb787e666f4c",
+   "state_errors": {
+    "energy_Ha": 6.6e-05,
+    "norm": 0.00059,
+    "slope": 0.00057
+   },
+   "z_valence": 24.0
+  },
+  "Tl-spd-high": {
+   "Z": 81,
+   "atom_tests_meV": {
+    "ion": [
+     -391.9,
+     -0.2
+    ],
+    "spin": [
+     -240.6,
+     -0.1
+    ]
+   },
+   "core_cut_meV": 1.99,
+   "core_cutoffs_Ha": [
+    46.6,
+    129.6,
+    146.2
+   ],
+   "core_shells": [
+    "4s",
+    "4p",
+    "4d",
+    "4f"
+   ],
+   "e_cut_Ha": 37.55,
+   "e_cut_hints_Ha": [
+    35.41,
+    37.55,
+    39.58
+   ],
+   "file": "Tl-spd-high.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "Tl/Tl-spd-high.in",
+    "sha256": "b44af31b33201e49544a3bfd2e9b85cb6f839d95e775c8337444b2f67a4826be"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "1": [
+     0.0,
+     0.007,
+     0.007
+    ],
+    "2": [
+     0.0,
+     0.0,
+     0.004
+    ],
+    "3": [
+     0.32,
+     0.322,
+     0.067
+    ]
+   },
+   "r_m": 1.400962,
+   "sha256": "9b2b8a6c28301a591c377d327921bae01e95d589b9a9b67fe4cc83489959d032",
+   "state_errors": {
+    "energy_Ha": 7.8e-05,
+    "norm": 0.0005,
+    "slope": 0.0005
+   },
+   "z_valence": 21.0
+  }
+ },
+ "fork": "4666d7d8f7bdd005472d4cbc529b48822313b668",
+ "inputs": "https://github.com/PseudoDojo/ONCVPSP-PBE-PDv0.4 134d757178552b8228a43a848b0e53f232cdda84",
+ "program": "metapsp",
+ "rest": {
+  "names": [
+   "H",
+   "He",
+   "B",
+   "C",
+   "N",
+   "F",
+   "Na-sp",
+   "Mg-sp",
+   "Al",
+   "Si",
+   "P",
+   "S",
+   "Cl",
+   "Ar",
+   "K-sp",
+   "Ca-sp",
+   "Sc-sp",
+   "Ti-sp",
+   "V-sp",
+   "Zn-sp",
+   "Kr",
+   "Rb-sp",
+   "Y-sp",
+   "Zr-sp",
+   "Nb-sp",
+   "Mo-sp",
+   "Tc-sp",
+   "Ru-sp",
+   "Rh-sp",
+   "Pd-sp",
+   "Ag-sp",
+   "Xe",
+   "Cs-sp",
+   "La-sp",
+   "Lu-fsp",
+   "W-sp",
+   "Re-sp",
+   "Os-sp",
+   "Ir-sp",
+   "Pt-sp",
+   "Au-sp",
+   "Rn-d"
+  ],
+  "set": "r2SCAN-reg_sr"
+ },
+ "table": "stringent"
+}
