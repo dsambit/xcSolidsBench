@@ -27,7 +27,6 @@ A new functional is one object with a small contract; the solver, its device ker
 ## Layout
 - `src/xcsb/planewave/`: the solver
 - `src/xcsb/bench/`: cells, cases, runs and records, properties from records, tables
-- `src/xcsb/functional/`: libxc and the contract of a functional at one point
 - `src/xcsb/pseudopotentials/`: generation and tests of PBE pseudopotentials with a model core (density and kinetic energy density)
 - `reports/`: finished notes; `explore/`: explorations
 - `tests/`: `pytest`, under a minute on a laptop

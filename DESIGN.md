@@ -19,14 +19,13 @@ any "scanfam" repository is read or used.
 | `src/xcsb/planewave/` | the solver (Sec. 4) |
 | `src/xcsb/bench/` | `structures.py` cells and slabs; `cases.py` named systems, a calculation as a line of text; `run.py` cases → records; `properties.py` lattice constants, surface and adsorption energies from records; `tables.py`; `eos.py` fit of an energy curve |
 | `src/xcsb/__main__.py` | the command line, `python -m xcsb` |
-| `src/xcsb/functional/` | functionals at one point: the contract, libxc |
 | `src/xcsb/pseudopotentials/` | generation of PBE pseudopotentials with a model core of orbitals (density and τ) and their tests |
 | `src/xcsb/pseudo.py`, `pseudo/` | manifests (name, sha256) and checks of the pseudopotential files; the files themselves are never committed |
 | `scripts/perlmutter/` | `launch_planewave.sh`, `job_planewave.sh`: a list of cases on one to four GPUs |
 | `reports/` | finished notes, each with its data and `make.py` |
 | `explore/` | explorations; they import the package read-only |
 
-Dependencies point one way: `bench` → `planewave` → `functional`; `bench` also imports the project's functionals, `xchole.planewave`. The solver, its device kernels and the mixing never name or special-case a functional, and
+Dependencies point one way: `bench` → `planewave`; `bench` also imports the project's functionals, `xchole.planewave`. The solver, its device kernels and the mixing never name or special-case a functional, and
 the solver knows nothing of systems, records or files of cases.
 
 ## 2. Milestones
@@ -161,7 +160,7 @@ by a factory `f(cell)`:
   over the processes, and every process gets the whole result.
 
 The factory is passed to `System`, or a package makes names known when it is imported, `register(functionals={name: factory}, terms={name: make})`; a term, `NAME+TERM(numbers)`, is added to any functional. A
-libxc functional needs one name in `functional/libxc.py`. `tests/toys.py` has a functional of each kind. The hole model and metaVV10 are registered by `xchole.planewave` of xcHoleModelMeta, which the benchmark
+libxc functional needs one name in `planewave/libxc.py`. `tests/toys.py` has a functional of each kind. The hole model and metaVV10 are registered by `xchole.planewave` of xcHoleModelMeta, which the benchmark
 layer imports; the solver imports nothing of xchole and runs without it (a test checks this).
 
 Not in the contract yet: point and smeared p, t in one functional (two gradient kernels), a second width (for example one of the total density), a dependence on orbitals

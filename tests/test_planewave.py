@@ -170,10 +170,9 @@ def test_symmetry_and_self_consistency():
 @pytest.mark.parametrize("name", ["PBE", SmearedToy])
 def test_the_symmetry_average_is_the_sum_over_the_full_mesh(name):
     """A slab with vacuum, orbitals of a local potential: rho, p and t of the irreducible k-points against the full mesh, and t >= |p|^2/(8 rho)."""
-    from xcsb.bench import structures as st
-    x, out = st.fcc111_slab("Al", 7.65, 1, 14.0), []
+    h, out = 7.65 / 2 ** 0.5, []
     for sym in (True, False):
-        cell = Crystal(x.lattice, x.frac, ["Al"], 6.0, (2, 2, 1), symmetry=sym)
+        cell = Crystal([[h, 0, 0], [-h / 2, h * 3 ** 0.5 / 2, 0], [0, 0, 14.0]], [[0, 0, 0]], ["Al"], 6.0, (2, 2, 1), symmetry=sym)
         s = System(cell, {"Al": Pseudo(UPF)}, lambda c: functional(name, c))
         eps = np.array([[s.solve(o, dict(V=s.v_loc, vp=None), 1e-8, 40, 7)[0]] for o in s.k])
         f = s.fields(s.occupations(eps)[0])[0]

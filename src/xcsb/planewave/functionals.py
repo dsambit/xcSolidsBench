@@ -24,10 +24,9 @@ import re
 
 import numpy as np
 
-from ..functional.contract import PointInputs
-from ..functional.libxc import LIBXC_CODES, LibxcFunctional
 from .device import host
 from .kernels import PointGradient
+from .libxc import CODES, Libxc
 
 FUNCTIONALS, TERMS = {}, {}
 
@@ -74,7 +73,7 @@ class PointModel:
     kernel = PointGradient
 
     def __init__(self, name, cell):
-        self.cell, self.f = cell, LibxcFunctional(name)
+        self.cell, self.f = cell, Libxc(name)
 
     def width(self, rho):
         return self.cell.xp.ones_like(rho)
@@ -83,15 +82,14 @@ class PointModel:
         return s["p"], s["t"], lambda vg, vt: (0 * s["rho"], vg, vt)
 
     def _points(self, *x):
-        """(energy density sum, derivatives) of rho, p, t of both spins, on the host."""
+        """([sum of e], derivatives) of rho, p, t of both spins, on the host."""
         xp, (rho, p, t) = self.cell.xp, (np.stack([host(y) for y in x[i::3]]) for i in range(3))
-        n = rho.shape[1]
-        o = self.f.evaluate(PointInputs(rho, p, t, np.zeros((2, n)), np.zeros((2, 6, n))))
-        return [o.e_sum], [xp.asarray(y[i]) for i in range(2) for y in (o.d_rho, o.d_grad, o.d_tau)]
+        e, v = self.f(rho, p, t)
+        return [e.sum()], [xp.asarray(y[i]) for i in range(2) for y in v]
 
     def __call__(self, spins):
         e, v = over_points(self.cell, self._points, *(s[k] for s in (spins[0], spins[-1]) for k in ("rho", "p", "t")))
         return self.cell.w * float(e[0]), [tuple(v[3 * i:3 * i + 3]) for i in range(len(spins))]
 
 
-register({name: functools.partial(PointModel, name) for name in LIBXC_CODES})
+register({name: functools.partial(PointModel, name) for name in CODES})

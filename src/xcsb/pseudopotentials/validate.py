@@ -14,8 +14,7 @@ from pathlib import Path
 
 import numpy as np
 
-from ..functional.contract import PointInputs
-from ..functional.libxc import LibxcFunctional
+from ..planewave.libxc import Libxc
 from . import core, generate
 from .upf import data
 
@@ -75,8 +74,7 @@ def exc(atom, functional, core_fields, valence, occupations):
     on = p[:, 0].sum(0) > 1e-12
     rho, slope, tau = p[:, 0, on], p[:, 1, on], p[:, 2, on]
     z = np.zeros_like(rho)
-    out = functional.evaluate(PointInputs(rho, np.stack([slope, z, z], axis=1), tau, z, np.zeros((2, 6, rho.shape[1]))))
-    return float(np.sum(atom.w[on] * out.extra["e"]))
+    return float(atom.w[on] @ functional(rho, np.stack([slope, z, z], axis=1), tau)[0])
 
 
 def fields(r, shells):
@@ -86,7 +84,7 @@ def fields(r, shells):
 def frozen_errors(atom, element, states, cases) -> dict:
     """{configuration: (all-electron, {case: errors})}, each (total, beyond PBE, nonlinear) in meV. states = [(n, l, f)] of the valence shells;
     cases = {name: the core fields that go with the pseudo valence}."""
-    functionals = LibxcFunctional("r2SCAN"), LibxcFunctional("PBE")
+    functionals = Libxc("r2SCAN"), Libxc("PBE")
     configs = {k: (v, {}) for k, v in generate.CONFIGURATIONS.get(element, {}).items()} | POLARIZED.get(element, {})
     ref = np.array([[f / 2 for _, _, f in states]] * 2)
 
