@@ -26,7 +26,7 @@ next() { ( flock 9; head -1 $Q; sed -i 1d $Q ) 9> $Q.lock; }
 PIDS=
 for g in $(seq 0 $((n - 1))); do
     ( while read -r s f e x < <(next) && [ -n "${s:-}" ]; do
-          case ${x:-} in fixed) what=$S/explore/planewave_profile/fixed_filter.py;; full) what=$S/explore/planewave_profile/full_kernel.py;; *) what="-m xcsb.planewave";; esac
+          case ${x:-} in fixed) what=$S/explore/planewave_profile/fixed_filter.py;; full) what=$S/explore/planewave_profile/full_kernel.py;; eig-*) export VARIANT=${x#eig-}; what=$S/explore/planewave_profile/eigenproblem.py;; *) what="-m xcsb.planewave";; esac
           t=${s}_${f}_$e${x:+_$x}
           CUDA_VISIBLE_DEVICES=$g timeout ${LIMIT:-1500} $PY $what --system $s --functional $f --ecut $e --out $RUN/records${x:+_$x} --gpu \
               > $RUN/logs/$t.log 2>&1
