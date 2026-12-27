@@ -95,6 +95,24 @@ def test_symmetry_and_self_consistency():
 
 
 @needs_upf
+@pytest.mark.parametrize("name", ["PBE", "SCH-SI"])
+def test_the_symmetry_average_is_the_sum_over_the_full_mesh(name):
+    """A slab with vacuum, orbitals of a local potential: rho, p and t of the irreducible k-points against the full mesh, and t >= |p|^2/(8 rho)."""
+    from xcsb.bench import structures as st
+    x, out = st.fcc111_slab("Al", 7.65, 1, 14.0), []
+    for sym in (True, False):
+        cell = Crystal(x.lattice, x.frac, ["Al"], 6.0, (2, 2, 1), symmetry=sym)
+        s = System(cell, {"Al": Pseudo(UPF)}, lambda c: functional(name, c))
+        eps = np.array([[s.solve(o, 0, dict(V=s.v_loc, vp=None), 1e-8, 40, 7)[0]] for o in s.k])
+        f = s.fields(s.occupations(eps)[0])[0]
+        assert (f["t"] - (f["p"] ** 2).sum(0) / (8 * f["rho"])).min() > -1e-14
+        out.append((cell.shape, f["rho"], f["p"], f["t"]))
+    assert out[0][0] == out[1][0]
+    for a, b in zip(out[0][1:], out[1][1:]):
+        assert np.abs(a - b).max() < 1e-6 * np.abs(b).max()
+
+
+@needs_upf
 def test_the_stored_reference_case():
     import json
 

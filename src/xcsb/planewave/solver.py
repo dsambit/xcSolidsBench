@@ -244,8 +244,8 @@ class Anderson:
         self.sys, self.beta, self.depth, self.X, self.R = sys, beta, depth, [], []
 
     def pack(self, pots):
-        xp = self.sys.cell.xp
-        return xp.stack([xp.concatenate([p["V"][None], p["vp"], p["vt"][None], xp.log(p["a"])[None]]) for p in pots])           # (spin, 6, n)
+        xp, c = self.sys.cell.xp, self.sys.cell                 # V on the density sphere: two orbitals never couple through a shorter wave
+        return xp.stack([xp.concatenate([c.to_r(c.sphere * c.to_q(p["V"]))[None], p["vp"], p["vt"][None], xp.log(p["a"])[None]]) for p in pots])           # (spin, 6, n)
 
     def unpack(self, x):
         out = []
@@ -294,7 +294,7 @@ def scf(sys, tol=1e-6, maxiter=60, beta=0.8, depth=8, log=print):
     nocc = min(sys.nbnd, int(np.ceil(sys.nel / 2)) + 2)
     for it in range(maxiter + 1):
         t1, n0 = sys.now(), sys.applied
-        out = [[sys.solve(o, s, pots[s], min(1e-2, max(0.1 * res, 0.1 * tol)), 12 if it == 0 else 6, nocc) for s in range(sys.nspin)] for o in sys.k]
+        out = [[sys.solve(o, s, pots[s], min(1e-2, max(0.01 * res, 0.1 * tol)), 12 if it == 0 else 6, nocc) for s in range(sys.nspin)] for o in sys.k]
         eps = np.array([[e for e, _, _ in o] for o in out])
         f, mu, ts = sys.occupations(eps)
         t2 = sys.now()

@@ -96,7 +96,8 @@ class Crystal:
         self.A, self.x, self.elements, self.ecut, self.xp = np.asarray(lattice, float), np.asarray(frac, float), list(elements), float(ecut), xp
         self.B, self.volume = 2 * np.pi * np.linalg.inv(self.A).T, abs(np.linalg.det(self.A))
         qmax = 2 * np.sqrt(2 * self.ecut)
-        self.shape = tuple(_fft_size(2 * int(qmax * np.linalg.norm(a) / (2 * np.pi)) + 1) for a in self.A)
+        self.ops = self._symmetry() if symmetry else [(np.eye(3, dtype=int), np.zeros(3))]
+        self.shape = self._grid([2 * int(qmax * np.linalg.norm(a) / (2 * np.pi)) + 1 for a in self.A])
         self.n = int(np.prod(self.shape))
         self.w = self.volume / self.n
         f = [np.fft.fftfreq(n, 1.0 / n) for n in self.shape]
@@ -108,7 +109,6 @@ class Crystal:
         nyquist = np.any([2 * np.abs(m[c]) == self.shape[c] for c in range(3)], axis=0)                # no real derivative there: left out
         self.inside = xp.asarray(~nyquist)
         self.sphere = xp.asarray((q * q).sum(1) <= 8 * self.ecut * (1 + 1e-12)) & self.inside
-        self.ops = self._symmetry() if symmetry else [(np.eye(3, dtype=int), np.zeros(3))]
         self._maps = None
         self.kpoints, self.kweights = self._kpoints(kmesh)
 
@@ -141,27 +141,36 @@ class Crystal:
                     ops.append((w, t - np.floor(t + 1e-9)))
         return ops
 
+    def _grid(self, least):
+        """The smallest FFT sizes >= least for which every operation maps the grid onto itself."""
+        out = [0, 0, 0]
+        for a in range(3):
+            same = [b for b in range(3) if b == a or any(W[a, b] or W[b, a] for W, _ in self.ops)]                    # axes that are mixed: one size
+            n = _fft_size(max(least[b] for b in same))
+            shifts = np.array([t[b] for _, t in self.ops for b in same])
+            while np.abs(shifts * n - np.rint(shifts * n)).max() > 1e-5 * n:
+                n = _fft_size(n + 1)
+                if n > 4 * max(least):
+                    raise ValueError("a translation of the space group does not fit any FFT grid: move the origin to a symmetry centre")
+            out[a] = n
+        return tuple(out)
+
     def symmetrize(self, f, vector=False):
-        """The average of a scalar (n,) or a vector field (3, n) over the space group."""
+        """The average of a scalar (n,) or a vector field (3, n) over the space group, point by point on the grid: inequalities between the fields
+        that are convex (t >= |p|^2/(8 rho)) survive it. The fields need not be band-limited (p and t are not)."""
         if len(self.ops) == 1:
             return f
         xp = self.xp
-        if self._maps is None:                                    # f(xW + t) = sum_m f_m e^(2 pi i m.t) e^(2 pi i (m W^T).x): the source m of m'
+        if self._maps is None:
             N, self._maps = np.array(self.shape)[:, None], []
+            x = np.stack(np.unravel_index(np.arange(self.n), self.shape)) / N
             for W, t in self.ops:
-                s = np.rint(np.linalg.inv(W.T)).astype(int).T @ self.m                                          # m = m' (W^T)^-1
-                neg = np.mod(s[2], N[2]) > self.shape[2] // 2                                              # stored as the conjugate of -s
-                s1 = np.mod(np.where(neg, -s, s), N)
-                on = np.all(2 * np.abs(s) < N, axis=0)
-                idx = np.where(on, (s1[0] * self.half[1] + s1[1]) * self.half[2] + np.minimum(s1[2], self.half[2] - 1), 0)
-                R = np.linalg.inv(self.A) @ W @ self.A
-                self._maps.append((xp.asarray(idx), xp.asarray(neg), xp.asarray(np.exp(2j * np.pi * (t @ s)) * on), xp.asarray(R)))
-        c, out = self.to_q(f) * self.sphere, 0
-        for idx, neg, ph, R in self._maps:
-            g = c[..., idx]
-            g = xp.where(neg, g.conj(), g) * ph
-            out = out + (R @ g if vector else g)                                                          # f(rR + t) R^T
-        return self.to_r(out * self.sphere / len(self.ops))
+                i = np.mod(np.rint((W.T @ x + t[:, None]) * N).astype(int), N)
+                self._maps.append((xp.asarray((i[0] * N[1] + i[1]) * N[2] + i[2]), xp.asarray(np.linalg.inv(self.A) @ W @ self.A)))
+        out = 0
+        for i, R in self._maps:
+            out = out + (R @ f[:, i] if vector else f[i])                                                  # f(rR + t) R^T
+        return out / len(self.ops)
 
     def _kpoints(self, mesh):
         mesh = np.array(mesh)
