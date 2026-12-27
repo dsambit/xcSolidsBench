@@ -1,6 +1,6 @@
 """The systems of the bench, and one calculation as one line of text, on the command line and in list files:
 
-    SYSTEM FUNCTIONAL ECUT [a=4.05] [k=10x10x10] [moments=Ni:0.8] [smearing=0.01] [pseudo=sg15-1.2] [tol=1e-6] [maxiter=60]
+    SYSTEM FUNCTIONAL ECUT [a=4.05] [k=10x10x10] [moments=Ni:0.8] [smearing=0.01] [pseudo=r2SCAN-reg_sr] [tol=1e-6] [maxiter=60]
 
 SYSTEM: a name of SYSTEMS; FUNCTIONAL: a name known to nonlocalxcpw.functionals; ECUT: cutoff of the orbitals in Ry. The geometry of a system is set by
 its own numbers (Angstrom): a, the lattice constant; vacuum, the distance between the outermost metal planes of neighbouring slabs; h, the height of the adsorbed
@@ -18,6 +18,7 @@ from typing import Callable
 
 import numpy as np
 
+from ..pseudo import STANDARD
 from . import structures as st
 
 A = st.BOHR_PER_ANGSTROM
@@ -89,7 +90,7 @@ class Case:
     k: tuple | None = None
     moments: dict | None = None        # by label; {}: without spin; None: the system's own
     smearing: float = 0.01             # Ry
-    pseudo: str = "sg15-1.2"           # the set of pseudopotentials
+    pseudo: str = STANDARD             # the set of pseudopotentials
     tol: float = 1e-6                  # Ha
     maxiter: int = 60
 

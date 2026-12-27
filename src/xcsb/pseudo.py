@@ -9,6 +9,9 @@ import re
 FOLDER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "pseudo")
 
 
+STANDARD = "r2SCAN-reg_sr"           # our own set: made with r2SCAN-reg, with a model core for the density and tau
+
+
 class PseudoError(RuntimeError):
     pass
 
@@ -29,7 +32,7 @@ def upf_header(path: str) -> dict:
             "z_valence": float(attr("z_valence")), "functional": attr("functional"), "relativistic": attr("relativistic")}
 
 
-def check_element(element: str, family: str = "sg15-1.2", root: str | None = None) -> dict:
+def check_element(element: str, family: str = STANDARD, root: str | None = None) -> dict:
     """The manifest entry of `element` in a set of pseudopotentials after checking its file (sha256, norm-conserving). Raises PseudoError. The files of a set
     lie in the folder of its name under root, by default $XCSB_PSEUDO_DIR or pseudo/ of the repository. An element is found by its symbol, or by the only
     name that begins with it (Fe-sp)."""

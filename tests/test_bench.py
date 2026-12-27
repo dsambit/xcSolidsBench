@@ -17,9 +17,9 @@ from xcsb.bench import cases, tables
 from xcsb.bench import properties as P
 from xcsb.bench.eos import RY_BOHR3_TO_GPA, EOSError, bm3_fit
 from xcsb.bench.structures import BOHR_PER_ANGSTROM, neighbours
-from xcsb.pseudo import PseudoError, check_element
+from xcsb.pseudo import STANDARD, PseudoError, check_element
 
-UPF = os.path.join(os.environ.get("XCSB_PSEUDO_DIR") or os.path.join(os.path.dirname(__file__), "..", "pseudo"), "sg15-1.2", "Al_ONCV_PBE-1.2.upf")
+UPF = os.path.join(os.environ.get("XCSB_PSEUDO_DIR") or os.path.join(os.path.dirname(__file__), "..", "pseudo"), STANDARD, "Al.upf")
 needs_upf = pytest.mark.skipif(not os.path.exists(UPF), reason="the pseudopotential is not in the repository")
 
 
@@ -41,10 +41,10 @@ def test_a_list_or_a_range_is_a_curve():
 
 
 def test_energies_of_different_pseudopotentials_are_not_combined():
-    sg15, own = (cases.parse(f"Al PBE 40 a=4,4.1{p}") for p in ("", " pseudo=pbe-core"))
-    assert own[0].name == "Al_PBE_40_a4_pbe-core"
-    records = [dict(status="converged", case=dataclasses.asdict(c)) for c in (sg15[0], own[1])]
-    assert P.curves(records, "a") == [] and len(P.curves(records + [dict(status="converged", case=dataclasses.asdict(own[0]))], "a")) == 1
+    standard, other = (cases.parse(f"Al PBE 40 a=4,4.1{p}") for p in ("", " pseudo=pbe-core"))
+    assert other[0].name == "Al_PBE_40_a4_pbe-core"
+    records = [dict(status="converged", case=dataclasses.asdict(c)) for c in (standard[0], other[1])]
+    assert P.curves(records, "a") == [] and len(P.curves(records + [dict(status="converged", case=dataclasses.asdict(other[0]))], "a")) == 1
 
 
 def test_starting_moments():
@@ -147,8 +147,8 @@ def run(lines, out):
 
 @needs_upf
 def test_a_changed_pseudopotential_is_refused(tmp_path):
-    (tmp_path / "sg15-1.2").mkdir()
-    (tmp_path / "sg15-1.2" / os.path.basename(UPF)).write_text(open(UPF).read() + "\n")
+    (tmp_path / STANDARD).mkdir()
+    (tmp_path / STANDARD / os.path.basename(UPF)).write_text(open(UPF).read() + "\n")
     with pytest.raises(PseudoError, match="sha256"):
         check_element("Al", root=str(tmp_path))
     with pytest.raises(PseudoError, match="no set"):
