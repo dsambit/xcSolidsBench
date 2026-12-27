@@ -4,27 +4,20 @@
 
 First the primitives for one batch (first call apart: it contains the FFT plan), then the parts of one SCF step."""
 import argparse
-import os
 
 import numpy as np
 
+from xcsb.bench.cases import Case
+from xcsb.bench.run import build
 from xcsb.planewave import device
-from xcsb.planewave.__main__ import SYSTEMS
-from xcsb.planewave.crystal import Crystal, Pseudo
-from xcsb.planewave.functionals import functional
-from xcsb.planewave.solver import System
-from xcsb.pseudo import check_element
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--system", default="Al111x5"); ap.add_argument("--ecut", type=float, default=100.0); ap.add_argument("--kmesh", type=int, nargs=3)
 ap.add_argument("--gpu", action="store_true"); ap.add_argument("--functional", default="SCH-SI")
 a = ap.parse_args()
 xp = device.array_module(a.gpu)
-make, k = SYSTEMS[a.system]
-x = make()
-el = [x.elements[lab] for lab in x.labels]
-cell = Crystal(x.lattice, x.frac, el, a.ecut / 2, a.kmesh or k, xp)
-s = System(cell, {e: Pseudo(check_element(e, os.environ["XCSB_PSEUDO_DIR"])["path"]) for e in dict.fromkeys(el)}, lambda c: functional(a.functional, c))
+s = build(Case(a.system, a.functional, a.ecut, k=a.kmesh), xp)
+cell = s.cell
 o, M, nb, N = s.k[-1], s.G.rank, s.nbnd, cell.shape
 print(f"{a.system} {a.ecut:g} Ry: grid {N}, {len(s.k)} k, {nb} bands, rank {M}, batches of {s._batches(nb)[0].stop} bands", flush=True)
 

@@ -8,10 +8,10 @@ import sys
 import numpy as np
 
 from smeared import FORMS as PAR, GaussLaplacian
-from xcsb.functional import get
+from xcsb.functional.becke_roussel import BeckeRoussel
 from xcsb.functional.contract import PointInputs
 
-BR = get("BR")
+BR = BeckeRoussel("BR")
 np.seterr(divide="ignore", invalid="ignore", over="ignore")          # empty far tails
 FORMS = ("point", "avg", "gauss")
 LAM, CG = PAR["BR-avg"][1], PAR["BR-gauss"][1]                       # lambda of form 1, c of form 2

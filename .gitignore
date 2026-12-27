@@ -6,11 +6,10 @@ __pycache__/
 .venv/
 venv*/
 
-# build trees (QE, QEpy, any local builds)
+# build trees
 build/
 dist/
 q-e*/
-qepy-src/
 *.o
 *.mod
 *.a

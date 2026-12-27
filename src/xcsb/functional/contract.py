@@ -1,4 +1,4 @@
-"""The per-point functional contract (DESIGN.md Sec. 3).
+"""The contract of a functional of the ingredients at one point.
 
 Always spin-resolved (two channels, index 0 = up, 1 = down); a spin-unpolarized density is passed as two equal halves.
 Hartree atomic units: rho_sigma in bohr^-3, tau_sigma = (1/2) sum_i f_i |grad phi_i|^2 (with the 1/2), energies in Ha.
@@ -24,7 +24,7 @@ class ContractError(ValueError):
 
 
 class NegativeDensityError(ContractError):
-    """A spin density is negative at some point (the host never clips; DESIGN.md Sec. 4.5)."""
+    """A spin density is negative at some point."""
 
 
 def _check(name, a, shape):
@@ -60,20 +60,6 @@ class PointInputs:
             raise NegativeDensityError(f"negative spin density at {np.count_nonzero(neg)} points (min {self.rho.min():.3e})")
         return self
 
-    def slice(self, a: int, b: int) -> "PointInputs":
-        return PointInputs(self.rho[:, a:b], self.grad[:, :, a:b], self.tau[:, a:b], self.lapl[:, a:b], self.hess[:, :, a:b])
-
-    def padded(self, n: int) -> "PointInputs":
-        """These points followed by zero-density points (all inputs 0) up to n points."""
-        m = n - self.n
-        if m < 0:
-            raise ContractError(f"cannot pad {self.n} points to {n}")
-
-        def pad(a):
-            return np.concatenate([a, np.zeros(a.shape[:-1] + (m,))], axis=-1)
-
-        return PointInputs(pad(self.rho), pad(self.grad), pad(self.tau), pad(self.lapl), pad(self.hess))
-
     @staticmethod
     def zeros(n: int) -> "PointInputs":
         z = np.zeros
@@ -100,21 +86,9 @@ class PointOutputs:
         _check("d_hess", self.d_hess, (2, 6, n))
         return self
 
-    def slice(self, a: int, b: int) -> "PointOutputs":
-        """Derivatives of points a:b (e_sum is not sliceable: set to NaN, callers must not use it)."""
-        return PointOutputs(float("nan"), self.d_rho[:, a:b], self.d_grad[:, :, a:b], self.d_tau[:, a:b],
-                            self.d_lapl[:, a:b], self.d_hess[:, :, a:b])
-
-    @staticmethod
-    def concatenate(parts: list["PointOutputs"], e_sum: float) -> "PointOutputs":
-        def cat(name):
-            return np.concatenate([getattr(p, name) for p in parts], axis=-1)
-
-        return PointOutputs(e_sum, cat("d_rho"), cat("d_grad"), cat("d_tau"), cat("d_lapl"), cat("d_hess"))
-
 
 class PointFunctional(abc.ABC):
-    """A functional of the per-spin point inputs. Implementations: libxc, xchole, the synthetic test functional."""
+    """A functional of the per-spin point inputs. Implementations: libxc.py, becke_roussel.py."""
 
     name: str
     uses_laplacian: bool = False

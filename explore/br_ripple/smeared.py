@@ -16,13 +16,13 @@ The floors are numerical (vacuum noise), and so is x_c: it lies above kappa^2 at
 exchange energy scales as gamma under uniform scaling. Evaluation: the Gaussian's dependence on a(r) and a(r') is interpolated on a ladder a_i = exp(i H)
 with C1 cubic convolution weights p_i (four neighbours), so every term is a convolution with one Gaussian, done in reciprocal space (exact
 also where the Gaussian is narrower than the grid spacing). The potential is the derivative of this discrete energy (reverse mode by hand).
+The self-consistent runs of the study went through Quantum ESPRESSO; that route and its checks are in the history up to commit 2ee535e.
 Collective over comm: ladder rungs are shared among the ranks for the FFTs, reciprocal-space slices for the rung-by-rung products.
 """
 import numpy as np
 from scipy import fft as sfft
 
 from xcsb.functional.becke_roussel import BeckeRoussel
-from xcsb.host.evaluate import GridResult, density_stats, point_inputs
 
 H, N_FLOOR, BETA = 0.30, 1e-8, 5.0 / 6.0
 Q_FLOOR, X_C, NU = 1e-7, 1e5, 0.1
@@ -228,33 +228,3 @@ def _sum(comm, x):
 def operator(name, lattice, shape, comm, par=None):
     form, default = FORMS[name]
     return {"avg": SmearedLaplacian, "gauss": GaussLaplacian}[form](lattice, shape, par or default, comm)
-
-
-def evaluate(grid, rho, tau, comm, name, par=None, op=None):
-    """GridResult on the root (None elsewhere); the arrays are given on the root."""
-    root = comm.Get_rank() == 0
-    head = comm.bcast((grid.lattice, grid.shape) if root else None, root=0)
-    op = op or operator(name, head[0], head[1], comm, par)
-    r, g2 = np.empty((2, op.npts)), np.empty((2, op.npts))
-    if root:
-        x, grad = point_inputs(grid, rho, tau, False, False)
-        r = np.ascontiguousarray(rho.reshape(2, -1))
-        g2 = np.ascontiguousarray((x.grad ** 2).sum(1))
-    if comm.Get_size() > 1:
-        comm.Bcast(r, root=0)
-        comm.Bcast(g2, root=0)
-    L = op.forward(r, g2)
-    e_l = np.empty((2, op.npts))
-    if root:
-        x.lapl = np.ascontiguousarray(L)
-        out = base(name).evaluate(x)
-        e_l = np.ascontiguousarray(out.d_lapl)
-    if comm.Get_size() > 1:
-        comm.Bcast(e_l, root=0)
-    extra, extra_g = op.backward(e_l)
-    if not root:
-        return None
-    shp = grid.shape
-    v = np.stack([grid.assemble((out.d_rho[s] + extra[s]).reshape(shp), (out.d_grad[s] + 2 * extra_g[s] * x.grad[s]).reshape((3,) + shp)) for s in range(2)])
-    vt = np.stack([grid.project(out.d_tau[s].reshape(shp)) for s in range(2)])
-    return GridResult(grid.weight * out.e_sum, v, vt, density_stats(grid, rho, tau, grad))

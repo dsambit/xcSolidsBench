@@ -1,31 +1,26 @@
 # xcSolidsBench
 
-Solid-state test bench for XC functionals of (ρ_σ, ∇ρ_σ, τ_σ, ∇²ρ_σ, ∇∇ρ_σ) in Quantum ESPRESSO 7.6 via QEpy (plane waves,
-SG15 ONCV, no NLCC), collinear spin. Design: DESIGN.md (authoritative; update it with every design change).
+Tests of exchange-correlation functionals in solids. Our own plane-wave solver `src/xcsb/planewave` is the primary and default code for every plane-wave
+calculation (user 2026-12-27); Quantum ESPRESSO is optional and unused (`qe/`). Design: DESIGN.md (authoritative; update it with every design change).
 
 ## Binding rules
-- Workspace rules: /Users/dsambit/Workspace/CLAUDE.md (shared Python env `/Users/dsambit/Workspace/pytools/bin/py`).
-- Project rules shared with the xcHoleModelMeta line, where they apply to a host code: the strongxc-v2 rules
-  (`/Users/dsambit/Workspace/xcHoleModelMeta-strongxc-v2/rules/{implementation,technical}.md`): reference data from the archive,
-  write-once; reference-functional results computed once and banked; potentials checked against finite differences; derivative
-  pre-check before benchmark lanes; SCF robustness from cold starts; no grid data on the laptop; failures raise.
-- CLEAN ROOM (user 2026-11-10): written from the physics and the public QE / QEpy sources and docs only. Never open, read, copy
-  or adapt code from the collaborator's fork (github.com/argha004/xcHoleModelMetaFork) or from any "scanfam" repository.
-- `xchole` (/Users/dsambit/Workspace/xcHoleModelMeta-strongxc-v3, branch strongxc-v3): read-only use of its public API; never modify it.
-- Principled and minimal: one clear design, not a menu; no branching, fallbacks, clips or floors in numerics; failures raise.
-- Magnetic moments and oxide properties are validation / hold-out data: never in an objective, never used to choose parameters.
-- Never cite a paper that has not been read; literature and reference data go to the archive (refdata/), write-once.
+- The solver, the device kernels and the mixing never name or special-case a functional. A functional is one object with the contract of
+  `planewave/functionals.py`; all that depends on the device is in `planewave/device.py`.
+- `planewave` knows nothing of systems, cases or records; those are in `bench`.
+- Point functionals run with the full H in double precision. No tolerance is loosened for speed.
+- CLEAN ROOM (user 2026-11-10): written from the physics and from public sources and documentation. Never open, read, copy or adapt code from a collaborator's
+  fork of the model repository or from any "scanfam" repository.
+- `xchole` (xcHoleModelMeta, branch main) is used read-only through its public functions; the rules in its `rules/` apply here where they fit.
+- One clear design, not a menu; no branching, fallbacks or clips in the numerics; failures raise. Superseded code is deleted; the git history keeps it.
+- Moments, gaps and lattice constants are validation data: never in an objective, never used to choose a parameter.
+- No SCAN in runs or tables. Never cite a paper that has not been read.
+- Finished notes go to `reports/`, each in its own folder with data and `make.py`; explorations go to `explore/` and import the package read-only.
 
 ## Laptop and Perlmutter
-- Laptop: light work only (seconds-long checks); no grid data; only JSON/CSV summaries come back.
-- Perlmutter: $W=/pscratch/sd/d/dsambit/xc_functional_dev, write only inside $W; code reaches it only via git
-  (bare remote `perlmutter` = $W/xcSolidsBench.git); heavy work on compute nodes only.
-- Standing permission: 1-node interactive allocations ≤ 4 h on account m2360, at most 2 interactive jobs in total across ALL of
-  the user's workstreams (check squeue first); report every launch. Batch jobs, more nodes or longer allocations need the user's
-  explicit permission.
+- Laptop: light work only (`source ../env.sh`, then with `PYTHONPATH=src:../xcHoleModelMeta/src`: `uv run --no-sync --project .. python -m pytest`); no grid data, only JSON, CSV and tables come back.
+- Perlmutter: write only inside $W=/pscratch/sd/d/dsambit/xc_functional_dev; code reaches it only via git (bare remote `perlmutter` = $W/xcSolidsBench.git); runs through
+  `scripts/perlmutter/launch_planewave.sh`; one interactive GPU allocation of ours at a time; every launch is logged in xcHoleModelMeta's ROSTER.md.
 
 ## Git
-- Branch main only; no new branches (incl. an `archive` branch) without the user's permission.
-- Commit by pathspec: `git commit -m "..." -- <paths>`, message ending with
-  `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
-- Remotes: `origin` (private GitHub github.com/dsambit/xcSolidsBench), `perlmutter` (bare repo on scratch); the laptop is authoritative.
+- Branch main only; no new branches without the user's permission. Commit by pathspec: `git commit -m "..." -- <paths>`.
+- Remotes: `origin` (private GitHub) and `perlmutter`; push main to both.

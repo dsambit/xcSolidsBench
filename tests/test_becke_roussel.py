@@ -3,7 +3,6 @@ import numpy as np
 import pytest
 
 from xcsb.bench.structures import fcc, fcc111_slab, neighbours
-from xcsb.functional import get
 from xcsb.functional.becke_roussel import BeckeRoussel
 from xcsb.functional.contract import PointInputs
 
@@ -41,7 +40,7 @@ def test_hydrogen_uncapped_region_exact():
     x = PointInputs(np.stack([n, z]), np.stack([np.stack([-2 * n, z, z]), np.zeros((3, 20))]), np.stack([n / 2, z]),
                     np.stack([(4 - 4 / r) * n, z]), np.zeros((2, 6, 20)))
     exact = -0.5 * n * (1 / r - np.exp(-2 * r) * (1 + 1 / r))
-    assert np.max(np.abs(get("BR").evaluate(x).extra["e"] / exact - 1)) < 1e-9
+    assert np.max(np.abs(BeckeRoussel("BR").evaluate(x).extra["e"] / exact - 1)) < 1e-9
 
 
 def test_modulation_vanishes_in_the_gas():
@@ -54,7 +53,7 @@ def test_modulation_vanishes_in_the_gas():
 
 
 def test_zero_density():
-    out = get("BR").evaluate(PointInputs.zeros(3)).validate(3)
+    out = BeckeRoussel("BR").evaluate(PointInputs.zeros(3)).validate(3)
     assert out.e_sum == 0.0
 
 

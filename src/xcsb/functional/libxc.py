@@ -1,6 +1,6 @@
 """libxc functionals through pyscf's bundled libxc binding (pyscf.dft.libxc.eval_xc, spin-polarized form).
 
-pyscf array convention (pinned by tests/test_v1_adapters.py against finite differences): rho is (2, nvar, N) with rows
+pyscf array convention (pinned by tests/test_functional.py against finite differences): rho is (2, nvar, N) with rows
 (den, grad_x, grad_y, grad_z) for GGAs and (den, grad_x, grad_y, grad_z, laplacian, tau) for meta-GGAs, tau with the 1/2;
 exc is per particle; vxc = (vrho (N, 2), vsigma (N, 3: uu, ud, dd), vlapl, vtau (N, 2)).
 """
@@ -13,7 +13,6 @@ from .contract import PointFunctional, PointInputs, PointOutputs
 LIBXC_CODES = {
     "PBE": "GGA_X_PBE,GGA_C_PBE",
     "r2SCAN": "MGGA_X_R2SCAN,MGGA_C_R2SCAN",
-    "SCAN": "MGGA_X_SCAN,MGGA_C_SCAN",
     "TPSS": "MGGA_X_TPSS,MGGA_C_TPSS",
 }
 
@@ -30,7 +29,7 @@ class LibxcFunctional(PointFunctional):
         if kind not in ("GGA", "MGGA"):
             raise ValueError(f"{name}: libxc type {kind} not supported (GGA or MGGA only)")
         if libxc.is_hybrid_xc(self.code):
-            raise ValueError(f"{name}: hybrid functionals are not supported (no exact exchange in the host)")
+            raise ValueError(f"{name}: hybrid functionals are not supported (no exact exchange)")
         self.is_meta = kind == "MGGA"
         self.uses_laplacian = bool(getattr(libxc, "needs_laplacian", lambda c: False)(self.code))
 

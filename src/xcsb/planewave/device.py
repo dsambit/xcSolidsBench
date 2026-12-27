@@ -47,6 +47,13 @@ def now(xp):
     return time.perf_counter()
 
 
+def release(xp):
+    """Gives the unused memory back to the device (between two systems)."""
+    if xp is not np:
+        xp.fft.config.get_plan_cache().clear()
+        xp.get_default_memory_pool().free_all_blocks()
+
+
 def memory_gb(xp):
     return None if xp is np else xp.get_default_memory_pool().total_bytes() / 1e9
 

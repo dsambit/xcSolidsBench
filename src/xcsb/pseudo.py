@@ -1,4 +1,4 @@
-"""Pseudopotential checks (DESIGN.md Sec. 4.5, 6.1): norm-conserving, no nonlinear core correction, sha256 = manifest."""
+"""The pseudopotential files and their checks: norm-conserving, no nonlinear core correction, sha256 = manifest."""
 from __future__ import annotations
 
 import hashlib
@@ -6,7 +6,8 @@ import json
 import os
 import re
 
-MANIFEST = os.path.join(os.path.dirname(__file__), "..", "..", "pseudo", "MANIFEST.json")
+FOLDER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "pseudo")
+MANIFEST = os.path.join(FOLDER, "MANIFEST.json")
 
 
 class PseudoError(RuntimeError):
@@ -27,8 +28,10 @@ def upf_header(path: str) -> dict:
             "z_valence": float(attr("z_valence")), "functional": attr("functional"), "relativistic": attr("relativistic")}
 
 
-def check_element(element: str, pseudo_dir: str, man: dict | None = None) -> dict:
-    """The manifest entry of `element` after checking its file (sha256, NC, no NLCC). Raises PseudoError."""
+def check_element(element: str, pseudo_dir: str | None = None, man: dict | None = None) -> dict:
+    """The manifest entry of `element` after checking its file (sha256, NC, no NLCC). Raises PseudoError. The files lie in pseudo_dir, by default
+    $XCSB_PSEUDO_DIR or pseudo/sg15-1.2 of the repository."""
+    pseudo_dir = pseudo_dir or os.environ.get("XCSB_PSEUDO_DIR") or os.path.join(FOLDER, "sg15-1.2")
     man = man or manifest()
     if element not in man["files"]:
         raise PseudoError(f"{element}: not in the pseudopotential manifest ({man['family']} {man['version']})")

@@ -1,28 +1,34 @@
 # xcSolidsBench
 
-A modular solid-state test bench for exchange-correlation functionals of (ρ_σ, ∇ρ_σ, τ_σ, ∇²ρ_σ) and optionally the density
-Hessian, run self-consistently (generalized Kohn-Sham, collinear spin) in Quantum ESPRESSO 7.6 through QEpy, with
-norm-conserving SG15 ONCV pseudopotentials.
+Tests of exchange-correlation functionals in solids with our own plane-wave solver, `xcsb.planewave`: self-consistent generalized Kohn-Sham calculations with
+norm-conserving pseudopotentials, k-points, space-group symmetry and smearing, on the CPU (numpy) or a GPU (cupy). It runs libxc functionals (PBE, r2SCAN, TPSS), the SCH-SI hole model of
+xcHoleModelMeta, whose smeared orbital gradients no standard code offers, and any of them with the metaVV10 dispersion term.
 
-Status: M0 (infrastructure + verification tiers) implemented; M1 (magnetism of bcc Fe and V, starting with the cutoff
-ladder) waits for the user's go. Design: [DESIGN.md](DESIGN.md).
+Design, formulas and what comes next: [DESIGN.md](DESIGN.md).
 
-The SCH-SI model needs smeared orbital gradients, which QE cannot supply; it runs in our own plane-wave solver `xcsb.planewave` (DESIGN.md, Sec. 4b), which is
-also a second code for point functionals.
+## Use
+
+    python -m xcsb run "Al SCH-SI 100" --out DIR --gpu                                   # one case: SYSTEM FUNCTIONAL ECUT(Ry) [options]
+    python -m xcsb run "Al r2SCAN 100" "Al111x5 r2SCAN 100 k=12x12x1" --out DIR --gpu    # several
+    python -m xcsb run --list FILE --out DIR --gpu                                       # one case per line of FILE
+    python -m xcsb table DIR                                                             # the records as a table
+
+`python -m xcsb run --help` lists the systems and the options of a case. Each case leaves one self-describing JSON record; a case that has a record is not repeated.
+
+Requirements: numpy, scipy, jax, pyscf (libxc) and the package `xchole` of xcHoleModelMeta on the Python path; cupy for `--gpu`. Pseudopotentials (SG15):
+`python scripts/fetch_pseudos.py pseudo/sg15-1.2 pseudo/MANIFEST.json`; another folder is given by `XCSB_PSEUDO_DIR`.
+
+On Perlmutter, a list of cases on one or four GPUs in one self-terminating allocation: `scripts/perlmutter/launch_planewave.sh` (arguments in its header).
+
+A new functional is one object with a small contract; the solver, its device kernels and the mixing stay as they are (DESIGN.md, Sec. 4b).
 
 ## Layout
-- `src/xcsb/planewave/`: the plane-wave solver (numpy or cupy): `python -m xcsb.planewave --system Al111x5 --functional SCH-SI --ecut 100 --out DIR --gpu`;
-  on Perlmutter `scripts/perlmutter/launch_planewave.sh`
-- `src/xcsb/functional/`: the per-point contract; libxc (PBE, r2SCAN, SCAN, TPSS) and xchole (SCH-SI-A:v3.1, SCH-SI-B:v3.1)
-  adapters; a synthetic test functional
-- `src/xcsb/grid/spectral.py`: FFT derivatives with the ecutrho sphere; adjoint potential assembly
-- `src/xcsb/parallel/mpi.py`: point-parallel evaluation (fixed chunks, rank-count independent)
-- `src/xcsb/host/`: QE layouts and units (`layout.py`), the QEpy session (`qe.py`), the grid-level host step (`evaluate.py`)
-- `src/xcsb/scf/`: the SCF driver and the global settings; `src/xcsb/tiers.py`, `src/xcsb/cli.py`
-- `patches/qepy-qe76-tau-hook.patch`: the τ-potential hook (extkin) and `qepy_set_tau` for QEpy `qe76` @ eb03de77
-- `scripts/perlmutter/`: environment, source fetch, build (QE 7.6 + patched QEpy in a conda env in $W), tier job
-- `tests/`: V1-V2 (laptop, seconds; `pytest`), node tests (`pytest -m node`)
+- `src/xcsb/planewave/`: the solver
+- `src/xcsb/bench/`: cells, cases, runs and records, tables, fit of energy curves
+- `src/xcsb/functional/`: libxc and the contract of a functional at one point
+- `src/xcsb/pseudopotentials/`: generation and tests of PBE pseudopotentials with a model core (density and kinetic energy density)
+- `reports/`: finished notes; `explore/`: explorations; `results/`: tables of runs in 2026-11 with retired model versions
+- `tests/`: `pytest`, under a minute on a laptop
+- `qe/`: an optional, unused interface to Quantum ESPRESSO for GPUs
 
-## Use (Perlmutter, inside an allocation)
-    source scripts/perlmutter/env_xcsb.sh
-    srun -n 8 -c 32 python -m xcsb.cli scf --case Fe --mode hooked --name SCH-SI-A:v3.1 --root $W/runs/xcsb/test
+The earlier Quantum ESPRESSO route (QEpy) and its studies are in the git history up to commit 2ee535e.

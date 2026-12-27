@@ -1,4 +1,4 @@
-"""Crystal cells (DESIGN.md Sec. 2, 6.6). Lattice rows in bohr, fractional positions, one species label per atom.
+"""Crystal cells. Lattice rows in bohr, fractional positions, one species label per atom.
 
 Species labels are distinct names for the same element when sites must carry different starting magnetizations
 (antiferromagnets: e.g. "Ni1", "Ni2"); every label maps to its element (and so to its pseudopotential).

@@ -1,7 +1,9 @@
-"""python -m xcsb.planewave with the earlier preconditioner of V, q^2/(q^2 + 1), in place of the local Thomas-Fermi step: the baseline of the iteration
+"""python -m xcsb run with the earlier preconditioner of V, q^2/(q^2 + 1), in place of the local Thomas-Fermi step: the baseline of the iteration
 counts. Same arguments; the converged energies must agree."""
+import sys
+
+from xcsb.__main__ import main
 from xcsb.planewave import solver
-from xcsb.planewave.__main__ import main
 
 
 def fixed(cell, rho, r):
@@ -10,4 +12,4 @@ def fixed(cell, rho, r):
 
 
 solver.local_thomas_fermi = fixed
-main()
+sys.exit(main())
