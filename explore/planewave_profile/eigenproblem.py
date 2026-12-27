@@ -11,6 +11,9 @@ the self-consistency? VARIANT (environment), parts joined by '-':
     floorX    X (bohr^-2) added to the exponent of the total density's filter (correlation); the spin densities' filters unchanged
     nu0       no gradient in that exponent
     all       floorX and nu0 act on every width (the spin densities' filters and the smeared orbital gradients too)
+    spin      floorX and nu0 act on the spin densities' filters too, not on the smeared orbital gradients
+    brsum     the BR hole of the strong-coupling target reads L_up + L_down (the Laplacian of the exchange) instead of the total density's filter: for one
+              electron it is then the exchange hole itself, whatever the total density's filter is
     sheetX    the onset of the sheet mass (jax_sc.slab_B) smoothed over X |M| as well, M = -grad grad ln n (scale-covariant)
     drop      DIAGNOSIS ONLY, not a derivative of the energy: without the potential -div(de/dgrad) of the width of the total density's filter
 
@@ -31,7 +34,7 @@ SHEET = sum(float(v[5:]) for v in V if v.startswith("sheet"))
 NU = 0.0 if "nu0" in V else None                                   # None: the model's value
 ALL = "all" in V
 V = [v for v in V if not v.startswith(("floor", "sheet")) and v not in ("nu0", "all")]
-assert set(V) <= {"once", "anchored", "full", "deep", "last", "metric", "drop"}
+assert set(V) <= {"once", "anchored", "full", "deep", "last", "metric", "drop", "spin", "brsum"}
 D = {}
 
 
@@ -133,7 +136,7 @@ def changed(f):
 
 
 def new_forward(self, rho, grad, first=False):
-    K.width_grad = changed(width_grad) if first or ALL else width_grad
+    K.width_grad = changed(width_grad) if first or ALL or "spin" in V else width_grad
     try:
         return forward(self, rho, grad, first)
     finally:
@@ -156,6 +159,23 @@ def smooth_slab_B(k, p2, q, trM, M2, e=None):
 if SHEET:
     from xchole.sch_si import jax_sc as SC
     SC.slab_B = smooth_slab_B
+if "brsum" in V:
+    from xchole.sch_si import exchange as XC
+    from xchole.sch_si import jax_si as SI
+    target, ex_density = SI.target_jax, XC.ex_density_reduced
+
+    def target_brsum(ru, rd, gu, gd, lu, ld, *args, **kw):
+        first = [True]
+
+        def ex(n, g, t, l, *rest):                                              # the target's first exchange hole is the BR hole of n
+            l, first[0] = (lu + ld if first[0] else l), False
+            return ex_density(n, g, t, l, *rest)
+        XC.ex_density_reduced = ex
+        try:
+            return target(ru, rd, gu, gd, lu, ld, *args, **kw)
+        finally:
+            XC.ex_density_reduced = ex_density
+    SI.target_jax = target_brsum
 if ALL:
     GF.width, GF.width_grad = changed(GF.width), changed(GF.width_grad)
 
