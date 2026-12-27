@@ -17,8 +17,6 @@ from nonlocalxcpw import device
 from nonlocalxcpw.crystal import Crystal, Pseudo
 from nonlocalxcpw.functionals import functional
 from nonlocalxcpw.solver import System, scf
-from scipy.optimize import brentq
-from scipy.special import erfc
 
 DEPTH, NEL, RS = 6.0, 16, 2.0
 
@@ -50,45 +48,27 @@ class Ball(Well):
         return 4 * np.pi * self.n * np.where(q > 0, -f / np.where(q > 0, q * q, 1.0), self.R ** 2 / 10)
 
 
-class Fixed(System):
-    """System with the numbers of up and down electrons fixed: two Fermi levels. moment None: one level."""
-    moment, dmu = None, 0.0
-
-    def occupations(self, eps):
-        if self.moment is None:
-            return super().occupations(eps)
-        w, f, ts, mu = self.cell.kweights[:, None], np.zeros_like(eps), 0.0, []
-        for s, n in enumerate((0.5 * (self.nel + self.moment), 0.5 * (self.nel - self.moment))):
-            e = eps[:, s]
-            mu.append(brentq(lambda m: (w * 0.5 * erfc((e - m) / self.sigma)).sum() - n, e.min() - 1, e.max() + 1, xtol=1e-14))
-            x = (e - mu[s]) / self.sigma
-            f[:, s] = w * 0.5 * erfc(x)
-            ts -= self.sigma * float((w * 0.5 * np.exp(-x * x)).sum()) / np.sqrt(np.pi)
-        self.dmu = mu[0] - mu[1]
-        return f, 0.5 * sum(mu), ts
-
-
 def system(case, name, ecut, xp, start, sigma=0.005, box=22.0, d=None, a=5.42, k=8, depth=DEPTH, ion=None,
-           pseudo="r2SCAN-reg_sr"):
+           pseudo="r2SCAN-reg_sr", fixed=None):
     """start: the wells' starting moments. ion: instead of the well a positive sphere of this radius with NEL
-    charges (no background)."""
+    charges (no background). fixed: the moment held fixed."""
     make = lambda c: functional(name, c)                                                                        # noqa: E731
     k = tuple(int(x) for x in str(k).split("x")) if "x" in str(k) else (int(k),) * 3
     if case == "sphere":
         x = [[0.5, 0.5, 0.5]] if d is None else [[0.5, 0.5, 0.5 - 0.5 * d / box], [0.5, 0.5, 0.5 + 0.5 * d / box]]
         kinds, n = [f"w{i if len(set(start)) > 1 else 0}" for i in range(len(x))] + ["b"], len(x)
         c = Crystal(box * np.eye(3), x + [[0.5, 0.5, 0.5]], ["w"] * n + ["b"], ecut / 2, (1, 1, 1), xp, kinds=kinds)
-        s = Fixed(c, dict(w=Well(depth), b=Ball(NEL * n)), make, sigma, 2, nbnd=13 * n, moments=list(start) + [0.0])
+        s = System(c, dict(w=Well(depth), b=Ball(NEL * n)), make, sigma, 2, nbnd=13 * n, moments=list(start) + [0.0], fixed_moment=fixed)
     elif case == "lattice":
         c = Crystal(0.5 * a * np.array([[-1, 1, 1], [1, -1, 1], [1, 1, -1]]), [[0, 0, 0]], ["w"], ecut / 2, k, xp)
-        s = Fixed(c, dict(w=Ball(NEL, ion, NEL) if ion else Well(depth)), make, sigma, 2, nbnd=14, moments=list(start))
+        s = System(c, dict(w=Ball(NEL, ion, NEL) if ion else Well(depth)), make, sigma, 2, nbnd=14, moments=list(start), fixed_moment=fixed)
     else:
         from xcsb.bench.cases import SYSTEMS
         from xcsb.pseudo import check_element
         y = SYSTEMS[case]
         x = y.build(**y.geometry)
         c = Crystal(x.lattice, x.frac, [case] * x.nat, ecut / 2, k, xp)
-        return Fixed(c, {case: Pseudo(check_element(case, pseudo)["path"])}, make, sigma, 2, nbnd=None, moments=list(start) * x.nat)
+        return System(c, {case: Pseudo(check_element(case, pseudo)["path"])}, make, sigma, 2, nbnd=None, moments=list(start) * x.nat, fixed_moment=fixed)
     s.e_ion = 0.0                                                                                               # no point charges
     return s
 
@@ -98,14 +78,13 @@ def run(case, name, ecut, moment, xp, log=lambda *a: None, tol=1e-6, **geometry)
     m = 4.0 if moment == "free" else 0.0 if moment == "afm" else float(moment) / n
     start = [4.0, -4.0] if moment == "afm" else [m] * n
     t = time.time()
-    s = system(case, name, ecut, xp, start, **geometry)
-    s.moment = None if moment == "free" else 0.0 if moment == "afm" else float(moment)
+    s = system(case, name, ecut, xp, start, fixed=None if moment == "free" else 0.0 if moment == "afm" else float(moment), **geometry)
     r = scf(s, tol=tol, log=log, maxiter=80)
     f, e = r["fields"], r["energies"]
     z = f[0]["rho"] - f[-1]["rho"]
     energy = e["total"] - (0.5 if case != "sphere" else 1.0) * e["smearing"]
     return dict(case=case, functional=name, ecut=ecut, moment=moment, **geometry, status=r["status"], iterations=r["iterations"], energy=energy,
-                m=s.cell.w * float(z.sum()), abs_m=s.cell.w * float(abs(z).sum()), dmu=s.dmu, grid=list(s.cell.shape), seconds=round(time.time() - t, 1)), s, r
+                m=s.cell.w * float(z.sum()), abs_m=s.cell.w * float(abs(z).sum()), dmu=float(r["fermi"][0] - r["fermi"][-1]), grid=list(s.cell.shape), seconds=round(time.time() - t, 1)), s, r
 
 
 if __name__ == "__main__":

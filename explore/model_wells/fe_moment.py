@@ -64,5 +64,5 @@ if __name__ == "__main__":
         x = [np.ascontiguousarray(device.host(y)) for y in Probe.last]
         chunks = [(to_jax(np, w), list(a)) for w, a in compiled.split(np.full(s.cell.n, s.cell.w), x)]
         exc, g = exc_and_gradient(AD.energy(Probe.at), Probe.at, chunks)
-        out.update(record=record, changes=opt, exc=exc, exc_scf=r["energies"]["xc"], dE_dM=0.5 * s.dmu)
+        out.update(record=record, changes=opt, exc=exc, exc_scf=r["energies"]["xc"], dE_dM=0.5 * out["dmu"])
         print(json.dumps(dict(out, names=NAMES, gradient=(g[:len(M)] @ M).tolist())), flush=True)
