@@ -69,6 +69,7 @@ def report(s, r):
     out["shell_edges"], out["density_shells"] = shells(cell, x["rho"])
     if r["residual"] is not None:
         out["residual_shells"] = shells(cell, r["residual"][0, 0])[1]
+        out["planar"]["residual"] = plane(r["residual"][0, 0])
     return out
 
 
