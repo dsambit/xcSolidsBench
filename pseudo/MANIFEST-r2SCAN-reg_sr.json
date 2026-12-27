@@ -1,0 +1,3808 @@
+{
+ "family": "ONCV r2SCAN-reg, scalar-relativistic, with a model core of orbitals",
+ "files": {
+  "Ag-sp": {
+   "core_shells": [
+    "3s",
+    "3p",
+    "3d"
+   ],
+   "e_cut_Ha": 37.53,
+   "e_cut_hints_Ha": [
+    35.54,
+    37.53,
+    39.35
+   ],
+   "file": "Ag-sp.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "Ag/Ag-sp.in",
+    "sha256": "8454c111c74cc0004efeb93922f7cf93dcc8a9f3ac0d38339aff50c63a5a9281"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.001,
+     0.002,
+     0.004
+    ],
+    "1": [
+     0.0,
+     0.003,
+     0.003
+    ],
+    "2": [
+     0.0,
+     0.0,
+     0.001
+    ],
+    "3": [
+     0.359,
+     0.624,
+     0.364
+    ]
+   },
+   "r_m": 1.403927,
+   "sha256": "15e0496b450e098b1af3dc2ba3d0598dd2d9c5f47d1059ddd2e7e8441fa49694",
+   "state_errors": {
+    "energy_Ha": 1.5e-05,
+    "norm": 0.0003,
+    "slope": 0.0003
+   },
+   "z_valence": 19.0
+  },
+  "Al": {
+   "core_shells": [
+    "2s",
+    "2p"
+   ],
+   "e_cut_Ha": 19.69,
+   "e_cut_hints_Ha": [
+    16.86,
+    19.69,
+    49.56
+   ],
+   "file": "Al.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {
+     "debl": {
+      "0": 4.5
+     }
+    },
+    "file": "Al/Al.in",
+    "sha256": "322d50dd37b33fdc5ed7a5817a5b4957ba088c7a054405becd7cf68eb80d1548"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.006,
+     0.004,
+     0.015
+    ],
+    "1": [
+     0.013,
+     0.005,
+     0.567
+    ],
+    "2": [
+     0.0,
+     0.0,
+     0.071
+    ],
+    "3": [
+     0.015,
+     0.081,
+     0.053
+    ]
+   },
+   "r_m": 1.70082,
+   "sha256": "37a4e5445327220cfd655cc131ed7865979c9d2c4cea973fef9a436f27e990e4",
+   "state_errors": {
+    "energy_Ha": 9.8e-06,
+    "norm": 0.00029,
+    "slope": 0.00029
+   },
+   "z_valence": 3.0
+  },
+  "Ar": {
+   "core_shells": [
+    "2s",
+    "2p"
+   ],
+   "e_cut_Ha": 26.99,
+   "e_cut_hints_Ha": [
+    25.16,
+    26.99,
+    28.61
+   ],
+   "file": "Ar.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "Ar/Ar.in",
+    "sha256": "4700a6037d4677e8c43a7919d463aff14c0d78d97cab2cedefb4b9e20e983c72"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.0,
+     0.001,
+     0.082
+    ],
+    "1": [
+     0.0,
+     0.001,
+     0.057
+    ],
+    "2": [
+     0.0,
+     0.001,
+     0.071
+    ],
+    "3": [
+     0.034,
+     0.198,
+     0.175
+    ]
+   },
+   "r_m": 1.55168,
+   "sha256": "d8a71dc547102d5a138794d0d57347f17af8bab35d1f4a9ef41b455f6c2db276",
+   "state_errors": {
+    "energy_Ha": 3.4e-05,
+    "norm": 0.00018,
+    "slope": 0.00018
+   },
+   "z_valence": 8.0
+  },
+  "As-d": {
+   "core_shells": [
+    "3s",
+    "3p"
+   ],
+   "e_cut_Ha": 38.58,
+   "e_cut_hints_Ha": [
+    37.09,
+    38.58,
+    40.1
+   ],
+   "file": "As-d.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "As/As-d.in",
+    "sha256": "ec016345761e89676848aeab9709a7e0b011ccf5f163eeffff7f7aabe83d0f7e"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.001,
+     0.001,
+     0.034
+    ],
+    "1": [
+     0.003,
+     0.002,
+     0.002
+    ],
+    "2": [
+     0.001,
+     0.005,
+     0.035
+    ],
+    "3": [
+     0.092,
+     0.266,
+     0.116
+    ]
+   },
+   "r_m": 1.700897,
+   "sha256": "3693ad0980faf5f3d76eabd2dac801310a3311880f92a80e42d3c7852c4e09e7",
+   "state_errors": {
+    "energy_Ha": 1.7e-05,
+    "norm": 0.00034,
+    "slope": 0.00034
+   },
+   "z_valence": 15.0
+  },
+  "Au-sp": {
+   "core_shells": [
+    "4s",
+    "4p",
+    "4d",
+    "4f"
+   ],
+   "e_cut_Ha": 34.05,
+   "e_cut_hints_Ha": [
+    32.24,
+    34.05,
+    35.9
+   ],
+   "file": "Au-sp.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "Au/Au-sp.in",
+    "sha256": "9983edb5a249934461702183823c3fe2c991046649044a2ceb678fc20d4145a2"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.001,
+     0.002,
+     0.003
+    ],
+    "1": [
+     0.0,
+     0.029,
+     0.028
+    ],
+    "2": [
+     0.0,
+     0.0,
+     0.012
+    ],
+    "3": [
+     0.008,
+     0.024,
+     0.012
+    ]
+   },
+   "r_m": 1.453744,
+   "sha256": "ad630c7bc99eb170d54680d2f2ecc0cc650554f8e8f1b699b8c7c02a748d0162",
+   "state_errors": {
+    "energy_Ha": 8.4e-05,
+    "norm": 0.00037,
+    "slope": 0.00037
+   },
+   "z_valence": 19.0
+  },
+  "B": {
+   "core_shells": [
+    "1s"
+   ],
+   "e_cut_Ha": 35.23,
+   "e_cut_hints_Ha": [
+    31.65,
+    35.23,
+    39.95
+   ],
+   "file": "B.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "B/B.in",
+    "sha256": "48961a6e05f9ccc4bfacee92d52178a1d6ec54f2584b308d01875f5dd2f4173e"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.003,
+     0.004,
+     0.004
+    ],
+    "1": [
+     0.0,
+     0.0,
+     0.001
+    ],
+    "2": [
+     0.057,
+     0.137,
+     0.127
+    ],
+    "3": [
+     0.005,
+     0.016,
+     0.062
+    ]
+   },
+   "r_m": 1.200084,
+   "sha256": "39e14acf6b2c39ebb5b4941ca360e590c86f6438386d08d1c00d7b90fb7f2f50",
+   "state_errors": {
+    "energy_Ha": 4.6e-05,
+    "norm": 0.00029,
+    "slope": 0.00029
+   },
+   "z_valence": 3.0
+  },
+  "Ba-sp": {
+   "core_shells": [
+    "3p",
+    "3d",
+    "4s",
+    "4p",
+    "4d"
+   ],
+   "e_cut_Ha": 18.47,
+   "e_cut_hints_Ha": [
+    17.35,
+    18.47,
+    19.49
+   ],
+   "file": "Ba-sp.upf",
+   "ghosts": [
+    [
+     0,
+     3.607,
+     0.41
+    ]
+   ],
+   "input": {
+    "changes": {},
+    "file": "Ba/Ba-sp.in",
+    "sha256": "91f7f5c48b5a5b9815c0932919c6ba8a96198497b280bd2a7d909eb39f651b29"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.001,
+     0.047,
+     1.384
+    ],
+    "1": [
+     0.0,
+     0.024,
+     0.024
+    ],
+    "2": [
+     0.007,
+     0.001,
+     0.182
+    ],
+    "3": [
+     1.559,
+     1.559,
+     1.546
+    ]
+   },
+   "r_m": 1.902846,
+   "sha256": "8d5cde3d987b047de93d2b42b57a97724d179ce1df7d1aeddd2d2958895a6a0d",
+   "state_errors": {
+    "energy_Ha": 3.5e-05,
+    "norm": 0.00031,
+    "slope": 0.00031
+   },
+   "z_valence": 10.0
+  },
+  "Be-s": {
+   "core_shells": [],
+   "e_cut_Ha": 42.32,
+   "e_cut_hints_Ha": [
+    36.21,
+    42.32,
+    85.67
+   ],
+   "file": "Be-s.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "Be/Be-s.in",
+    "sha256": "89405891fa140836c4659f194614581460193c8f4a7edfd1c5fd7b88fe780b70"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.001,
+     0.004,
+     0.011
+    ],
+    "1": [
+     0.0,
+     0.0,
+     0.005
+    ],
+    "2": [
+     0.015,
+     0.04,
+     0.032
+    ],
+    "3": [
+     0.0,
+     0.001,
+     0.009
+    ]
+   },
+   "r_m": null,
+   "sha256": "a9b241ead148ecee5244ee4affdb55b7d0b19058d9ffd5904b84faa0ed7f8e47",
+   "state_errors": {
+    "energy_Ha": 7.6e-06,
+    "norm": 0.00013,
+    "slope": 0.00015
+   },
+   "z_valence": 4.0
+  },
+  "Bi-d": {
+   "core_shells": [
+    "4s",
+    "4p",
+    "4d",
+    "5s",
+    "5p",
+    "4f"
+   ],
+   "e_cut_Ha": 29.31,
+   "e_cut_hints_Ha": [
+    27.78,
+    29.31,
+    30.8
+   ],
+   "file": "Bi-d.upf",
+   "ghosts": [
+    [
+     0,
+     3.052,
+     0.21
+    ],
+    [
+     1,
+     4.521,
+     0.79
+    ]
+   ],
+   "input": {
+    "changes": {
+     "debl": {
+      "0": 4.0
+     }
+    },
+    "file": "Bi/Bi-d.in",
+    "sha256": "3af4a8c5cb63386c139f71b4d304eff6df32ac14f98438ea88e2f002f3ec2daa"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.005,
+     0.1,
+     0.116
+    ],
+    "1": [
+     0.003,
+     0.036,
+     1.373
+    ],
+    "2": [
+     0.0,
+     0.001,
+     0.215
+    ],
+    "3": [
+     0.452,
+     1.526,
+     1.539
+    ]
+   },
+   "r_m": 2.10459,
+   "sha256": "243ff44bc2f8b2d8a093ff568b3989e5609ac30686b48e282f32d4b596acba6b",
+   "state_errors": {
+    "energy_Ha": 5.9e-06,
+    "norm": 0.00031,
+    "slope": 0.00031
+   },
+   "z_valence": 15.0
+  },
+  "Br": {
+   "core_shells": [
+    "2s",
+    "2p",
+    "3s",
+    "3p",
+    "3d"
+   ],
+   "e_cut_Ha": 20.0,
+   "e_cut_hints_Ha": [
+    18.38,
+    20.0,
+    21.81
+   ],
+   "file": "Br.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "Br/Br.in",
+    "sha256": "b63d39fd0990540dbcc1055ce310c10065ea0af51372bfaa11fded5c70567d6f"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.0,
+     0.001,
+     0.012
+    ],
+    "1": [
+     0.001,
+     0.001,
+     0.008
+    ],
+    "2": [
+     0.006,
+     0.002,
+     0.363
+    ],
+    "3": [
+     0.066,
+     0.135,
+     0.121
+    ]
+   },
+   "r_m": 1.501424,
+   "sha256": "28341794f90ab202af33aefa38bb7a2026b8b20449439a249b1dcb5afd0f0e0e",
+   "state_errors": {
+    "energy_Ha": 3.1e-05,
+    "norm": 0.00029,
+    "slope": 0.00029
+   },
+   "z_valence": 7.0
+  },
+  "C": {
+   "core_shells": [
+    "1s"
+   ],
+   "e_cut_Ha": 38.99,
+   "e_cut_hints_Ha": [
+    36.01,
+    38.99,
+    42.31
+   ],
+   "file": "C.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "C/C.in",
+    "sha256": "053c7c03d7a585c3ad6901f55b896a8d8cb743925f79ee6e251655f782e43f92"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.0,
+     0.0,
+     0.004
+    ],
+    "1": [
+     0.0,
+     0.0,
+     0.004
+    ],
+    "2": [
+     0.058,
+     0.109,
+     0.081
+    ],
+    "3": [
+     0.004,
+     0.014,
+     0.057
+    ]
+   },
+   "r_m": 1.200084,
+   "sha256": "ee595deb84b3bc7f2425015018da418999d2ba30a64a9c4a68f3f7e7191abfa0",
+   "state_errors": {
+    "energy_Ha": 2.9e-05,
+    "norm": 0.00013,
+    "slope": 0.00032
+   },
+   "z_valence": 4.0
+  },
+  "Ca-sp": {
+   "core_shells": [
+    "2s",
+    "2p"
+   ],
+   "e_cut_Ha": 29.52,
+   "e_cut_hints_Ha": [
+    27.9,
+    29.52,
+    31.19
+   ],
+   "file": "Ca-sp.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "Ca/Ca-sp.in",
+    "sha256": "e195ecbd77e23e01ef0862182b1fafa0095499fa12c88886a05803dc82eec3e5"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.0,
+     0.001,
+     0.002
+    ],
+    "1": [
+     0.0,
+     0.001,
+     0.001
+    ],
+    "2": [
+     0.0,
+     0.004,
+     0.006
+    ],
+    "3": [
+     0.026,
+     0.06,
+     0.034
+    ]
+   },
+   "r_m": 1.451967,
+   "sha256": "cd774b1936124b70640606ceed8e2336c99dadf46cbdf13daa86e93f6a6a70b7",
+   "state_errors": {
+    "energy_Ha": 3.8e-05,
+    "norm": 0.00018,
+    "slope": 0.00018
+   },
+   "z_valence": 10.0
+  },
+  "Cd-sp": {
+   "core_shells": [
+    "3s",
+    "3p",
+    "3d"
+   ],
+   "e_cut_Ha": 45.86,
+   "e_cut_hints_Ha": [
+    43.34,
+    45.86,
+    48.71
+   ],
+   "file": "Cd-sp.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {
+     "local": {
+      "dvloc0": 1.5
+     }
+    },
+    "file": "Cd/Cd-sp.in",
+    "sha256": "d44d6b804055ea132c896d6599381277193e31d4cd1e3069b71d5cb5d64097fd"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.0,
+     0.003,
+     0.003
+    ],
+    "1": [
+     0.0,
+     0.001,
+     0.012
+    ],
+    "2": [
+     0.0,
+     0.0,
+     0.001
+    ],
+    "3": [
+     0.522,
+     0.837,
+     0.488
+    ]
+   },
+   "r_m": 1.252773,
+   "sha256": "82e2fa33b0738e5eaac9779492e013497472f6b42088edd239b5e11dc14d15c8",
+   "state_errors": {
+    "energy_Ha": 4e-05,
+    "norm": 0.00044,
+    "slope": 0.00044
+   },
+   "z_valence": 20.0
+  },
+  "Cl": {
+   "core_shells": [
+    "2s",
+    "2p"
+   ],
+   "e_cut_Ha": 25.14,
+   "e_cut_hints_Ha": [
+    22.61,
+    25.14,
+    27.31
+   ],
+   "file": "Cl.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "Cl/Cl.in",
+    "sha256": "f803385b889ef4b4029e3599c22c19afd094b6c3e82b3f6bae8f713a2c6ded04"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.0,
+     0.006,
+     0.035
+    ],
+    "1": [
+     0.0,
+     0.002,
+     0.056
+    ],
+    "2": [
+     0.0,
+     0.001,
+     0.043
+    ],
+    "3": [
+     0.009,
+     0.041,
+     0.023
+    ]
+   },
+   "r_m": 1.352275,
+   "sha256": "d0bdc9572fea9708fec8221f7f139a1af3325289c0f8626d04bf84177c86e893",
+   "state_errors": {
+    "energy_Ha": 4.1e-05,
+    "norm": 0.00019,
+    "slope": 0.00019
+   },
+   "z_valence": 7.0
+  },
+  "Co-sp": {
+   "core_shells": [
+    "2s",
+    "2p"
+   ],
+   "e_cut_Ha": 43.27,
+   "e_cut_hints_Ha": [
+    40.95,
+    43.27,
+    46.24
+   ],
+   "file": "Co-sp.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "Co/Co-sp.in",
+    "sha256": "0d0103905c668350f5eceb3478f92f4890175f9d109a41600dd62709c773da40"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.0,
+     0.001,
+     0.003
+    ],
+    "1": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "2": [
+     0.0,
+     0.007,
+     0.007
+    ],
+    "3": [
+     0.018,
+     0.103,
+     0.068
+    ]
+   },
+   "r_m": 1.253056,
+   "sha256": "51d6b8116259379f4f68834ee24b0e1e997fd85b692181422958daed8971f308",
+   "state_errors": {
+    "energy_Ha": 2.7e-05,
+    "norm": 0.00027,
+    "slope": 0.00026
+   },
+   "z_valence": 17.0
+  },
+  "Cr-sp": {
+   "core_shells": [
+    "2s",
+    "2p"
+   ],
+   "e_cut_Ha": 42.25,
+   "e_cut_hints_Ha": [
+    40.38,
+    42.25,
+    44.19
+   ],
+   "file": "Cr-sp.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "Cr/Cr-sp.in",
+    "sha256": "0b253123180c8a32245e35fba3fbb785fabd0e605f3d51298a4a285d87a6f7c5"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.0,
+     0.001,
+     0.003
+    ],
+    "1": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "2": [
+     0.0,
+     0.007,
+     0.007
+    ],
+    "3": [
+     0.024,
+     0.117,
+     0.065
+    ]
+   },
+   "r_m": 1.300163,
+   "sha256": "a56dc8f52f1505c8514df3e815befe420a5119ebf4045f969fa59d59c43907f9",
+   "state_errors": {
+    "energy_Ha": 2.2e-05,
+    "norm": 0.0002,
+    "slope": 0.0002
+   },
+   "z_valence": 14.0
+  },
+  "Cs-sp": {
+   "core_shells": [
+    "3s",
+    "3p",
+    "3d",
+    "4s",
+    "4p",
+    "4d"
+   ],
+   "e_cut_Ha": 25.6,
+   "e_cut_hints_Ha": [
+    22.49,
+    25.6,
+    43.97
+   ],
+   "file": "Cs-sp.upf",
+   "ghosts": [
+    [
+     0,
+     3.068,
+     0.82
+    ]
+   ],
+   "input": {
+    "changes": {},
+    "file": "Cs/Cs-sp.in",
+    "sha256": "ce11e094e5eb35c321cca6920165b3960328bb97e837ca757b03897cfb314f95"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.001,
+     0.554,
+     1.336
+    ],
+    "1": [
+     0.002,
+     0.037,
+     0.021
+    ],
+    "2": [
+     0.01,
+     0.015,
+     0.084
+    ],
+    "3": [
+     0.001,
+     0.003,
+     0.026
+    ]
+   },
+   "r_m": 1.852316,
+   "sha256": "b2c60bff8f9054f74a2e8dfe01e71466ef5bae105af083468922fc7306d508ab",
+   "state_errors": {
+    "energy_Ha": 3.8e-05,
+    "norm": 0.00029,
+    "slope": 0.00029
+   },
+   "z_valence": 9.0
+  },
+  "Cu-sp": {
+   "core_shells": [
+    "2s",
+    "2p"
+   ],
+   "e_cut_Ha": 41.5,
+   "e_cut_hints_Ha": [
+    39.37,
+    41.5,
+    43.64
+   ],
+   "file": "Cu-sp.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "Cu/Cu-sp.in",
+    "sha256": "54b3e94ef59d9fcd55995f98ce9c47a47a25f5e9ce9b8524beb2034326fc4dd3"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.0,
+     0.001,
+     0.005
+    ],
+    "1": [
+     0.0,
+     0.0,
+     0.001
+    ],
+    "2": [
+     0.001,
+     0.001,
+     0.006
+    ],
+    "3": [
+     0.01,
+     0.073,
+     0.046
+    ]
+   },
+   "r_m": 1.253599,
+   "sha256": "84ea301a896769bc329388d412a5310255069cb525484bf7fb2ed6f3c81136ad",
+   "state_errors": {
+    "energy_Ha": 8.2e-06,
+    "norm": 0.0003,
+    "slope": 0.00029
+   },
+   "z_valence": 19.0
+  },
+  "F": {
+   "core_shells": [
+    "1s"
+   ],
+   "e_cut_Ha": 38.04,
+   "e_cut_hints_Ha": [
+    35.85,
+    38.04,
+    40.36
+   ],
+   "file": "F.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "F/F.in",
+    "sha256": "25130a701be62b11966665c427a0d3f03ed26ac025a68ab28d93996f491408e8"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.0,
+     0.0,
+     0.001
+    ],
+    "1": [
+     0.0,
+     0.001,
+     0.002
+    ],
+    "2": [
+     0.001,
+     0.007,
+     0.022
+    ],
+    "3": [
+     0.0,
+     0.004,
+     0.005
+    ]
+   },
+   "r_m": 1.301178,
+   "sha256": "ae85aff6ca9a80715e653c49ac9e09da9dbb2b38ea2103c82bc591294567ac6d",
+   "state_errors": {
+    "energy_Ha": 1.3e-05,
+    "norm": 0.00014,
+    "slope": 0.00014
+   },
+   "z_valence": 7.0
+  },
+  "Fe-sp": {
+   "core_shells": [
+    "2s",
+    "2p"
+   ],
+   "e_cut_Ha": 42.56,
+   "e_cut_hints_Ha": [
+    40.21,
+    42.56,
+    47.35
+   ],
+   "file": "Fe-sp.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "Fe/Fe-sp.in",
+    "sha256": "e990dc5181dd7cabf51b015acac8499665ed2164680d8cf61a85e8f7901f2572"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.0,
+     0.0,
+     0.001
+    ],
+    "1": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "2": [
+     0.0,
+     0.014,
+     0.014
+    ],
+    "3": [
+     0.015,
+     0.089,
+     0.069
+    ]
+   },
+   "r_m": 1.200151,
+   "sha256": "f674af2c9867ffd92901f2e39eeea13ec0ec4c759b5154cc289ebb3775b6b5de",
+   "state_errors": {
+    "energy_Ha": 2.7e-05,
+    "norm": 0.00022,
+    "slope": 0.00022
+   },
+   "z_valence": 16.0
+  },
+  "Ga-d": {
+   "core_shells": [
+    "2s",
+    "2p",
+    "3s",
+    "3p"
+   ],
+   "e_cut_Ha": 36.23,
+   "e_cut_hints_Ha": [
+    34.78,
+    36.23,
+    37.57
+   ],
+   "file": "Ga-d.upf",
+   "ghosts": [
+    [
+     0,
+     4.709,
+     0.46
+    ]
+   ],
+   "input": {
+    "changes": {},
+    "file": "Ga/Ga-d.in",
+    "sha256": "2d3d1b5732bff5fd50d0c3283110cd4d17d7ae5081f36586bbad05a2ac76dfa2"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.002,
+     0.001,
+     1.57
+    ],
+    "1": [
+     0.004,
+     0.002,
+     0.504
+    ],
+    "2": [
+     0.001,
+     0.004,
+     0.034
+    ],
+    "3": [
+     0.043,
+     0.151,
+     0.081
+    ]
+   },
+   "r_m": 1.650066,
+   "sha256": "2e330a75688a34ece622d763a1d56e3357d43b1a754de27d6d872599b1e8b2ef",
+   "state_errors": {
+    "energy_Ha": 7e-06,
+    "norm": 0.00032,
+    "slope": 0.00032
+   },
+   "z_valence": 13.0
+  },
+  "Ge-d": {
+   "core_shells": [
+    "3s",
+    "3p"
+   ],
+   "e_cut_Ha": 35.53,
+   "e_cut_hints_Ha": [
+    34.09,
+    35.53,
+    37.42
+   ],
+   "file": "Ge-d.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "Ge/Ge-d.in",
+    "sha256": "10db9e861b28337ffc3b3abd38f7dad33704cf6c750a8f46553ecc62db95adeb"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.001,
+     0.0,
+     0.147
+    ],
+    "1": [
+     0.002,
+     0.001,
+     0.665
+    ],
+    "2": [
+     0.002,
+     0.009,
+     0.062
+    ],
+    "3": [
+     0.096,
+     0.268,
+     0.122
+    ]
+   },
+   "r_m": 1.801982,
+   "sha256": "7c048b40bb7ab55685d875a092ef6ef33a47d70772f0a2971254f97f0357c680",
+   "state_errors": {
+    "energy_Ha": 5.2e-06,
+    "norm": 0.00028,
+    "slope": 0.00028
+   },
+   "z_valence": 14.0
+  },
+  "H": {
+   "core_shells": [],
+   "e_cut_Ha": 33.14,
+   "e_cut_hints_Ha": [
+    28.52,
+    33.14,
+    40.0
+   ],
+   "file": "H.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "H/H.in",
+    "sha256": "cac3b4d44bdc98ba504018a62c98a15024b564eb90afb4f6ef6e6189a32d3d89"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "1": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "2": [
+     0.0,
+     0.001,
+     0.003
+    ],
+    "3": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "r_m": null,
+   "sha256": "49e7055eaa0bb6079cfff93f5cee2d30fd21051ffa11421fbe1e31f1ed75e8ec",
+   "state_errors": {
+    "energy_Ha": 4e-07,
+    "norm": 3.4e-05,
+    "slope": 3.4e-05
+   },
+   "z_valence": 1.0
+  },
+  "He": {
+   "core_shells": [],
+   "e_cut_Ha": 37.04,
+   "e_cut_hints_Ha": [
+    34.24,
+    37.04,
+    39.48
+   ],
+   "file": "He.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "He/He.in",
+    "sha256": "5ed16e42d9fadabfa575c8fe3d6eac4e8b03526324be25ed3b7adcb8f537eb39"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.0,
+     0.003,
+     0.004
+    ],
+    "1": [
+     0.0,
+     0.001,
+     0.002
+    ],
+    "2": [
+     0.002,
+     0.013,
+     0.014
+    ],
+    "3": [
+     0.0,
+     0.0,
+     0.002
+    ]
+   },
+   "r_m": null,
+   "sha256": "2abd4530847ed8363fae94af86c76fd8faebba536da56ee79e7baa93b3571c72",
+   "state_errors": {
+    "energy_Ha": 3e-07,
+    "norm": 6.4e-05,
+    "slope": 6.4e-05
+   },
+   "z_valence": 2.0
+  },
+  "Hf-sp": {
+   "core_shells": [
+    "4s",
+    "4p",
+    "4d",
+    "4f"
+   ],
+   "e_cut_Ha": 25.35,
+   "e_cut_hints_Ha": [
+    23.44,
+    25.35,
+    27.53
+   ],
+   "file": "Hf-sp.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "Hf/Hf-sp.in",
+    "sha256": "23dbd69a9ba623ebd9f98e6b3140da23a66cf896b6ec1d59ffac981cde1dcdf2"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.0,
+     0.004,
+     0.464
+    ],
+    "1": [
+     0.0,
+     0.001,
+     0.051
+    ],
+    "2": [
+     0.0,
+     0.0,
+     0.002
+    ],
+    "3": [
+     1.29,
+     0.011,
+     0.096
+    ]
+   },
+   "r_m": 1.703739,
+   "sha256": "2e73db7b4a49cdda12ce831e07bf9b1958d03eec8019d2c1328cbee4ed256a39",
+   "state_errors": {
+    "energy_Ha": 1.8e-05,
+    "norm": 0.00026,
+    "slope": 0.00026
+   },
+   "z_valence": 12.0
+  },
+  "Hg-sp": {
+   "core_shells": [
+    "4s",
+    "4p",
+    "4d",
+    "4f"
+   ],
+   "e_cut_Ha": 28.5,
+   "e_cut_hints_Ha": [
+    26.55,
+    28.5,
+    30.72
+   ],
+   "file": "Hg-sp.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "Hg/Hg-sp.in",
+    "sha256": "01f7a031d467f2d89ae828f4615f82975e830c1f82e53de3dc904fbb4ee0abf3"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.002,
+     0.003,
+     0.004
+    ],
+    "1": [
+     0.0,
+     0.009,
+     0.008
+    ],
+    "2": [
+     0.0,
+     0.0,
+     0.014
+    ],
+    "3": [
+     0.005,
+     0.012,
+     0.007
+    ]
+   },
+   "r_m": 1.452877,
+   "sha256": "582e9a620c8bd4c44592b346eeb1ec03e34b8fc472b589026dea0f871c6275a4",
+   "state_errors": {
+    "energy_Ha": 0.00012,
+    "norm": 0.00067,
+    "slope": 0.00067
+   },
+   "z_valence": 20.0
+  },
+  "I": {
+   "core_shells": [
+    "3s",
+    "3p",
+    "3d",
+    "4s",
+    "4p",
+    "4d"
+   ],
+   "e_cut_Ha": 30.71,
+   "e_cut_hints_Ha": [
+    28.26,
+    30.71,
+    38.85
+   ],
+   "file": "I.upf",
+   "ghosts": [
+    [
+     0,
+     3.662,
+     0.51
+    ]
+   ],
+   "input": {
+    "changes": {},
+    "file": "I/I.in",
+    "sha256": "e7f19edb50428a591823249d047bc9728a041e496a7d6a1b1d2a12b30026af3b"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.0,
+     0.045,
+     1.21
+    ],
+    "1": [
+     0.002,
+     0.008,
+     0.102
+    ],
+    "2": [
+     0.022,
+     0.009,
+     1.565
+    ],
+    "3": [
+     0.997,
+     1.533,
+     1.341
+    ]
+   },
+   "r_m": 2.004541,
+   "sha256": "99c37a1def1b0cff194971f33464a6a0eb917b78b60b8fcc31f98c2e89c62ce1",
+   "state_errors": {
+    "energy_Ha": 9e-06,
+    "norm": 0.00029,
+    "slope": 0.00029
+   },
+   "z_valence": 7.0
+  },
+  "In-d": {
+   "core_shells": [
+    "3s",
+    "3p",
+    "3d",
+    "4s",
+    "4p"
+   ],
+   "e_cut_Ha": 31.24,
+   "e_cut_hints_Ha": [
+    29.76,
+    31.24,
+    33.77
+   ],
+   "file": "In-d.upf",
+   "ghosts": [
+    [
+     0,
+     3.047,
+     0.39
+    ],
+    [
+     1,
+     3.957,
+     0.48
+    ]
+   ],
+   "input": {
+    "changes": {
+     "debl": {
+      "0": 5.5
+     }
+    },
+    "file": "In/In-d.in",
+    "sha256": "b7bc6733b9eb5828515d23bfe7ea352596e1cce53bcf59ce770df4c9bca5412e"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.007,
+     1.568,
+     1.249
+    ],
+    "1": [
+     0.006,
+     0.003,
+     1.568
+    ],
+    "2": [
+     0.0,
+     0.001,
+     0.04
+    ],
+    "3": [
+     0.42,
+     1.561,
+     1.565
+    ]
+   },
+   "r_m": 1.855437,
+   "sha256": "b1d5b2396cd3896d8dfd84848c5391fe5e826e1e9cdc087f6fd80e14c26a74dd",
+   "state_errors": {
+    "energy_Ha": 8.8e-06,
+    "norm": 0.00037,
+    "slope": 0.00037
+   },
+   "z_valence": 13.0
+  },
+  "Ir-sp": {
+   "core_shells": [
+    "4s",
+    "4p",
+    "4d",
+    "4f"
+   ],
+   "e_cut_Ha": 29.65,
+   "e_cut_hints_Ha": [
+    27.59,
+    29.65,
+    31.67
+   ],
+   "file": "Ir-sp.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "Ir/Ir-sp.in",
+    "sha256": "a226b320c270927bf7e99096e16e82d9d20813fc193b3767321f90c7d7c5d47f"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.0,
+     0.002,
+     0.156
+    ],
+    "1": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "2": [
+     0.0,
+     0.0,
+     0.001
+    ],
+    "3": [
+     0.0,
+     0.0,
+     0.003
+    ]
+   },
+   "r_m": 1.500466,
+   "sha256": "48cff5f346ec529b96a068c9086550884ca2f8b4e5068e506c959d1bee04004e",
+   "state_errors": {
+    "energy_Ha": 3.6e-05,
+    "norm": 0.00024,
+    "slope": 0.00024
+   },
+   "z_valence": 17.0
+  },
+  "K-sp": {
+   "core_shells": [
+    "2s",
+    "2p"
+   ],
+   "e_cut_Ha": 32.99,
+   "e_cut_hints_Ha": [
+    30.31,
+    32.99,
+    44.39
+   ],
+   "file": "K-sp.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "K/K-sp.in",
+    "sha256": "13f8dbf5ad456d8a19ebb2e3024d39df0b67d0bb04fb60300bd63ded7cc54e5c"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.0,
+     0.01,
+     0.03
+    ],
+    "1": [
+     0.0,
+     0.003,
+     0.037
+    ],
+    "2": [
+     0.0,
+     0.0,
+     0.01
+    ],
+    "3": [
+     0.007,
+     0.033,
+     0.023
+    ]
+   },
+   "r_m": 1.351745,
+   "sha256": "1c06cb0241b0fcb4f4e6fb41049c01a64a41fae5d8f1589dfd0a2c041b9ccda2",
+   "state_errors": {
+    "energy_Ha": 3.5e-05,
+    "norm": 0.00014,
+    "slope": 0.00014
+   },
+   "z_valence": 9.0
+  },
+  "Kr": {
+   "core_shells": [
+    "3s",
+    "3p",
+    "3d"
+   ],
+   "e_cut_Ha": 22.66,
+   "e_cut_hints_Ha": [
+    20.88,
+    22.66,
+    24.54
+   ],
+   "file": "Kr.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "Kr/Kr.in",
+    "sha256": "2c58726e43253139cf28f5ffd8ca49915e3f77e9701576109b8872a3c3d5d436"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.0,
+     0.001,
+     0.024
+    ],
+    "1": [
+     0.001,
+     0.0,
+     0.072
+    ],
+    "2": [
+     0.005,
+     0.003,
+     0.005
+    ],
+    "3": [
+     0.08,
+     0.185,
+     0.102
+    ]
+   },
+   "r_m": 1.504105,
+   "sha256": "4a9650e90c9f37b03d6f2b9a6345d10911207fd7a2bfbc80ab7063824e2c6cf1",
+   "state_errors": {
+    "energy_Ha": 6.2e-05,
+    "norm": 0.00032,
+    "slope": 0.00032
+   },
+   "z_valence": 8.0
+  },
+  "La-sp": {
+   "core_shells": [
+    "3s",
+    "3p",
+    "3d",
+    "4s",
+    "4p",
+    "4d"
+   ],
+   "e_cut_Ha": 52.42,
+   "e_cut_hints_Ha": [
+    50.48,
+    52.42,
+    54.4
+   ],
+   "file": "La-sp.upf",
+   "ghosts": [
+    [
+     0,
+     3.803,
+     0.4
+    ]
+   ],
+   "input": {
+    "changes": {
+     "local": {
+      "dvloc0": 3.0
+     }
+    },
+    "file": "La/La-sp.in",
+    "sha256": "c2d4479bad93b6ce826ed90c1db410b1f83d1f3448ea62ba84c07edd1951c991"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.001,
+     0.034,
+     1.211
+    ],
+    "1": [
+     0.001,
+     0.002,
+     0.005
+    ],
+    "2": [
+     0.005,
+     0.002,
+     0.043
+    ],
+    "3": [
+     0.006,
+     0.008,
+     0.008
+    ]
+   },
+   "r_m": 1.604609,
+   "sha256": "3661e12528b4dbc612797d0fff0940669e2fcd11f409583bcbebb06db3ed9908",
+   "state_errors": {
+    "energy_Ha": 2.3e-05,
+    "norm": 0.00032,
+    "slope": 0.00032
+   },
+   "z_valence": 11.0
+  },
+  "Li-s": {
+   "core_shells": [],
+   "e_cut_Ha": 34.8,
+   "e_cut_hints_Ha": [
+    32.5,
+    34.8,
+    109.55
+   ],
+   "file": "Li-s.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {
+     "local": {
+      "rc": 0.95
+     }
+    },
+    "file": "Li/Li-s.in",
+    "sha256": "3c976bbd38cb6dc8598149cf323e7290da57372892eee51fbc5c336ca14d689b"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.004,
+     0.01,
+     0.018
+    ],
+    "1": [
+     0.0,
+     0.0,
+     0.006
+    ],
+    "2": [
+     0.01,
+     0.035,
+     0.027
+    ],
+    "3": [
+     0.001,
+     0.004,
+     0.018
+    ]
+   },
+   "r_m": null,
+   "sha256": "fa4dd90dfe3ffe5f2cd22abc46068a2200dab276115c6d23d0d98dc6d82de013",
+   "state_errors": {
+    "energy_Ha": 8.3e-06,
+    "norm": 6e-05,
+    "slope": 5.9e-05
+   },
+   "z_valence": 3.0
+  },
+  "Lu-fsp": {
+   "core_shells": [
+    "3d",
+    "4s",
+    "4p",
+    "4d"
+   ],
+   "e_cut_Ha": 45.53,
+   "e_cut_hints_Ha": [
+    43.74,
+    45.53,
+    48.04
+   ],
+   "file": "Lu-fsp.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "Lu/Lu-fsp.in",
+    "sha256": "6b546ddc1d36f4faa9a5a30ac3b3fbd8b560147b30ace0059a2279f2b5100e66"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.002,
+     0.005,
+     0.011
+    ],
+    "1": [
+     0.0,
+     0.021,
+     0.019
+    ],
+    "2": [
+     0.0,
+     0.002,
+     0.322
+    ],
+    "3": [
+     0.0,
+     0.002,
+     0.015
+    ]
+   },
+   "r_m": 1.452189,
+   "sha256": "10d5d6db7b4a32e042d44415789821dbe862c057690902955bd340bc438e1b3b",
+   "state_errors": {
+    "energy_Ha": 1.3e-05,
+    "norm": 0.00041,
+    "slope": 0.00042
+   },
+   "z_valence": 25.0
+  },
+  "Mg-sp": {
+   "core_shells": [
+    "1s"
+   ],
+   "e_cut_Ha": 38.42,
+   "e_cut_hints_Ha": [
+    36.44,
+    38.42,
+    40.44
+   ],
+   "file": "Mg-sp.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "Mg/Mg-sp.in",
+    "sha256": "c9c9b5764633c076efc576787583797bb0c78614806500ce117523712984a384"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.0,
+     0.001,
+     0.001
+    ],
+    "1": [
+     0.001,
+     0.002,
+     0.007
+    ],
+    "2": [
+     0.145,
+     0.152,
+     0.086
+    ],
+    "3": [
+     0.002,
+     0.026,
+     0.029
+    ]
+   },
+   "r_m": 1.151262,
+   "sha256": "d3e3beb8ee47f0be6d09cfe0ccfd354369ab8681a9055990805020ccfd422846",
+   "state_errors": {
+    "energy_Ha": 3.6e-06,
+    "norm": 0.00014,
+    "slope": 0.00014
+   },
+   "z_valence": 10.0
+  },
+  "Mn-sp": {
+   "core_shells": [
+    "2s",
+    "2p"
+   ],
+   "e_cut_Ha": 44.17,
+   "e_cut_hints_Ha": [
+    42.21,
+    44.17,
+    46.66
+   ],
+   "file": "Mn-sp.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "Mn/Mn-sp.in",
+    "sha256": "c635ccffe6faf0d58dd642da9b37e9ef7cd7050d2562d729ec33687d446cc07a"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "1": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "2": [
+     0.0,
+     0.008,
+     0.008
+    ],
+    "3": [
+     0.022,
+     0.113,
+     0.076
+    ]
+   },
+   "r_m": 1.200486,
+   "sha256": "80100d1f2ba58b7ecaa4d88cbdb4723077bece1ee0e26a6666895617f079e096",
+   "state_errors": {
+    "energy_Ha": 3.4e-05,
+    "norm": 0.00022,
+    "slope": 0.00022
+   },
+   "z_valence": 15.0
+  },
+  "Mo-sp": {
+   "core_shells": [
+    "3s",
+    "3p",
+    "3d"
+   ],
+   "e_cut_Ha": 35.24,
+   "e_cut_hints_Ha": [
+    32.98,
+    35.24,
+    38.06
+   ],
+   "file": "Mo-sp.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "Mo/Mo-sp.in",
+    "sha256": "3b84e28a6b2a9f47f0b8bbfca849cf5b61f5a6d39ec773233dcbaf9e0763cedc"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.0,
+     0.004,
+     0.043
+    ],
+    "1": [
+     0.0,
+     0.001,
+     0.039
+    ],
+    "2": [
+     0.0,
+     0.0,
+     0.005
+    ],
+    "3": [
+     0.263,
+     0.351,
+     0.163
+    ]
+   },
+   "r_m": 1.352529,
+   "sha256": "c0bbe0e284814f8ea6bee80738d2c66ef67e416e9f3a8bae4d031cc6cc4fea31",
+   "state_errors": {
+    "energy_Ha": 7e-05,
+    "norm": 0.00034,
+    "slope": 0.00034
+   },
+   "z_valence": 14.0
+  },
+  "N": {
+   "core_shells": [
+    "1s"
+   ],
+   "e_cut_Ha": 37.47,
+   "e_cut_hints_Ha": [
+    34.89,
+    37.47,
+    40.22
+   ],
+   "file": "N.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "N/N.in",
+    "sha256": "e05d310c5585a46204d8fc8f53476b5ef48097474ea5fe2c8af88ed7970f294a"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.0,
+     0.0,
+     0.013
+    ],
+    "1": [
+     0.0,
+     0.001,
+     0.019
+    ],
+    "2": [
+     0.064,
+     0.102,
+     0.06
+    ],
+    "3": [
+     0.002,
+     0.013,
+     0.039
+    ]
+   },
+   "r_m": 1.200084,
+   "sha256": "4e873eb2c1f4b65da1065bdef180ffbf767ecdaa99251bcf0f02fe35d0f577c3",
+   "state_errors": {
+    "energy_Ha": 2e-05,
+    "norm": 0.0001,
+    "slope": 0.0001
+   },
+   "z_valence": 5.0
+  },
+  "Na-sp": {
+   "core_shells": [
+    "1s"
+   ],
+   "e_cut_Ha": 38.15,
+   "e_cut_hints_Ha": [
+    36.31,
+    38.15,
+    40.03
+   ],
+   "file": "Na-sp.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "Na/Na-sp.in",
+    "sha256": "2b54014d4fbf103385ec82c1834d95f9619a2534ed6693e83095915f63ff328f"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.0,
+     0.001,
+     0.001
+    ],
+    "1": [
+     0.001,
+     0.001,
+     0.004
+    ],
+    "2": [
+     0.1,
+     0.117,
+     0.061
+    ],
+    "3": [
+     0.001,
+     0.019,
+     0.025
+    ]
+   },
+   "r_m": 1.200739,
+   "sha256": "89629df5f22c7ec6b3458fb022c11829331102f344465a11de0c0e974d7ce5a8",
+   "state_errors": {
+    "energy_Ha": 3.5e-06,
+    "norm": 0.00011,
+    "slope": 0.0001
+   },
+   "z_valence": 9.0
+  },
+  "Nb-sp": {
+   "core_shells": [
+    "3s",
+    "3p",
+    "3d"
+   ],
+   "e_cut_Ha": 36.64,
+   "e_cut_hints_Ha": [
+    34.37,
+    36.64,
+    39.08
+   ],
+   "file": "Nb-sp.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "Nb/Nb-sp.in",
+    "sha256": "5d2d15b1a1f50ea31235fe42cfbcc05c876f9c274222b0862a6432dfe7631659"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.0,
+     0.007,
+     0.061
+    ],
+    "1": [
+     0.0,
+     0.001,
+     0.072
+    ],
+    "2": [
+     0.0,
+     0.0,
+     0.013
+    ],
+    "3": [
+     0.205,
+     0.266,
+     0.119
+    ]
+   },
+   "r_m": 1.402218,
+   "sha256": "5638ab5e5ffd96cd7888b6500c5fde721750ce4e2a613c06462bc5113fcf0451",
+   "state_errors": {
+    "energy_Ha": 5.7e-05,
+    "norm": 0.00031,
+    "slope": 0.00071
+   },
+   "z_valence": 13.0
+  },
+  "Ne": {
+   "core_shells": [
+    "1s"
+   ],
+   "e_cut_Ha": 30.08,
+   "e_cut_hints_Ha": [
+    28.49,
+    30.08,
+    31.71
+   ],
+   "file": "Ne.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "Ne/Ne.in",
+    "sha256": "56d2ef3aca82b44848148d6b8141471a95abebed591d354416e3232be40f5008"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.0,
+     0.001,
+     0.002
+    ],
+    "1": [
+     0.0,
+     0.003,
+     0.008
+    ],
+    "2": [
+     0.078,
+     0.1,
+     0.077
+    ],
+    "3": [
+     0.001,
+     0.021,
+     0.022
+    ]
+   },
+   "r_m": 1.301178,
+   "sha256": "4f6de38660e924b06b17fb5b61035f1f3d107f139bc4d8cd1600ced49b8c65af",
+   "state_errors": {
+    "energy_Ha": 8.1e-06,
+    "norm": 0.00011,
+    "slope": 0.00011
+   },
+   "z_valence": 8.0
+  },
+  "Ni-sp": {
+   "core_shells": [
+    "2s",
+    "2p"
+   ],
+   "e_cut_Ha": 43.59,
+   "e_cut_hints_Ha": [
+    41.58,
+    43.59,
+    46.66
+   ],
+   "file": "Ni-sp.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "Ni/Ni-sp.in",
+    "sha256": "3654caad0990efc2d8da6b92f45a5ef76170d39d92260d73ed9e3de6d9f4ae9a"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.0,
+     0.001,
+     0.003
+    ],
+    "1": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "2": [
+     0.0,
+     0.006,
+     0.008
+    ],
+    "3": [
+     0.015,
+     0.096,
+     0.065
+    ]
+   },
+   "r_m": 1.252528,
+   "sha256": "a715579e3f7f0bec10ccc562a53314352fb6cc3bf40949b20f969ecfcc56e64e",
+   "state_errors": {
+    "energy_Ha": 1e-05,
+    "norm": 0.00028,
+    "slope": 0.00028
+   },
+   "z_valence": 18.0
+  },
+  "O": {
+   "core_shells": [
+    "1s"
+   ],
+   "e_cut_Ha": 38.02,
+   "e_cut_hints_Ha": [
+    35.97,
+    38.02,
+    40.18
+   ],
+   "file": "O.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "O/O.in",
+    "sha256": "e68defeb7e1ae37ec3b117ef256ee8c5f044c7813f4c82ee33d4f0fd37c7f28c"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.0,
+     0.0,
+     0.001
+    ],
+    "1": [
+     0.0,
+     0.006,
+     0.01
+    ],
+    "2": [
+     0.0,
+     0.003,
+     0.007
+    ],
+    "3": [
+     0.002,
+     0.014,
+     0.029
+    ]
+   },
+   "r_m": 1.251482,
+   "sha256": "41fea19cc4948b4ef3fb428958b476e9596fb7b8d6bccea2434b2041e1d77eca",
+   "state_errors": {
+    "energy_Ha": 1.6e-05,
+    "norm": 0.00013,
+    "slope": 0.00013
+   },
+   "z_valence": 6.0
+  },
+  "Os-sp": {
+   "core_shells": [
+    "4s",
+    "4p",
+    "4d",
+    "4f"
+   ],
+   "e_cut_Ha": 32.53,
+   "e_cut_hints_Ha": [
+    30.17,
+    32.53,
+    34.96
+   ],
+   "file": "Os-sp.upf",
+   "ghosts": [
+    [
+     0,
+     4.357,
+     0.57
+    ]
+   ],
+   "input": {
+    "changes": {},
+    "file": "Os/Os-sp.in",
+    "sha256": "e2fef7e358b2e9c89772a1823402c6cb6dabb0fc0f0e9dd9e5b5ffad6626f9c0"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.0,
+     0.019,
+     1.549
+    ],
+    "1": [
+     0.0,
+     0.0,
+     0.001
+    ],
+    "2": [
+     0.0,
+     0.0,
+     0.001
+    ],
+    "3": [
+     0.001,
+     0.001,
+     0.016
+    ]
+   },
+   "r_m": 1.502102,
+   "sha256": "f17a035f144f3b6d42b05b747f8722bd24d80fa72328617b97633450070404b0",
+   "state_errors": {
+    "energy_Ha": 7.7e-05,
+    "norm": 0.00063,
+    "slope": 0.00061
+   },
+   "z_valence": 16.0
+  },
+  "P": {
+   "core_shells": [
+    "2s",
+    "2p"
+   ],
+   "e_cut_Ha": 15.76,
+   "e_cut_hints_Ha": [
+    14.01,
+    15.76,
+    17.89
+   ],
+   "file": "P.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "P/P.in",
+    "sha256": "ce059204875c2a88d429eedb3539813a4bdb7049ed50a356ad0d75aeb6161f68"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.001,
+     0.0,
+     0.235
+    ],
+    "1": [
+     0.002,
+     0.0,
+     0.173
+    ],
+    "2": [
+     0.0,
+     0.0,
+     0.09
+    ],
+    "3": [
+     0.044,
+     0.21,
+     0.133
+    ]
+   },
+   "r_m": 1.452131,
+   "sha256": "d72b10f88cf1bbf020abcd9e8a5b0f399b62c79e6dec63357002b4908f242679",
+   "state_errors": {
+    "energy_Ha": 3.8e-05,
+    "norm": 0.00022,
+    "slope": 0.00022
+   },
+   "z_valence": 5.0
+  },
+  "Pb-d": {
+   "core_shells": [
+    "4s",
+    "4p",
+    "4d",
+    "5s",
+    "5p",
+    "4f"
+   ],
+   "e_cut_Ha": 23.82,
+   "e_cut_hints_Ha": [
+    22.64,
+    23.82,
+    25.51
+   ],
+   "file": "Pb-d.upf",
+   "ghosts": [
+    [
+     0,
+     3.159,
+     0.21
+    ]
+   ],
+   "input": {
+    "changes": {
+     "debl": {
+      "0": 3.5,
+      "1": 5.0
+     }
+    },
+    "file": "Pb/Pb-d.in",
+    "sha256": "d35b461b44d0dbb91bcbb8cc9806047fed3e642fd7e214e765d8204bfd82512c"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.004,
+     0.032,
+     0.644
+    ],
+    "1": [
+     0.007,
+     0.021,
+     0.107
+    ],
+    "2": [
+     0.001,
+     0.001,
+     0.027
+    ],
+    "3": [
+     0.481,
+     0.771,
+     1.568
+    ]
+   },
+   "r_m": 2.104883,
+   "sha256": "887824aec3c5e8645ed7c25bfeca2a65f655c4c8eb0a87043c7f354ae0cd374b",
+   "state_errors": {
+    "energy_Ha": 1e-05,
+    "norm": 0.0016,
+    "slope": 0.0016
+   },
+   "z_valence": 14.0
+  },
+  "Pd-sp": {
+   "core_shells": [
+    "3s",
+    "3p",
+    "3d"
+   ],
+   "e_cut_Ha": 35.71,
+   "e_cut_hints_Ha": [
+    33.73,
+    35.71,
+    38.51
+   ],
+   "file": "Pd-sp.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "Pd/Pd-sp.in",
+    "sha256": "84e2cdf08e64be897c1079b2b60485f8f0c8028d18867174cf95a5f3364a7888"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.0,
+     0.008,
+     0.015
+    ],
+    "1": [
+     0.0,
+     0.014,
+     0.016
+    ],
+    "2": [
+     0.0,
+     0.0,
+     0.006
+    ],
+    "3": [
+     0.318,
+     0.611,
+     0.284
+    ]
+   },
+   "r_m": 1.400481,
+   "sha256": "f873e471be2d07eb023b348d1d94daf2270a505e5befcfd3c0b5272701abd330",
+   "state_errors": {
+    "energy_Ha": 9.3e-05,
+    "norm": 0.00039,
+    "slope": 0.00038
+   },
+   "z_valence": 18.0
+  },
+  "Po-d": {
+   "core_shells": [
+    "4s",
+    "4p",
+    "4d",
+    "5s",
+    "5p",
+    "4f"
+   ],
+   "e_cut_Ha": 29.23,
+   "e_cut_hints_Ha": [
+    27.79,
+    29.23,
+    30.57
+   ],
+   "file": "Po-d.upf",
+   "ghosts": [
+    [
+     0,
+     3.12,
+     0.42
+    ],
+    [
+     1,
+     4.302,
+     0.66
+    ]
+   ],
+   "input": {
+    "changes": {
+     "debl": {
+      "0": 4.5
+     }
+    },
+    "file": "Po/Po-d.in",
+    "sha256": "b4bdc38aa6027b73420576550ab7550ac503c7f484f2a8b248dfd83b1a10ff2c"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.004,
+     0.299,
+     1.472
+    ],
+    "1": [
+     0.005,
+     0.003,
+     1.55
+    ],
+    "2": [
+     0.0,
+     0.0,
+     0.004
+    ],
+    "3": [
+     0.597,
+     0.544,
+     1.557
+    ]
+   },
+   "r_m": 1.900808,
+   "sha256": "478f7df7cc6df756bc2cd822bbd09f308464df0cbf05650a542363765693fd5f",
+   "state_errors": {
+    "energy_Ha": 7e-06,
+    "norm": 0.00037,
+    "slope": 0.00037
+   },
+   "z_valence": 16.0
+  },
+  "Pt-sp": {
+   "core_shells": [
+    "4s",
+    "4p",
+    "4d",
+    "4f"
+   ],
+   "e_cut_Ha": 38.14,
+   "e_cut_hints_Ha": [
+    35.69,
+    38.14,
+    40.43
+   ],
+   "file": "Pt-sp.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "Pt/Pt-sp.in",
+    "sha256": "62f5bf348350476c980c3adc6ed4493b1ef991f17fe57205ccba8ed7a118fbf5"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.0,
+     0.0,
+     0.001
+    ],
+    "1": [
+     0.0,
+     0.0,
+     0.001
+    ],
+    "2": [
+     0.0,
+     0.003,
+     0.005
+    ],
+    "3": [
+     0.002,
+     0.003,
+     0.011
+    ]
+   },
+   "r_m": 1.450493,
+   "sha256": "b8303d4e2d0d040b99a006c461f2c601201a2da95c0e1387a5a9be48abaaa81e",
+   "state_errors": {
+    "energy_Ha": 4.4e-05,
+    "norm": 0.00027,
+    "slope": 0.00027
+   },
+   "z_valence": 18.0
+  },
+  "Rb-sp": {
+   "core_shells": [
+    "3s",
+    "3p",
+    "3d"
+   ],
+   "e_cut_Ha": 20.24,
+   "e_cut_hints_Ha": [
+    18.67,
+    20.24,
+    23.42
+   ],
+   "file": "Rb-sp.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "Rb/Rb-sp.in",
+    "sha256": "4c56081f0d63bd8ef317bd0c7887c8463e56432ff2e02d097758dc7215b224fa"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.0,
+     0.007,
+     0.005
+    ],
+    "1": [
+     0.0,
+     0.0,
+     0.002
+    ],
+    "2": [
+     0.001,
+     0.0,
+     0.044
+    ],
+    "3": [
+     0.401,
+     0.566,
+     0.36
+    ]
+   },
+   "r_m": 1.705009,
+   "sha256": "1073c917767c14d49bc1a54be491aecbb50ec1c3228382d07a5685127f457227",
+   "state_errors": {
+    "energy_Ha": 4.6e-05,
+    "norm": 0.00024,
+    "slope": 0.00024
+   },
+   "z_valence": 9.0
+  },
+  "Re-sp": {
+   "core_shells": [
+    "4s",
+    "4p",
+    "4d",
+    "4f"
+   ],
+   "e_cut_Ha": 29.05,
+   "e_cut_hints_Ha": [
+    26.65,
+    29.05,
+    36.7
+   ],
+   "file": "Re-sp.upf",
+   "ghosts": [
+    [
+     0,
+     3.766,
+     0.69
+    ]
+   ],
+   "input": {
+    "changes": {},
+    "file": "Re/Re-sp.in",
+    "sha256": "fb6b78a30d38dc395277fcb9ee9d3d1c00cae985c8b9183d30a4292c9c5abcbb"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.003,
+     0.038,
+     1.352
+    ],
+    "1": [
+     0.0,
+     0.002,
+     0.006
+    ],
+    "2": [
+     0.0,
+     0.002,
+     0.003
+    ],
+    "3": [
+     0.011,
+     0.012,
+     0.048
+    ]
+   },
+   "r_m": 1.60165,
+   "sha256": "45dd47be3bf49b5574ea8b3e93ad7e6cbad3b328fdf24c1983c2fb538e35154f",
+   "state_errors": {
+    "energy_Ha": 9.2e-05,
+    "norm": 0.00059,
+    "slope": 0.00059
+   },
+   "z_valence": 15.0
+  },
+  "Rh-sp": {
+   "core_shells": [
+    "3s",
+    "3p",
+    "3d"
+   ],
+   "e_cut_Ha": 39.73,
+   "e_cut_hints_Ha": [
+    37.23,
+    39.73,
+    42.47
+   ],
+   "file": "Rh-sp.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "Rh/Rh-sp.in",
+    "sha256": "6d95ed8b9d2348ed12ad1a9574078a5f75790dd6d2189014d22edfe0a6e1b706"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.0,
+     0.002,
+     0.005
+    ],
+    "1": [
+     0.0,
+     0.001,
+     0.022
+    ],
+    "2": [
+     0.0,
+     0.0,
+     0.003
+    ],
+    "3": [
+     0.397,
+     0.605,
+     0.312
+    ]
+   },
+   "r_m": 1.352398,
+   "sha256": "2995b03a58a40ea366bbfa23fbd508cbe6dc66e5320073451b0774833fd959b4",
+   "state_errors": {
+    "energy_Ha": 6.4e-05,
+    "norm": 0.0004,
+    "slope": 0.0004
+   },
+   "z_valence": 17.0
+  },
+  "Rn-d": {
+   "core_shells": [
+    "4s",
+    "4p",
+    "4d",
+    "5s",
+    "5p",
+    "4f"
+   ],
+   "e_cut_Ha": 32.74,
+   "e_cut_hints_Ha": [
+    30.92,
+    32.74,
+    34.47
+   ],
+   "file": "Rn-d.upf",
+   "ghosts": [
+    [
+     0,
+     3.265,
+     0.29
+    ],
+    [
+     1,
+     4.155,
+     0.91
+    ]
+   ],
+   "input": {
+    "changes": {
+     "debl": {
+      "0": 4.5
+     }
+    },
+    "file": "Rn/Rn-d.in",
+    "sha256": "93dd9318bd244c6947db907609d1f693ce9c4fc3a912d0b82eb9c6aa764ba7d8"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.005,
+     0.125,
+     1.054
+    ],
+    "1": [
+     0.003,
+     0.006,
+     1.564
+    ],
+    "2": [
+     0.0,
+     0.001,
+     0.009
+    ],
+    "3": [
+     0.733,
+     1.513,
+     1.559
+    ]
+   },
+   "r_m": 1.801813,
+   "sha256": "10864196d3e6cb40a2eef21d159aa5e25e4c15a76e6aa14d0e01e6a34d624d7c",
+   "state_errors": {
+    "energy_Ha": 9.5e-06,
+    "norm": 0.00039,
+    "slope": 0.00039
+   },
+   "z_valence": 18.0
+  },
+  "Ru-sp": {
+   "core_shells": [
+    "3s",
+    "3p",
+    "3d"
+   ],
+   "e_cut_Ha": 37.76,
+   "e_cut_hints_Ha": [
+    35.1,
+    37.76,
+    40.37
+   ],
+   "file": "Ru-sp.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "Ru/Ru-sp.in",
+    "sha256": "6e68b03bccd94b199ece3672a0abcc59b68a27856e9d48393c766ed961601649"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.0,
+     0.003,
+     0.014
+    ],
+    "1": [
+     0.0,
+     0.0,
+     0.023
+    ],
+    "2": [
+     0.0,
+     0.0,
+     0.003
+    ],
+    "3": [
+     0.392,
+     0.574,
+     0.291
+    ]
+   },
+   "r_m": 1.302704,
+   "sha256": "deacc22e426b7ab8b22d91cc0328a36cfaec8f42434f1af0c3ac87ca80fbb76e",
+   "state_errors": {
+    "energy_Ha": 6.8e-05,
+    "norm": 0.00042,
+    "slope": 0.00042
+   },
+   "z_valence": 16.0
+  },
+  "S": {
+   "core_shells": [
+    "2s",
+    "2p"
+   ],
+   "e_cut_Ha": 20.07,
+   "e_cut_hints_Ha": [
+    17.91,
+    20.07,
+    21.93
+   ],
+   "file": "S.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "S/S.in",
+    "sha256": "a86aeb74664056635d5034da7e2c07f70ba648ac9cc1fbaa49b6717620aa4007"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.0,
+     0.002,
+     0.228
+    ],
+    "1": [
+     0.001,
+     0.001,
+     0.089
+    ],
+    "2": [
+     0.0,
+     0.0,
+     0.057
+    ],
+    "3": [
+     0.017,
+     0.091,
+     0.072
+    ]
+   },
+   "r_m": 1.454111,
+   "sha256": "00afc7c55bfacd958eeacee68e1a4c7378e82f1eb80cd5782db817b771f7c753",
+   "state_errors": {
+    "energy_Ha": 3.4e-05,
+    "norm": 0.00019,
+    "slope": 0.00046
+   },
+   "z_valence": 6.0
+  },
+  "Sb-d": {
+   "core_shells": [
+    "3s",
+    "3p",
+    "3d",
+    "4s",
+    "4p"
+   ],
+   "e_cut_Ha": 37.2,
+   "e_cut_hints_Ha": [
+    35.53,
+    37.2,
+    38.61
+   ],
+   "file": "Sb-d.upf",
+   "ghosts": [
+    [
+     0,
+     3.469,
+     0.79
+    ],
+    [
+     1,
+     4.594,
+     0.67
+    ]
+   ],
+   "input": {
+    "changes": {
+     "debl": {
+      "0": 6.0
+     }
+    },
+    "file": "Sb/Sb-d.in",
+    "sha256": "d0e3b07fb319a640e5f591d8d6d9b42e17f7a4f5164f3303325fbb4b15058ca7"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.005,
+     0.237,
+     1.448
+    ],
+    "1": [
+     0.005,
+     0.002,
+     1.497
+    ],
+    "2": [
+     0.0,
+     0.001,
+     0.01
+    ],
+    "3": [
+     0.693,
+     1.535,
+     1.187
+    ]
+   },
+   "r_m": 1.804163,
+   "sha256": "3ee57ed7ebf88017c78dab8e4256d7e90213c93050f22c28a31916f76fe9172f",
+   "state_errors": {
+    "energy_Ha": 7.7e-06,
+    "norm": 0.00038,
+    "slope": 0.00038
+   },
+   "z_valence": 15.0
+  },
+  "Sc-sp": {
+   "core_shells": [
+    "2s",
+    "2p"
+   ],
+   "e_cut_Ha": 36.03,
+   "e_cut_hints_Ha": [
+    34.08,
+    36.03,
+    39.08
+   ],
+   "file": "Sc-sp.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "Sc/Sc-sp.in",
+    "sha256": "b727af721bdf44dd8e021c97a271e868f8a81d9b26c210983954aeabf0123fa7"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.0,
+     0.002,
+     0.002
+    ],
+    "1": [
+     0.0,
+     0.001,
+     0.001
+    ],
+    "2": [
+     0.0,
+     0.004,
+     0.008
+    ],
+    "3": [
+     0.031,
+     0.097,
+     0.051
+    ]
+   },
+   "r_m": 1.350081,
+   "sha256": "6f1f2993f7bce7303ff9d181c61a239fe5669d9d3863935ddcc339ed6d44199f",
+   "state_errors": {
+    "energy_Ha": 5.9e-05,
+    "norm": 0.00023,
+    "slope": 0.00023
+   },
+   "z_valence": 11.0
+  },
+  "Se-d": {
+   "core_shells": [
+    "2s",
+    "2p",
+    "3s",
+    "3p"
+   ],
+   "e_cut_Ha": 37.79,
+   "e_cut_hints_Ha": [
+    36.46,
+    37.79,
+    39.14
+   ],
+   "file": "Se-d.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "Se/Se-d.in",
+    "sha256": "f4cdb5a2490d0b726cde51532c3eea209ced25478c109b46f876c1719faed8b6"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.001,
+     0.002,
+     0.004
+    ],
+    "1": [
+     0.002,
+     0.002,
+     0.009
+    ],
+    "2": [
+     0.002,
+     0.011,
+     0.132
+    ],
+    "3": [
+     0.078,
+     0.177,
+     0.129
+    ]
+   },
+   "r_m": 1.504472,
+   "sha256": "4d4e968536042058e77f50ad083ed2ed7b6b94bc4c8a4b69439fa267257245dd",
+   "state_errors": {
+    "energy_Ha": 8.4e-06,
+    "norm": 0.00031,
+    "slope": 0.00031
+   },
+   "z_valence": 16.0
+  },
+  "Si": {
+   "core_shells": [
+    "2s",
+    "2p"
+   ],
+   "e_cut_Ha": 13.68,
+   "e_cut_hints_Ha": [
+    11.56,
+    13.68,
+    15.6
+   ],
+   "file": "Si.upf",
+   "ghosts": [
+    [
+     0,
+     4.6,
+     0.73
+    ]
+   ],
+   "input": {
+    "changes": {},
+    "file": "Si/Si.in",
+    "sha256": "b6ad296f816d65d89b020b6cccf93e58a773b75ec6c9b88c7f3369a6d124905e"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.001,
+     0.006,
+     1.532
+    ],
+    "1": [
+     0.003,
+     0.002,
+     0.551
+    ],
+    "2": [
+     0.0,
+     0.002,
+     0.116
+    ],
+    "3": [
+     0.014,
+     0.049,
+     0.018
+    ]
+   },
+   "r_m": 1.603166,
+   "sha256": "c6f6cf3ace2fbbfd5c53bf4c821bf3031d9977d94b425336f371c9cbd1f7a20d",
+   "state_errors": {
+    "energy_Ha": 2.7e-05,
+    "norm": 0.00022,
+    "slope": 0.00022
+   },
+   "z_valence": 4.0
+  },
+  "Sn-d": {
+   "core_shells": [
+    "3s",
+    "3p",
+    "3d",
+    "4s",
+    "4p"
+   ],
+   "e_cut_Ha": 32.63,
+   "e_cut_hints_Ha": [
+    31.03,
+    32.63,
+    34.35
+   ],
+   "file": "Sn-d.upf",
+   "ghosts": [
+    [
+     0,
+     3.103,
+     0.41
+    ],
+    [
+     1,
+     4.395,
+     0.78
+    ]
+   ],
+   "input": {
+    "changes": {
+     "debl": {
+      "0": 4.0
+     }
+    },
+    "file": "Sn/Sn-d.in",
+    "sha256": "06d6a8f0a97ce625629e2b263eb440c241f017057113246d0113e21ba5231efa"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.006,
+     0.124,
+     0.763
+    ],
+    "1": [
+     0.002,
+     0.025,
+     1.49
+    ],
+    "2": [
+     0.0,
+     0.002,
+     0.12
+    ],
+    "3": [
+     0.408,
+     1.527,
+     1.546
+    ]
+   },
+   "r_m": 1.851304,
+   "sha256": "476d3cbfad04022cfa9a9b68d74ff15fdb323df40be63523c229bc3f442ff62f",
+   "state_errors": {
+    "energy_Ha": 6.3e-06,
+    "norm": 0.00022,
+    "slope": 0.00022
+   },
+   "z_valence": 14.0
+  },
+  "Sr-sp": {
+   "core_shells": [
+    "2s",
+    "2p",
+    "3s",
+    "3p",
+    "3d"
+   ],
+   "e_cut_Ha": 29.43,
+   "e_cut_hints_Ha": [
+    27.09,
+    29.43,
+    60.44
+   ],
+   "file": "Sr-sp.upf",
+   "ghosts": [
+    [
+     0,
+     4.906,
+     0.81
+    ]
+   ],
+   "input": {
+    "changes": {},
+    "file": "Sr/Sr-sp.in",
+    "sha256": "0b643acff06a9e3a336c1568e07a85da5b245cdc39168d1bad530b571d858d29"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.0,
+     0.025,
+     0.301
+    ],
+    "1": [
+     0.0,
+     0.0,
+     0.101
+    ],
+    "2": [
+     0.003,
+     0.001,
+     0.005
+    ],
+    "3": [
+     0.132,
+     0.172,
+     0.095
+    ]
+   },
+   "r_m": 1.302474,
+   "sha256": "12322572200c4eab90305076dce54a3606e5e872efcc580d8b11f7d74389c995",
+   "state_errors": {
+    "energy_Ha": 6.1e-05,
+    "norm": 0.00034,
+    "slope": 0.00034
+   },
+   "z_valence": 10.0
+  },
+  "Ta-sp": {
+   "core_shells": [
+    "4s",
+    "4p",
+    "4d",
+    "4f"
+   ],
+   "e_cut_Ha": 25.53,
+   "e_cut_hints_Ha": [
+    23.34,
+    25.53,
+    27.74
+   ],
+   "file": "Ta-sp.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "Ta/Ta-sp.in",
+    "sha256": "08a0f17a54cb256583e3a9e42bfb35f4cd82168e76ce752105e3685c8b35a10f"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.0,
+     0.002,
+     0.084
+    ],
+    "1": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "2": [
+     0.0,
+     0.001,
+     0.001
+    ],
+    "3": [
+     1.201,
+     0.008,
+     0.417
+    ]
+   },
+   "r_m": 1.700656,
+   "sha256": "1a5cb2197cd2e0ae49548c617923962f97d9e33cdd89049144c47f5a1a1dd558",
+   "state_errors": {
+    "energy_Ha": 3.2e-05,
+    "norm": 0.00024,
+    "slope": 0.00024
+   },
+   "z_valence": 13.0
+  },
+  "Tc-sp": {
+   "core_shells": [
+    "3s",
+    "3p",
+    "3d"
+   ],
+   "e_cut_Ha": 37.43,
+   "e_cut_hints_Ha": [
+    35.02,
+    37.43,
+    40.11
+   ],
+   "file": "Tc-sp.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "Tc/Tc-sp.in",
+    "sha256": "f871ee1c23e55ca3b821afd5dcbde662f9e78e879847df41b273f02681a96c30"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.0,
+     0.004,
+     0.046
+    ],
+    "1": [
+     0.0,
+     0.001,
+     0.031
+    ],
+    "2": [
+     0.0,
+     0.0,
+     0.004
+    ],
+    "3": [
+     0.304,
+     0.373,
+     0.176
+    ]
+   },
+   "r_m": 1.353115,
+   "sha256": "c122670b82543aa4f7be929d9379794a7725c5acc600c7ef0e357c59bcefd229",
+   "state_errors": {
+    "energy_Ha": 6.3e-05,
+    "norm": 0.00036,
+    "slope": 0.00036
+   },
+   "z_valence": 15.0
+  },
+  "Te-d": {
+   "core_shells": [
+    "3s",
+    "3p",
+    "3d",
+    "4s",
+    "4p"
+   ],
+   "e_cut_Ha": 34.26,
+   "e_cut_hints_Ha": [
+    32.43,
+    34.26,
+    48.02
+   ],
+   "file": "Te-d.upf",
+   "ghosts": [
+    [
+     0,
+     3.324,
+     0.29
+    ]
+   ],
+   "input": {
+    "changes": {},
+    "file": "Te/Te-d.in",
+    "sha256": "e9a7dc393e4d6c9259a1fb95663a4959893e1cc2d575b4d394a8e2ad268439c8"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.001,
+     0.033,
+     0.941
+    ],
+    "1": [
+     0.004,
+     0.002,
+     0.04
+    ],
+    "2": [
+     0.0,
+     0.003,
+     0.221
+    ],
+    "3": [
+     0.839,
+     1.554,
+     1.37
+    ]
+   },
+   "r_m": 1.801558,
+   "sha256": "78578b10efdef7051ccac3a694f93e7db19bcc7e9a96ad19318c25b425bc41be",
+   "state_errors": {
+    "energy_Ha": 6.3e-06,
+    "norm": 0.00036,
+    "slope": 0.00036
+   },
+   "z_valence": 16.0
+  },
+  "Ti-sp": {
+   "core_shells": [
+    "2s",
+    "2p"
+   ],
+   "e_cut_Ha": 37.66,
+   "e_cut_hints_Ha": [
+    35.72,
+    37.66,
+    39.52
+   ],
+   "file": "Ti-sp.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "Ti/Ti-sp.in",
+    "sha256": "d3bfb4b796c162ac2af4069149f4410c5f1eeeba83acfae7666e97f0a647eb4a"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.0,
+     0.0,
+     0.001
+    ],
+    "1": [
+     0.0,
+     0.001,
+     0.001
+    ],
+    "2": [
+     0.0,
+     0.009,
+     0.01
+    ],
+    "3": [
+     0.031,
+     0.11,
+     0.059
+    ]
+   },
+   "r_m": 1.300347,
+   "sha256": "b8ca157b4c202fa7368e65fc96337157006b52caa70b01d43b3a35805d0ee204",
+   "state_errors": {
+    "energy_Ha": 4e-05,
+    "norm": 0.00021,
+    "slope": 0.00021
+   },
+   "z_valence": 12.0
+  },
+  "Tl-d": {
+   "core_shells": [
+    "4s",
+    "4p",
+    "4d",
+    "5s",
+    "5p",
+    "4f"
+   ],
+   "e_cut_Ha": 26.44,
+   "e_cut_hints_Ha": [
+    24.28,
+    26.44,
+    28.58
+   ],
+   "file": "Tl-d.upf",
+   "ghosts": [
+    [
+     0,
+     3.252,
+     0.28
+    ],
+    [
+     1,
+     4.204,
+     0.6
+    ]
+   ],
+   "input": {
+    "changes": {
+     "debl": {
+      "0": 4.5
+     }
+    },
+    "file": "Tl/Tl-d.in",
+    "sha256": "8c9d800490a82f1c77da482a8b8d227c5f0d0bd4ffaaca0501322d2b05a9b90e"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.006,
+     0.221,
+     0.498
+    ],
+    "1": [
+     0.005,
+     0.005,
+     1.42
+    ],
+    "2": [
+     0.0,
+     0.001,
+     0.133
+    ],
+    "3": [
+     0.271,
+     1.525,
+     1.527
+    ]
+   },
+   "r_m": 2.000955,
+   "sha256": "a0566b353f38a35a20cbf955f9ae9903a914de41536cf361e73ad4c9017d2336",
+   "state_errors": {
+    "energy_Ha": 6.4e-06,
+    "norm": 0.00036,
+    "slope": 0.00036
+   },
+   "z_valence": 13.0
+  },
+  "V-sp": {
+   "core_shells": [
+    "2s",
+    "2p"
+   ],
+   "e_cut_Ha": 38.37,
+   "e_cut_hints_Ha": [
+    36.52,
+    38.37,
+    40.42
+   ],
+   "file": "V-sp.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "V/V-sp.in",
+    "sha256": "a191f6fb04c1b6d97aad74728e5f0e9f3223cde6b59fe65c32ae7aa158f5061f"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.0,
+     0.0,
+     0.001
+    ],
+    "1": [
+     0.0,
+     0.001,
+     0.002
+    ],
+    "2": [
+     0.0,
+     0.007,
+     0.007
+    ],
+    "3": [
+     0.022,
+     0.087,
+     0.048
+    ]
+   },
+   "r_m": 1.300973,
+   "sha256": "7767f068667640d897963b715b18045ed2f61228f0fe65e3ab965927712f127c",
+   "state_errors": {
+    "energy_Ha": 8.2e-05,
+    "norm": 0.00021,
+    "slope": 0.00021
+   },
+   "z_valence": 13.0
+  },
+  "W-sp": {
+   "core_shells": [
+    "4s",
+    "4p",
+    "4d",
+    "4f"
+   ],
+   "e_cut_Ha": 29.61,
+   "e_cut_hints_Ha": [
+    27.61,
+    29.61,
+    31.66
+   ],
+   "file": "W-sp.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "W/W-sp.in",
+    "sha256": "7d2396fb373e71b84233f2548455f679f55733535de6c229e177ba0aa81aa548"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.0,
+     0.001,
+     0.009
+    ],
+    "1": [
+     0.0,
+     0.001,
+     0.002
+    ],
+    "2": [
+     0.0,
+     0.007,
+     0.015
+    ],
+    "3": [
+     0.039,
+     0.03,
+     0.349
+    ]
+   },
+   "r_m": 1.60396,
+   "sha256": "a818d1881230859dc57d9737379245c2f329488a11e08679f14658f17e2133ce",
+   "state_errors": {
+    "energy_Ha": 2.4e-05,
+    "norm": 0.00027,
+    "slope": 0.00027
+   },
+   "z_valence": 14.0
+  },
+  "Xe": {
+   "core_shells": [
+    "3s",
+    "3p",
+    "3d",
+    "4s",
+    "4p",
+    "4d"
+   ],
+   "e_cut_Ha": 30.48,
+   "e_cut_hints_Ha": [
+    27.79,
+    30.48,
+    33.42
+   ],
+   "file": "Xe.upf",
+   "ghosts": [
+    [
+     0,
+     3.648,
+     0.23
+    ]
+   ],
+   "input": {
+    "changes": {},
+    "file": "Xe/Xe.in",
+    "sha256": "3f9d9ca64e3b4ff05950f4d8bcde9ebfe57de1adda6785f11e796939b749df6a"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.002,
+     0.017,
+     0.115
+    ],
+    "1": [
+     0.002,
+     0.001,
+     0.045
+    ],
+    "2": [
+     0.015,
+     0.009,
+     0.258
+    ],
+    "3": [
+     1.088,
+     1.553,
+     1.562
+    ]
+   },
+   "r_m": 1.803723,
+   "sha256": "b8320306f95a9cbf7ecc781b06894f5b1c37fef2fce76d16af8cd4578402728a",
+   "state_errors": {
+    "energy_Ha": 1.1e-05,
+    "norm": 0.00065,
+    "slope": 0.00065
+   },
+   "z_valence": 8.0
+  },
+  "Y-sp": {
+   "core_shells": [
+    "3s",
+    "3p",
+    "3d"
+   ],
+   "e_cut_Ha": 31.35,
+   "e_cut_hints_Ha": [
+    29.23,
+    31.35,
+    33.32
+   ],
+   "file": "Y-sp.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "Y/Y-sp.in",
+    "sha256": "6c93e37459590238f554e1dd86e9f3c9861bce07f31156d140bf5820814e7dfc"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.0,
+     0.01,
+     0.056
+    ],
+    "1": [
+     0.0,
+     0.001,
+     0.094
+    ],
+    "2": [
+     0.001,
+     0.0,
+     0.005
+    ],
+    "3": [
+     0.302,
+     0.376,
+     0.148
+    ]
+   },
+   "r_m": 1.500861,
+   "sha256": "844fa4764515e8f6a11324d4918511620f7a5400d6017c3206e70bcc777cb7c1",
+   "state_errors": {
+    "energy_Ha": 8.2e-05,
+    "norm": 0.0003,
+    "slope": 0.0003
+   },
+   "z_valence": 11.0
+  },
+  "Zn-sp": {
+   "core_shells": [
+    "2s",
+    "2p"
+   ],
+   "e_cut_Ha": 36.77,
+   "e_cut_hints_Ha": [
+    35.23,
+    36.77,
+    38.17
+   ],
+   "file": "Zn-sp.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "Zn/Zn-sp.in",
+    "sha256": "6668d650f604ca312c1a77e95ffd9c0efafadf66094dcdbfb37ae050679d7916"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.0,
+     0.001,
+     0.036
+    ],
+    "1": [
+     0.0,
+     0.001,
+     0.01
+    ],
+    "2": [
+     0.0,
+     0.004,
+     0.018
+    ],
+    "3": [
+     0.012,
+     0.067,
+     0.037
+    ]
+   },
+   "r_m": 1.353848,
+   "sha256": "a1c86ec1400d9a7b20d2b7369b8335e0a0056d3c2b1fe2b0850ddf65e58557b1",
+   "state_errors": {
+    "energy_Ha": 1.2e-05,
+    "norm": 0.00032,
+    "slope": 0.00032
+   },
+   "z_valence": 20.0
+  },
+  "Zr-sp": {
+   "core_shells": [
+    "3s",
+    "3p",
+    "3d"
+   ],
+   "e_cut_Ha": 29.42,
+   "e_cut_hints_Ha": [
+    27.27,
+    29.42,
+    31.4
+   ],
+   "file": "Zr-sp.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "Zr/Zr-sp.in",
+    "sha256": "b349e96b3e514e98515af3e863ad0bab2c19020c7a0b8967a202acebbfac3e94"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.0,
+     0.009,
+     0.045
+    ],
+    "1": [
+     0.0,
+     0.001,
+     0.076
+    ],
+    "2": [
+     0.001,
+     0.0,
+     0.011
+    ],
+    "3": [
+     0.337,
+     0.411,
+     0.166
+    ]
+   },
+   "r_m": 1.503327,
+   "sha256": "56406a7378ebbb24f8865577630ac0b8d605a93c65ee463d41421ed6a54c239a",
+   "state_errors": {
+    "energy_Ha": 5.8e-05,
+    "norm": 0.00031,
+    "slope": 0.0038
+   },
+   "z_valence": 12.0
+  }
+ },
+ "fork": "4666d7d8f7bdd005472d4cbc529b48822313b668",
+ "inputs": "https://github.com/PseudoDojo/ONCVPSP-PBE-PDv0.4 134d757178552b8228a43a848b0e53f232cdda84",
+ "program": "metapsp",
+ "table": "standard"
+}
