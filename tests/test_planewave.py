@@ -52,7 +52,7 @@ def test_the_molecular_and_the_plane_wave_route_give_one_energy():
     o = s.k[0]
     f = np.exp(-o.kin / (2 * z))
     c = np.stack([f + 0j, f * o.iq[0]])
-    o.c = (c / np.linalg.norm(c, axis=1)[:, None])[None]
+    o.c = c / np.linalg.norm(c, axis=1)[:, None]
     e = s.evaluate(occ[None, None, :2])[0]["xc"]
     assert abs(e - ref) < 1.5e-4, (e, ref)        # the quadrature of the atom-centred route (its filter: 2e-5 in H)
 
@@ -63,16 +63,15 @@ def test_hamiltonian_is_the_derivative_of_the_energy(name, nspin):
     cell = Crystal(LAT, np.zeros((0, 3)), [], 3.0, kmesh=(2, 1, 1), symmetry=False)
     s = System(cell, {}, lambda c: functional(name, c), nspin=nspin, nbnd=3, seed=1)
     s.G.dtype = np.complex128                                                                # the default of the smeared part is single precision
-    f = np.array([[[1.0, 0.8, 0.3]] * nspin] * len(s.k)) * cell.kweights[:, None, None]
+    f = np.array([[[1.0, 0.8, 0.3]] * nspin] * len(cell.kpoints)) * cell.kweights[:, None, None]
     if nspin == 2:
         f[:, 1] *= 0.6
     _, _, pots = s.evaluate(f)
     rng, d, slope = np.random.default_rng(2), [], 0.0
-    for o, fk in zip(s.k, f):
+    for o in s.k:
         d.append((rng.normal(size=o.c.shape) + 1j * rng.normal(size=o.c.shape)) * np.abs(o.c))
-        for i, p in enumerate(pots):
-            Hc = s.apply(o, o.c[i], dict(p, u=s.G.u(p["a"])[0]))
-            slope += 2 / nspin * 2 * (fk[i][:, None] * (d[-1][i].conj() * Hc).real).sum()
+        p = pots[o.spin]
+        slope += 2 / nspin * 2 * (f[o.ik, o.spin][:, None] * (d[-1].conj() * s.apply(o, o.c, dict(p, u=s.G.u(p["a"])[0]))).real).sum()
     c0, e = [o.c for o in s.k], {}
     for h in (-2, -1, 1, 2):
         for o, c, x in zip(s.k, c0, d):
@@ -84,14 +83,14 @@ def test_hamiltonian_is_the_derivative_of_the_energy(name, nspin):
 
 def test_the_compressed_operator_is_hermitian_and_exact_on_its_bands():
     cell, rng = Crystal(LAT, np.zeros((0, 3)), [], 3.0, kmesh=(2, 1, 1), symmetry=False), np.random.default_rng(3)
-    s = System(cell, {}, lambda c: functional("SCH-SI", c), nbnd=3, seed=1)
+    s = System(cell, {}, lambda c: functional("SCH-SI", c), nbnd=3, seed=1, expansion=np.complex128)
     s.G.dtype = np.complex128
     p = s.evaluate(np.ones((len(s.k), 1, 3)) * cell.kweights[:, None, None])[2][0]
     p, o = dict(p, u=s.G.u(p["a"])[0]), s.k[1]
-    phi = np.linalg.qr(o.c[0].T)[0].T
-    H, x = s.compressed(o, phi, p), rng.normal(size=(2, o.npw)) + 1j * rng.normal(size=(2, o.npw))
+    phi = np.linalg.qr(o.c.T)[0].T
+    (Hphi, H), x = s.hamiltonian(o, phi, p), rng.normal(size=(2, o.npw)) + 1j * rng.normal(size=(2, o.npw))
     full, Hx = s.apply(o, phi, p), H(x)
-    assert np.abs(H(phi) - full).max() < 1e-12 * np.abs(full).max()
+    assert max(np.abs(H(phi) - full).max(), np.abs(Hphi - full).max()) < 1e-12 * np.abs(full).max()
     assert abs(np.vdot(x[0], Hx[1]) - np.vdot(Hx[0], x[1])) < 1e-11 * abs(np.vdot(x[0], Hx[0]))
 
 
@@ -114,7 +113,7 @@ def test_device_and_host_agree(dtype, tol):
         s.xc.width = lambda rho: a
         f = s.fields(np.ones((len(s.k), 1, 5)) * cell.kweights[:, None, None])[0]
         pot = dict(V=f["rho"], vp=f["p"], vt=f["t"], u=s.G.u(a)[0])
-        out.append([host(f[k]) for k in ("p", "t", "dp", "dt")] + [host(s.apply(o, o.c[0], pot)) for o in s.k])
+        out.append([host(f[k]) for k in ("p", "t", "dp", "dt")] + [host(s.apply(o, o.c, pot)) for o in s.k])
     for x, y in zip(*out):
         assert np.abs(x - y).max() < tol * np.abs(x).max()
 
@@ -199,7 +198,7 @@ def test_the_symmetry_average_is_the_sum_over_the_full_mesh(name):
     for sym in (True, False):
         cell = Crystal(x.lattice, x.frac, ["Al"], 6.0, (2, 2, 1), symmetry=sym)
         s = System(cell, {"Al": Pseudo(UPF)}, lambda c: functional(name, c))
-        eps = np.array([[s.solve(o, 0, dict(V=s.v_loc, vp=None), 1e-8, 40, 7)[0]] for o in s.k])
+        eps = np.array([[s.solve(o, dict(V=s.v_loc, vp=None), 1e-8, 40, 7)[0]] for o in s.k])
         f = s.fields(s.occupations(eps)[0])[0]
         assert (f["t"] - (f["p"] ** 2).sum(0) / (8 * f["rho"])).min() > -1e-14
         out.append((cell.shape, f["rho"], f["p"], f["t"]))

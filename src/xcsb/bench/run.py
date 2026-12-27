@@ -2,8 +2,9 @@
 
 A record holds the case, the cell, the pseudopotential files, the commits and versions of the code, every iteration, the energies, the ranges of the
 inputs and of the potential, the residual by shells of |q| and planar averages along a3; no grid data. A case whose record exists is not repeated, and
-several processes (one per GPU) can work through one list: each line is locked by the process that runs it. A calculation that stops with an error
-leaves a record with status "failed" and the error, and the list goes on."""
+several processes (one per GPU) can work through one list: each line is locked by the process that runs it. Or the processes of an MPI launch share every
+case (planewave/parallel.py). A calculation that stops with an error leaves a record with status "failed" and the error, and the list goes on; with several
+processes on one case the error ends all of them, since the others would wait for ever, and the same command continues the list."""
 from __future__ import annotations
 
 import dataclasses
@@ -19,7 +20,7 @@ import traceback
 
 import numpy as np
 
-from ..planewave import device
+from ..planewave import device, parallel
 from ..planewave.crystal import Crystal, Pseudo
 from ..planewave.device import host
 from ..planewave.functionals import functional
@@ -73,13 +74,13 @@ def report(s, r):
     return out
 
 
-def build(case: Case, xp, kernel=None) -> System:
+def build(case: Case, xp, kernel=None, comm=parallel.One(), grid=None) -> System:
     x = case.structure
     elements = [x.elements[label] for label in x.labels]
-    cell = Crystal(x.lattice, x.frac, elements, case.ecut / 2, case.k, xp, kinds=x.labels)
+    cell = Crystal(x.lattice, x.frac, elements, case.ecut / 2, case.k, xp, kinds=x.labels, comm=comm)
     moments = [case.moments.get(label, 0.0) for label in x.labels] if case.moments else None
     pseudos = {e: Pseudo(check_element(e)["path"]) for e in dict.fromkeys(elements)}
-    return System(cell, pseudos, lambda c: functional(case.functional, c), sigma=case.smearing / 2, nspin=2 if moments else 1, moments=moments, kernel=kernel)
+    return System(cell, pseudos, lambda c: functional(case.functional, c), sigma=case.smearing / 2, nspin=2 if moments else 1, moments=moments, kernel=kernel, grid=grid)
 
 
 def moments(s, r):
@@ -88,15 +89,16 @@ def moments(s, r):
     return s.cell.w * float(m.sum()), s.cell.w * float(abs(m).sum())
 
 
-def solve(case: Case, xp, log=print, kernel=None):
-    """(record, result of scf) of one case; kernel: solver.System."""
+def solve(case: Case, xp, log=print, kernel=None, comm=parallel.One(), grid=None):
+    """(record, result of scf) of one case; kernel, grid: solver.System."""
     record = provenance(case, {e: check_element(e) for e in case.structure.elements.values()})
     t0 = time.time()
-    s = build(case, xp, kernel)
+    s = build(case, xp, kernel, comm, grid)
     cell, setup = s.cell, time.time() - t0
-    record.update(grid=list(cell.shape), kpoints=len(cell.kpoints), bands=s.nbnd, plane_waves=max(o.npw for o in s.k), rank=s.G.rank,
+    record.update(grid=list(cell.shape), kpoints=len(cell.kpoints), bands=s.nbnd, plane_waves=max(s.npw), rank=s.G.rank, processes=dict(groups=s.grid[0], ranks_per_group=s.grid[1]),
                   device="cpu" if xp is np else "gpu", setup_seconds=setup)
-    log(f"{case.name}: grid {cell.shape}, {len(cell.kpoints)} k, {s.nbnd} bands, {record['plane_waves']} plane waves, rank {s.G.rank}, set up in {setup:.1f} s")
+    log(f"{case.name}: grid {cell.shape}, {len(cell.kpoints)} k, {s.nbnd} bands, {record['plane_waves']} plane waves, rank {s.G.rank}, set up in {setup:.1f} s"
+        + (f", {comm.size} processes: {s.grid[0]} groups of {s.grid[1]}" if comm.size > 1 else ""))
     r = scf(s, tol=case.tol, maxiter=case.maxiter, log=log)
 
     def seconds(f, repeat=6):                                       # of one call, per band; all bands of one k-point
@@ -106,50 +108,64 @@ def solve(case: Case, xp, log=print, kernel=None):
             f()
             t[-1] = (s.now() - t[-1]) / s.nbnd
         return min(t)
-    o, pot = s.k[-1], r["pots"][0]
+    o = s.k[-1]
+    pot = r["pots"][o.spin]
     record.update(report(s, r), energy_ry=2 * r["energies"]["total"], rank_fitted=s.G.rank, h_applications=sum(h["applied"] for h in r["history"]),
-                  seconds_per_full_h_band=seconds(lambda: s.apply(o, o.c[0], pot)), seconds_per_local_h_band=seconds(lambda: s.local(o, o.c[0], pot["V"])),
-                  memory_gb=device.memory_gb(xp), nspin=s.nspin, moment=moments(s, r)[0], absolute_moment=moments(s, r)[1])
+                  seconds_per_full_h_band=seconds(lambda: s.apply(o, o.c, pot)), seconds_per_local_h_band=seconds(lambda: s.apply(o, o.c, dict(V=pot["V"], vp=None))),
+                  memory_gb=comm.largest(device.memory_gb(xp) or 0.0) or None, nspin=s.nspin, moment=moments(s, r)[0], absolute_moment=moments(s, r)[1])
     log(f"{r['status']} in {r['iterations']} iterations, E {record['energy_ry']:.8f} Ry, {r['seconds']:.0f} s")
     return record, r
 
 
 def write(path, record):
-    with open(path + ".part", "w") as f:
+    part = f"{path}.{os.getpid()}.part"
+    with open(part, "w") as f:
         json.dump(record, f, indent=1, default=float)
-    os.replace(path + ".part", path)
+    os.replace(part, path)
 
 
-def run(lines, out, gpu=False, log=lambda m: print(m, flush=True)):
+def run(lines, out, gpu=False, mpi=False, grid=None, log=lambda m: print(m, flush=True)):
     """Runs the cases of all lines (cases.parse) that have no record in the folder out yet; returns the names of those that stopped with an error. The cases of
-    one line are one curve: they run one after the other in one process, with the gradient kernel fitted in the first one (record: kernel_from)."""
+    one line are one curve: they run one after the other in one process, with the gradient kernel fitted in the first one (record: kernel_from).
+    mpi: the processes of the MPI launch share every case, as grid = (groups, ranks per group) or as parallel.process_grid says."""
     xp, failed = device.array_module(gpu), []
+    comm = parallel.world(xp) if mpi else parallel.One()
+    say = log if comm.rank == 0 else lambda m: None
     os.makedirs(out, exist_ok=True)
+
+    def taken(f):
+        try:
+            fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return True
+        return False
     for line in lines:
         lock = os.path.join(out, line[0].name + (f"_and_{len(line) - 1}_more" if len(line) > 1 else "") + ".lock")
         with open(lock, "w") as f:
-            try:
-                fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            except BlockingIOError:
-                log(f"{line[0].name}: runs in another process")
+            if comm.first(lambda: taken(f)):
+                say(f"{line[0].name}: runs in another process")
                 continue
             kernel, origin = None, None
             for case in line:
                 path = os.path.join(out, case.name + ".json")
-                if os.path.exists(path):
-                    log(f"{case.name}: has a record")
+                if comm.first(lambda: os.path.exists(path)):
+                    say(f"{case.name}: has a record")
                     continue
                 try:
-                    record, r = solve(case, xp, log, kernel)
+                    record, r = solve(case, xp, say, kernel, comm, grid)
                     kernel, origin = r["kernel"], origin or case.name
                     record["kernel_from"] = origin if hasattr(kernel, "fitted") else None
+                    if comm.rank == 0:
+                        write(path, record)
                 except Exception:
                     failed.append(case.name)
                     record = dict(case=dataclasses.asdict(case), status="failed", error=traceback.format_exc())
-                    log(record["error"])
-                write(path, record)
+                    log(f"process {comm.rank}: {record['error']}")
+                    write(path, record)
+                    comm.abort()
                 r = None
                 gc.collect()
                 device.release(xp)
-            os.remove(lock)
+            if comm.rank == 0:
+                os.remove(lock)
     return failed

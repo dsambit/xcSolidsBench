@@ -61,7 +61,7 @@ def _gauss(q2, a):
 
 class SmearedGradient:
     """G psi = int [grad g_b](r - r') psi(r') dr' for |q| up to qmax: sum_m u_m(a(r)) FFT^-1[i q v_m(q^2) c]. dtype: the precision of the smeared fields (sums over bands are double)."""
-    compress = True                                       # H uses the compressed form of the gradient part (solver.System.compressed)
+    compress = True                                       # H uses the compressed form of the gradient part (solver.System.hamiltonian)
 
     def __init__(self, qmax, xp=np, dtype=np.complex64):
         self.xp, self.W, self.dtype = xp, Widths(), dtype

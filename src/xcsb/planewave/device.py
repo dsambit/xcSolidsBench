@@ -1,4 +1,4 @@
-"""Everything of the solver that depends on the device: the array module, host copies, FFTs, the clock, the exchange with JAX, and four fused loops
+"""Everything of the solver that depends on the device: the array module, host copies, FFTs, the clock, the exchange with JAX and with other devices, and fused loops
 (scatter, gather, synthesis, analysis, density sums) written once with array operations for the host and once as a kernel for the GPU. The rest of the
 package uses the array module's common functions only, so another vendor's library is put in here."""
 import functools
@@ -47,6 +47,55 @@ def now(xp):
     return time.perf_counter()
 
 
+def mark(xp):
+    """A point in the device's queue; between(a, b): the seconds from one to the next, once the device has passed both."""
+    return time.perf_counter() if xp is np else xp.cuda.get_current_stream().record()
+
+
+def between(a, b):
+    if isinstance(a, float):
+        return b - a
+    import cupy
+    return 1e-3 * cupy.cuda.get_elapsed_time(a, b)
+
+
+class Collective:
+    """Exchanges of device arrays between the ranks of an MPI communicator, one device each, by NCCL (RCCL in cupy's build for AMD). They run in the
+    device's queue: the host does not wait for them."""
+
+    def __init__(self, comm):
+        from cupy.cuda import nccl
+        self.nccl, self.rank = nccl, comm.Get_rank()
+        self.comm = nccl.NcclCommunicator(comm.Get_size(), comm.bcast(nccl.get_unique_id() if self.rank == 0 else None), self.rank)
+
+    def _what(self, x, count=None):
+        """(count, type) of real numbers."""
+        double = x.dtype.char in "dD"
+        return (x.size if count is None else count) * (2 if x.dtype.kind == "c" else 1), self.nccl.NCCL_DOUBLE if double else self.nccl.NCCL_FLOAT
+
+    def _queue(self):
+        import cupy
+        return cupy.cuda.get_current_stream().ptr
+
+    def sum(self, x):
+        self.comm.allReduce(x.data.ptr, x.data.ptr, *self._what(x), self.nccl.NCCL_SUM, self._queue())
+
+    def broadcast(self, x):
+        self.comm.broadcast(x.data.ptr, x.data.ptr, *self._what(x), 0, self._queue())
+
+    def exchange(self, out, send, got, back):
+        """send[p] elements of out to rank p, back[p] elements of got from it, both in the order of the ranks."""
+        a, b, q = out.data.ptr, got.data.ptr, self._queue()
+        self.nccl.groupStart()
+        for p, (n, m) in enumerate(zip(send, back)):
+            if n:
+                self.comm.send(a, *self._what(out, n), p, q)
+            if m:
+                self.comm.recv(b, *self._what(got, m), p, q)
+            a, b = a + n * out.itemsize, b + m * got.itemsize
+        self.nccl.groupEnd()
+
+
 def release(xp):
     """Gives the unused memory back to the device (between two systems)."""
     if xp is not np:
@@ -74,7 +123,7 @@ SOURCE = r"""
 #if defined(__HIPCC__)
 #include <hip/hip_runtime.h>
 #endif
-typedef double2 Z;                       // the sums over bands and the coefficients: double
+typedef COMPLEX Z;                       // the coefficients and the orbitals: float2 or double2
 typedef REAL R;                          // the smeared fields: float or double
 struct C { R x, y; };
 
@@ -99,7 +148,9 @@ extern "C" __global__ void run(const C* F, const double* v, const int* index, Z*
         const C z = F[(m * (long long)B + b) * KL + index[q]];
         x += w * z.x; y += w * z.y;
     }
-    c[(long long)b * Q + q] = make_double2(x, y);
+    Z z;
+    z.x = x; z.y = y;
+    c[(long long)b * Q + q] = z;
 }
 #endif
 #ifdef SYNTHESIS
@@ -196,9 +247,10 @@ extern "C" __global__ void run(const Z* psi, const C* g, const double* vp, const
 
 
 @functools.lru_cache(maxsize=None)
-def _kernel(name, dtype, **sizes):
+def _kernel(name, dtype, orbitals=np.complex128, **sizes):
     import cupy
     sizes["REAL"] = "float" if dtype == np.complex64 else "double"
+    sizes["COMPLEX"] = "float2" if orbitals == np.complex64 else "double2"
     return cupy.RawKernel(SOURCE, "run", options=("-std=c++17", f"-D{name}") + tuple(f"-D{k}={v}" for k, v in sizes.items()))
 
 
@@ -214,17 +266,18 @@ def scatter(xp, c, v, index, KL, dtype):
     if xp is np:
         F[..., index] = v[:, None] * c[None]
     else:
-        _kernel("SCATTER", dtype)(((Q + 255) // 256, B, M), (256, 1, 1), (c, v, index, F, np.int32(Q), np.int32(B), np.int64(KL)))
+        _kernel("SCATTER", dtype, c.dtype)(((Q + 255) // 256, B, M), (256, 1, 1), (c, v, index, F, np.int32(Q), np.int32(B), np.int64(KL)))
     return F
 
 
-def gather(xp, F, v, index):
+def gather(xp, F, v, index, dtype):
+    """(B, Q) of the complex type dtype: sum_m v[m] F[m] at index."""
     M, B, KL = F.shape
     if xp is np:
-        return (v[:, None] * F[..., index]).sum(0)
+        return (v[:, None] * F[..., index]).sum(0).astype(dtype)
     Q = len(index)
-    c = xp.empty((B, Q), complex)
-    _kernel("GATHER", F.dtype)(((Q + 255) // 256, B), (256, 1), (F, v, index, c, np.int32(Q), np.int32(B), np.int32(M), np.int64(KL)))
+    c = xp.empty((B, Q), dtype)
+    _kernel("GATHER", F.dtype, dtype)(((Q + 255) // 256, B), (256, 1), (F, v, index, c, np.int32(Q), np.int32(B), np.int32(M), np.int64(KL)))
     return c
 
 
@@ -272,9 +325,9 @@ def density_sums(xp, psi, g, g1, w, p, t, dp, dt):
 def flux(xp, psi, g, vp, vt, loc):
     """Adds vp g to loc; returns vp psi + vt g/2."""
     if xp is np:
-        loc += vp * g
+        loc += (vp * g).astype(loc.dtype)
         return (vp * psi + 0.5 * vt * g).astype(g.dtype)
     B, n = psi.shape
     f = xp.empty_like(g)
-    _kernel("FLUX", g.dtype)(((n + 255) // 256, B), (256, 1), (psi, g, vp, vt, loc, f, np.int32(n)))
+    _kernel("FLUX", g.dtype, psi.dtype)(((n + 255) // 256, B), (256, 1), (psi, g, vp, vt, loc, f, np.int32(n)))
     return f

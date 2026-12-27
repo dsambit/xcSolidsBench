@@ -35,10 +35,10 @@ def case(name):
         for j in range(i):
             P[i] = P[i] - (P[j].conj() @ P[i]) * P[j]
         P[i] = P[i] / np.linalg.norm(P[i])
-    o.c = P[None]
+    o.c = P
     e, sp, pot = s.evaluate(np.array([[[1.0, 1.0, 0.75, 0.25]]]))
     x, v = sp[0], pot[0]
-    H = s.apply(o, o.c[0], dict(v, u=s.G.u(v["a"])[0]))
+    H = s.apply(o, o.c, dict(v, u=s.G.u(v["a"])[0]))
     m = np.rint((q.T - cell.kpoints[0] @ cell.B) @ cell.A.T / (2 * np.pi)).astype(int)
     at = [int(np.flatnonzero((m == g).all(1))[0]) for g in MILLER]
     i = [0, 7, cell.n // 2]

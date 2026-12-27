@@ -55,17 +55,16 @@ def test_hamiltonian_is_the_derivative_of_the_energy(name, nspin):
     cell = Crystal(LAT, np.zeros((0, 3)), [], 3.0, kmesh=(2, 1, 1), symmetry=False)
     s = System(cell, {}, lambda c: functional(name, c), nspin=nspin, nbnd=3, seed=1)
     s.G.dtype = np.complex128
-    f = np.array([[[1.0, 0.8, 0.3]] * nspin] * len(s.k)) * cell.kweights[:, None, None]
+    f = np.array([[[1.0, 0.8, 0.3]] * nspin] * len(cell.kpoints)) * cell.kweights[:, None, None]
     if nspin == 2:
         f[:, 1] *= 0.3
     sp = s.fields(f)
     _, vs = s.xc.nonlocal_part(sp)
     rng, d, slope = np.random.default_rng(2), [], 0.0
-    for o, fk in zip(s.k, f):
+    for o in s.k:
         d.append((rng.normal(size=o.c.shape) + 1j * rng.normal(size=o.c.shape)) * np.abs(o.c))
-        for i, (v, vp, vt) in enumerate(vs):
-            Hc = s._to_q(o, v * s._to_r(o, o.c[i])) + s.smeared_operator(o, o.c[i], dict(vp=vp, vt=vt, u=s.G.u(sp[i]["a"])[0]))
-            slope += 2 / nspin * 2 * (fk[i][:, None] * (d[-1][i].conj() * Hc).real).sum()
+        (v, vp, vt), a = vs[o.spin], sp[o.spin]["a"]
+        slope += 2 / nspin * 2 * (f[o.ik, o.spin][:, None] * (d[-1].conj() * s.multiply(o, o.c, v, dict(vp=vp, vt=vt, u=s.G.u(a)[0]))).real).sum()
     c0, e = [o.c for o in s.k], {}
     for h in (-2, -1, 1, 2):
         for o, c, x in zip(s.k, c0, d):

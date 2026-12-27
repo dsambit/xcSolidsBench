@@ -185,7 +185,7 @@ def test_magnetic_moments(tmp_path):
     share = cell.w * s.rho_atoms.sum() / s.nel                                                # the file's atomic density holds 99.7 % of the electrons
     assert abs(share - 1) < 5e-3 and np.isclose(cell.w * s.m_atoms.sum(), -share, atol=1e-8)
     s = System(cell, {"Fe": Pseudo(FE)}, lambda c: functional("PBE", c), nspin=2, moments=[3.0, -3.0])
-    m = np.subtract(*[f["rho"] for f in scf(s, tol=1e-3, log=lambda x: None)["fields"]])
+    m = np.subtract(*[f["rho"] for f in scf(s, tol=1e-4, log=lambda x: None)["fields"]])
     assert abs(cell.w * m.sum()) < 1e-2 and cell.w * np.abs(m).sum() > 1.0
     with pytest.raises(ValueError):
         System(cell, {"Fe": Pseudo(FE)}, lambda c: functional("PBE", c), moments=[3.0, -3.0])

@@ -10,6 +10,7 @@ from scipy.interpolate import CubicSpline
 from scipy.special import erf, erfc, spherical_jn
 
 from . import device
+from .parallel import One
 
 
 # ------------------------------------------------------------------------------------------------------------ pseudopotential
@@ -93,9 +94,11 @@ def _fft_size(n):
 
 class Crystal:
     """Grid and symmetry of a cell: ecut (Ha) of the orbitals, density sphere |q|^2/2 <= 4 ecut (the density of the orbitals lies in it).
-    kinds: one label per atom where atoms of one element are not equivalent (sublattices with different moments); the symmetry keeps them apart."""
+    kinds: one label per atom where atoms of one element are not equivalent (sublattices with different moments); the symmetry keeps them apart.
+    comm: the processes that share the calculation (parallel.py); every one of them holds all fields on the grid."""
 
-    def __init__(self, lattice, frac, elements, ecut, kmesh=(1, 1, 1), xp=np, symmetry=True, kinds=None):
+    def __init__(self, lattice, frac, elements, ecut, kmesh=(1, 1, 1), xp=np, symmetry=True, kinds=None, comm=One()):
+        self.comm = comm
         self.kinds = list(elements if kinds is None else kinds)
         self.A, self.x, self.elements, self.ecut, self.xp = np.asarray(lattice, float), np.asarray(frac, float), list(elements), float(ecut), xp
         self.B, self.volume = 2 * np.pi * np.linalg.inv(self.A).T, abs(np.linalg.det(self.A))
