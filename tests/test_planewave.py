@@ -94,6 +94,29 @@ def test_the_compressed_operator_is_hermitian_and_exact_on_its_bands():
     assert abs(np.vdot(x[0], Hx[1]) - np.vdot(Hx[0], x[1])) < 1e-11 * abs(np.vdot(x[0], Hx[0]))
 
 
+def test_device_and_host_agree():
+    """Fields, energy and H psi of the same orbitals; the energy density part of the model runs on the host in both (r2SCAN)."""
+    cp, out = pytest.importorskip("cupy"), []
+    if not cp.cuda.runtime.getDeviceCount():
+        pytest.skip("no GPU")
+    from xcsb.planewave.device import host
+    c0, a = None, None
+    for xp in (np, cp):
+        cell = Crystal(LAT, np.zeros((0, 3)), [], 5.0, kmesh=(2, 1, 1), symmetry=False, xp=xp)
+        s = System(cell, {}, lambda c: functional("r2SCAN", c), nbnd=5, seed=1)
+        s.G = SmearedGradient(np.sqrt(10.0) * 1.0001, xp)                                        # the smeared operator with a given width
+        a = xp.asarray(np.exp(np.random.default_rng(5).normal(size=cell.n)))
+        c0 = c0 or [host(o.c) for o in s.k]
+        for o, c in zip(s.k, c0):
+            o.c, o.v = xp.asarray(c), xp.asarray(s.G.v(2 * host(o.kin)))
+        s.xc.width = lambda rho, grad: a
+        f = s.fields(np.ones((len(s.k), 1, 5)) * cell.kweights[:, None, None])[0]
+        pot = dict(V=f["rho"], vp=f["p"], vt=f["t"], u=s.G.u(a)[0])
+        out.append([host(f[k]) for k in ("p", "t", "dp", "dt")] + [host(s.apply(o, o.c[0], pot)) for o in s.k])
+    for x, y in zip(*out):
+        assert np.abs(x - y).max() < 1e-12 * np.abs(x).max()
+
+
 def test_the_thomas_fermi_step():
     """q^2/(q^2 + k^2) in the uniform gas (x = r as the density vanishes); the constant of r is kept."""
     c, rng = Crystal(LAT, np.zeros((0, 3)), [], 3.0, symmetry=False), np.random.default_rng(4)

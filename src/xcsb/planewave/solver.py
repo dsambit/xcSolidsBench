@@ -57,7 +57,7 @@ class Orbitals:
         full = np.zeros((n[-1], n[-1]))
         for d, i in zip(D, n):
             full[i:i + len(d), i:i + len(d)] = d
-        self.D, self.npw = xp.asarray(full), len(q)
+        self.D, self.npw, self.m = xp.asarray(full), len(q), m
         c = (rng.normal(size=(sys.nspin, nbnd, len(q))) + 1j * rng.normal(size=(sys.nspin, nbnd, len(q)))) / (1 + q2) ** 2
         self.c = xp.stack([orthonormal(xp.asarray(x), xp) for x in c])
 
@@ -89,6 +89,12 @@ class System:
                                               / cell.volume)) if pseudos else None
         rng = np.random.default_rng(seed)
         self.k = [Orbitals(self, k, self.nbnd, rng) for k in cell.kpoints]
+        N, R = cell.shape, max(int(np.abs(o.m[:, 0]).max()) for o in self.k)                              # the planes of the first index in any sphere
+        self.planes = np.arange(-R, R + 1) % N[0]
+        self.E = xp.asarray(np.exp(2j * np.pi * np.outer(np.arange(N[0]), np.arange(-R, R + 1)) / N[0]))
+        for o in self.k:
+            o.plane_index = xp.asarray((((o.m[:, 0] + R) * N[1] + o.m[:, 1] % N[1]) * N[2] + o.m[:, 2] % N[2]).astype(np.int32))
+        device.use_pool(xp)
 
     def now(self):
         return device.now(self.cell.xp)
@@ -106,20 +112,24 @@ class System:
         return g[..., o.index] * (np.sqrt(self.cell.volume) / self.cell.n)
 
     def _batches(self, nb):
-        b = max(1, int(BATCH_GB * 1e9 / (16 * self.cell.n * (3 * self.G.rank + 8))))
+        N = self.cell.shape
+        b = max(1, int(BATCH_GB * 1e9 / (16 * (2 * self.G.rank * len(self.planes) * N[1] * N[2] + 10 * self.cell.n))))
         return [slice(i, min(i + b, nb)) for i in range(0, nb, b)]
 
-    def smeared(self, o, c, us):
-        """[G psi (3, band, n)] with each of the factor sets us (u or du/da), all from one set of transforms."""
-        xp = self.cell.xp
-        out = [xp.empty((3, len(c), self.cell.n), complex) for _ in us]
-        for i in range(3):
-            f = self._to_r(o, o.v[:, None] * (o.iq[i] * c)[None])                                                # (m, band, n)
-            for x, u in zip(out, us):
-                x[i] = u[0] * f[0]
-                for m in range(1, len(u)):
-                    x[i] += u[m] * f[m]
-        return out
+    def smeared(self, o, c, i, us):
+        """[G_i psi (band, n)] with each of the factor sets us (u, or u and du/da), from one set of transforms: along a2 and a3 an FFT of the planes of the
+        first index that the sphere fills, along a1 the sum over planes and terms in one loop."""
+        xp, N, K = self.cell.xp, self.cell.shape, len(self.planes)
+        F = device.scatter(xp, o.iq[i] * c, o.v, o.plane_index, K * N[1] * N[2]).reshape(-1, len(c), K, N[1], N[2])
+        F = device.fft(xp, "ifftn", F, N[1:]).reshape(F.shape[:3] + (-1,))
+        F *= N[1] * N[2] / np.sqrt(self.cell.volume)
+        return device.synthesis(xp, F, us, self.E, self.planes)
+
+    def smeared_adjoint(self, o, f, i, u):
+        """G_i^+ f."""
+        xp, N, K = self.cell.xp, self.cell.shape, len(self.planes)
+        F = device.fft(xp, "fftn", device.analysis(xp, f, u, self.E, self.planes).reshape(-1, len(f), K, N[1], N[2]), N[1:])
+        return -o.iq[i] * device.gather(xp, F.reshape(F.shape[:2] + (-1,)), o.v, o.plane_index) * (np.sqrt(self.cell.volume) / self.cell.n)
 
     def local(self, o, c, V):
         """(-lap/2 + V_nl + V) c."""
@@ -135,12 +145,11 @@ class System:
         """W c, the part of H with the (smeared) gradients: v_p . G + G^+ . v_p + (1/2) G^+ v_t G."""
         out = self.cell.xp.zeros_like(c)
         for sl in self._batches(len(c)):
-            psi, (g,) = self._to_r(o, c[sl]), self.smeared(o, c[sl], [pot["u"]])
-            loc = 0
+            psi = self._to_r(o, c[sl])
+            loc = self.cell.xp.zeros_like(psi)
             for i in range(3):
-                loc = loc + pot["vp"][i] * g[i]
-                phi = pot["vp"][i] * psi + 0.5 * pot["vt"] * g[i]
-                out[sl] -= o.iq[i] * (o.v[:, None] * self._to_q(o, pot["u"][:, None] * phi[None])).sum(0)
+                g, = self.smeared(o, c[sl], i, [pot["u"]])
+                out[sl] += self.smeared_adjoint(o, device.flux(self.cell.xp, psi, g, pot["vp"][i], pot["vt"], loc), i, pot["u"])
             out[sl] += self._to_q(o, loc)
         return out
 
@@ -178,16 +187,13 @@ class System:
             p, t, dp, dt = xp.zeros((3, cell.n)), xp.zeros(cell.n), xp.zeros((3, cell.n)), xp.zeros(cell.n)
             for o, fk in zip(self.k, f):
                 for sl in self._batches(self.nbnd):
-                    w = xp.asarray(fk[s][sl])[:, None]
+                    w = xp.asarray(fk[s][sl])
                     if float(w.max()) < 1e-14:
                         continue
                     psi = self._to_r(o, o.c[s][sl])
-                    g, g1 = self.smeared(o, o.c[s][sl], [u, du])
                     for i in range(3):
-                        p[i] += 2 * (w * (psi.conj() * g[i]).real).sum(0)
-                        t += 0.5 * (w * xp.abs(g[i]) ** 2).sum(0)
-                        dp[i] += 2 * (w * (psi.conj() * g1[i]).real).sum(0)
-                        dt += (w * (g[i].conj() * g1[i]).real).sum(0)
+                        g, g1 = self.smeared(o, o.c[s][sl], i, [u, du])
+                        device.density_sums(xp, psi, g, g1, w, p[i], t, dp[i], dt)
             sym = cell.symmetrize
             out.append(dict(rho=rho, grad=grad, p=sym(p, True), t=sym(t), dp=sym(dp, True), dt=sym(dt), a=a))
         return out
@@ -204,6 +210,7 @@ class System:
         vh = self.hartree(rho)
         t = self.now()
         exc, vs = self.xc(sp)
+        device.use_pool(self.cell.xp)
         self.seconds_xc = self.now() - t
         e = dict(xc=exc, hartree=0.5 * cell.w * float((rho * vh).sum()), local=cell.w * float((rho * self.v_loc).sum()), ion=self.e_ion,
                  smearing=entropy)

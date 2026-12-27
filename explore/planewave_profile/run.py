@@ -39,34 +39,24 @@ def clock(name, f, per=1, repeat=4):
     return r
 
 
-b = s._batches(nb)[0].stop
-c = o.c[0][:b]
-for n in (b, M * b):
-    f = xp.ones((n,) + N, complex)
-    clock(f"FFT, batch {n}", lambda: device.fft(xp, "ifftn", f, N), n)
-if a.gpu:                                                       # the plan kept, the transform in place
-    from cupyx.scipy.fft import get_fft_plan, ifftn
-    with get_fft_plan(f, axes=(1, 2, 3)):
-        clock(f"FFT in place, batch {n}", lambda: ifftn(f, axes=(1, 2, 3), overwrite_x=True), n)
+b, K = s._batches(nb)[0].stop, len(s.planes)
+c, n = o.c[0][:b], M * b
+f = xp.ones((n,) + N, complex)
+clock("3D FFT of the whole box, in place", lambda: device.fft(xp, "ifftn", f, N), n)
 del f
-cc = o.v[:, None] * c[None]
-clock("zeros + scatter, M x bands", lambda: xp.zeros(cc.shape[:-1] + (cell.n,), complex).__setitem__((Ellipsis, o.index), cc), M * b)
-F = clock("_to_r, M x bands", lambda: s._to_r(o, cc), M * b)
 u, du = s.G.u(xp.full(cell.n, 1.0))
-
-
-def total():
-    y = u[0] * F[0]
-    for m in range(1, M):
-        y += u[m] * F[m]
-    return y
-
-
-clock("sum over m of u_m f_m", total, M * b)
-clock("_to_q, M x bands", lambda: s._to_q(o, F), M * b)
+KL = K * N[1] * N[2]
+F = clock("scatter", lambda: device.scatter(xp, c, o.v, o.plane_index, KL), n).reshape(M, b, K, N[1], N[2])
+F = clock("2D FFT of the filled planes", lambda: device.fft(xp, "ifftn", F, N[1:]), n).reshape(M, b, K, -1)
+g, = clock("synthesis, one set", lambda: device.synthesis(xp, F, [u], s.E, s.planes), n)
+g, g1 = clock("synthesis, two sets", lambda: device.synthesis(xp, F, [u, du], s.E, s.planes), n)
+F = clock("analysis", lambda: device.analysis(xp, g, u, s.E, s.planes), n).reshape(M, b, -1)
+clock("gather", lambda: device.gather(xp, F, o.v, o.plane_index), n)
 del F
-clock("smeared, one set", lambda: s.smeared(o, c, [u]), 3 * M * b)
-clock("smeared, two sets", lambda: s.smeared(o, c, [u, du]), 3 * M * b)
+psi, w, z = s._to_r(o, c), xp.ones(b), [xp.zeros(cell.n) for _ in range(4)]
+clock("density sums, one direction", lambda: device.density_sums(xp, psi, g, g1, w, *z), b)
+clock("flux, one direction", lambda: device.flux(xp, psi, g, z[0], z[1], g1), b)
+del g, g1, psi
 f = np.ones((len(s.k), 1, nb)) * cell.kweights[:, None, None] * s.nel / 2 / nb
 _, sp, new = s.evaluate(f)
 pot = dict(new[0], u=s.G.u(new[0]["a"])[0])

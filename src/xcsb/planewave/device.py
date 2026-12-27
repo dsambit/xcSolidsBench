@@ -1,5 +1,7 @@
-"""Everything of the solver that depends on the device: the array module, host copies, FFTs, the clock, the exchange with JAX. The rest of the package
-uses the array module's common functions only, so another vendor's library with numpy's interface is put in here."""
+"""Everything of the solver that depends on the device: the array module, host copies, FFTs, the clock, the exchange with JAX, and four fused loops
+(scatter, gather, synthesis, analysis, density sums) written once with array operations for the host and once as a kernel for the GPU. The rest of the
+package uses the array module's common functions only, so another vendor's library is put in here."""
+import functools
 import os
 import time
 
@@ -15,17 +17,27 @@ def array_module(gpu):
     return cupy
 
 
+def use_pool(xp):
+    """All arrays from cupy's memory pool. gpu4pyscf (imported by xchole) replaces the allocator by one that takes every array above 100 MB from the
+    driver: 0.1 s per array."""
+    if xp is not np:
+        xp.cuda.set_allocator(xp.get_default_memory_pool().malloc)
+
+
 def host(x):
     return x.get() if hasattr(x, "get") else np.asarray(x)
 
 
 def fft(xp, name, x, shape):
-    """fftn, ifftn, rfftn or irfftn over the last three axes of x (..., grid), all leading axes in one batch; shape: the real grid (irfftn)."""
+    """fftn, ifftn, rfftn or irfftn over the last len(shape) axes of x (all leading axes in one batch); shape: the real grid. A complex transform may
+    overwrite x."""
     more = dict(s=shape) if name == "irfftn" else {}
+    more.update(overwrite_x=name in ("fftn", "ifftn"), axes=tuple(range(-len(shape), 0)))
     if xp is np:
         import scipy.fft
-        return getattr(scipy.fft, name)(x, axes=(-3, -2, -1), workers=WORKERS, **more)
-    return getattr(xp.fft, name)(x, axes=(-3, -2, -1), **more)
+        return getattr(scipy.fft, name)(x, workers=WORKERS, **more)
+    import cupyx.scipy.fft
+    return getattr(cupyx.scipy.fft, name)(x, **more)
 
 
 def now(xp):
@@ -48,3 +60,211 @@ def to_jax(xp, x):
 
 def from_jax(xp, x):
     return np.asarray(x) if xp is np else xp.from_dlpack(x)
+
+
+# -- fused loops. Sizes: M terms, B bands, K planes and X points along the first axis, L points of the other two axes, Q plane waves
+SOURCE = r"""
+#if defined(__HIPCC__)
+#include <hip/hip_runtime.h>
+#endif
+typedef double2 Z;
+__device__ inline Z mul(Z a, Z b) { return make_double2(a.x * b.x - a.y * b.y, a.x * b.y + a.y * b.x); }
+
+#ifdef SCATTER
+// F[m][b][index[q]] = v[m][q] c[b][q]
+extern "C" __global__ void run(const Z* c, const double* v, const int* index, Z* F, int Q, int B, long long KL) {
+    const int q = blockIdx.x * blockDim.x + threadIdx.x, b = blockIdx.y, m = blockIdx.z;
+    if (q >= Q) return;
+    const double w = v[(long long)m * Q + q];
+    const Z z = c[(long long)b * Q + q];
+    F[(m * (long long)B + b) * KL + index[q]] = make_double2(w * z.x, w * z.y);
+}
+#endif
+#ifdef GATHER
+// c[b][q] = sum_m v[m][q] F[m][b][index[q]]
+extern "C" __global__ void run(const Z* F, const double* v, const int* index, Z* c, int Q, int B, int M, long long KL) {
+    const int q = blockIdx.x * blockDim.x + threadIdx.x, b = blockIdx.y;
+    if (q >= Q) return;
+    double x = 0, y = 0;
+    for (int m = 0; m < M; m++) {
+        const double w = v[(long long)m * Q + q];
+        const Z z = F[(m * (long long)B + b) * KL + index[q]];
+        x += w * z.x; y += w * z.y;
+    }
+    c[(long long)b * Q + q] = make_double2(x, y);
+}
+#endif
+#ifdef SYNTHESIS
+// g_s[b][x][l] = sum_k E[x][k] sum_m u_s[m][x][l] F[m][b][k][l], s = 0..S-1; a block takes P neighbouring lines, F staged in shared memory
+extern "C" __global__ void run(const Z* F, const double* u0, const double* u1, const Z* E, Z* g0, Z* g1, int B, int L) {
+    __shared__ Z f[P][K][M];
+    const int b = blockIdx.y, l0 = blockIdx.x * P, t = threadIdx.x;
+    for (int i = t; i < P * K * M; i += X * P) {
+        const int m = i / (P * K), k = (i / P) % K, p = i % P;
+        if (l0 + p < L) f[p][k][m] = F[((m * (long long)B + b) * K + k) * L + l0 + p];
+    }
+    __syncthreads();
+    const int p = t % P, x = t / P, l = l0 + p;
+    if (l >= L) return;
+    double u[S][M];
+    for (int m = 0; m < M; m++) {
+        u[0][m] = u0[((long long)m * X + x) * L + l];
+#if S == 2
+        u[1][m] = u1[((long long)m * X + x) * L + l];
+#endif
+    }
+    Z g[S];
+    for (int s = 0; s < S; s++) g[s] = make_double2(0, 0);
+    for (int k = 0; k < K; k++) {
+        const Z e = E[x * K + k];
+        double re[S] = {0}, im[S] = {0};
+        for (int m = 0; m < M; m++) {
+            const Z z = f[p][k][m];
+            for (int s = 0; s < S; s++) { re[s] += u[s][m] * z.x; im[s] += u[s][m] * z.y; }
+        }
+        for (int s = 0; s < S; s++) { g[s].x += e.x * re[s] - e.y * im[s]; g[s].y += e.x * im[s] + e.y * re[s]; }
+    }
+    const long long o = ((long long)b * X + x) * L + l;
+    g0[o] = g[0];
+#if S == 2
+    g1[o] = g[1];
+#endif
+}
+#endif
+#ifdef ANALYSIS
+// F[m][b][k][l] = sum_x conj(E[x][k]) u[m][x][l] f[b][x][l], the transpose of the synthesis
+extern "C" __global__ void run(const Z* f, const double* u, const Z* E, Z* F, int B, int L) {
+    __shared__ double us[P][M][X];
+    __shared__ Z fs[P][X];
+    const int b = blockIdx.y, l0 = blockIdx.x * P, t = threadIdx.x;
+    for (int i = t; i < P * M * X; i += K * P) {
+        const int m = i / (P * X), x = (i / P) % X, p = i % P;
+        if (l0 + p < L) us[p][m][x] = u[((long long)m * X + x) * L + l0 + p];
+    }
+    for (int i = t; i < P * X; i += K * P) {
+        const int x = i / P, p = i % P;
+        if (l0 + p < L) fs[p][x] = f[((long long)b * X + x) * L + l0 + p];
+    }
+    __syncthreads();
+    const int p = t % P, k = t / P, l = l0 + p;
+    if (l >= L) return;
+    Z a[X];
+    for (int x = 0; x < X; x++) { const Z e = E[x * K + k]; a[x] = mul(make_double2(e.x, -e.y), fs[p][x]); }
+    for (int m = 0; m < M; m++) {
+        double re = 0, im = 0;
+        for (int x = 0; x < X; x++) { re += us[p][m][x] * a[x].x; im += us[p][m][x] * a[x].y; }
+        F[((m * (long long)B + b) * K + k) * L + l] = make_double2(re, im);
+    }
+}
+#endif
+#ifdef SUMS
+// p += 2 w Re psi* g, t += w |g|^2/2, and their derivatives with g1 = dg/da
+extern "C" __global__ void run(const Z* psi, const Z* g, const Z* g1, const double* w, double* p, double* t, double* dp, double* dt, int B, int n) {
+    const int i = blockIdx.x * blockDim.x + threadIdx.x;
+    if (i >= n) return;
+    double a = 0, c = 0, a1 = 0, c1 = 0;
+    for (int b = 0; b < B; b++) {
+        const long long o = (long long)b * n + i;
+        const Z s = psi[o], x = g[o], y = g1[o];
+        a += 2 * w[b] * (s.x * x.x + s.y * x.y);   c += 0.5 * w[b] * (x.x * x.x + x.y * x.y);
+        a1 += 2 * w[b] * (s.x * y.x + s.y * y.y);  c1 += w[b] * (x.x * y.x + x.y * y.y);
+    }
+    p[i] += a; t[i] += c; dp[i] += a1; dt[i] += c1;
+}
+#endif
+#ifdef FLUX
+// loc += vp g, f = vp psi + vt g/2
+extern "C" __global__ void run(const Z* psi, const Z* g, const double* vp, const double* vt, Z* loc, Z* f, int n) {
+    const int i = blockIdx.x * blockDim.x + threadIdx.x, b = blockIdx.y;
+    if (i >= n) return;
+    const long long o = (long long)b * n + i;
+    const Z s = psi[o], x = g[o];
+    const double v = vp[i], h = 0.5 * vt[i];
+    loc[o].x += v * x.x; loc[o].y += v * x.y;
+    f[o] = make_double2(v * s.x + h * x.x, v * s.y + h * x.y);
+}
+#endif
+"""
+
+
+@functools.lru_cache(maxsize=None)
+def _kernel(name, **sizes):
+    import cupy
+    return cupy.RawKernel(SOURCE, "run", options=("-std=c++17", f"-D{name}") + tuple(f"-D{k}={v}" for k, v in sizes.items()))
+
+
+def _lines(M, K, X, per_line):
+    """Lines per block: four neighbours (one 64-byte read) as far as 40 kB of shared memory and 1024 threads allow."""
+    return max(1, min(4, 40000 // per_line, 1024 // max(K, X)))
+
+
+def scatter(xp, c, v, index, KL):
+    M, (B, Q) = len(v), c.shape
+    F = xp.zeros((M, B, KL), complex)
+    if xp is np:
+        F[..., index] = v[:, None] * c[None]
+    else:
+        _kernel("SCATTER")(((Q + 255) // 256, B, M), (256, 1, 1), (c, v, index, F, np.int32(Q), np.int32(B), np.int64(KL)))
+    return F
+
+
+def gather(xp, F, v, index):
+    M, B, KL = F.shape
+    if xp is np:
+        return (v[:, None] * F[..., index]).sum(0)
+    Q = len(index)
+    c = xp.empty((B, Q), complex)
+    _kernel("GATHER")(((Q + 255) // 256, B), (256, 1), (F, v, index, c, np.int32(Q), np.int32(B), np.int32(M), np.int64(KL)))
+    return c
+
+
+def synthesis(xp, F, us, E, planes):
+    """[sum_m u_m(r) sum_k E(x, k) F_m(k, l)] for each factor set u of us (one or two), F (M, B, K, L), u (M, X L), E = exp(2 pi i x planes/X)."""
+    (M, B, K, L), X = F.shape, len(E)
+    if xp is np:
+        f = np.zeros((M, B, X, L), complex)
+        f[:, :, planes] = F
+        import scipy.fft
+        f = scipy.fft.ifft(f, axis=2, workers=WORKERS, overwrite_x=True, norm="forward").reshape(M, B, X * L)
+        return [np.einsum("mr,mbr->br", u, f) for u in us]
+    P = _lines(M, K, X, 16 * M * K)
+    g = [xp.empty((B, X * L), complex) for _ in us]
+    _kernel("SYNTHESIS", M=M, K=K, X=X, P=P, S=len(us))(((L + P - 1) // P, B), (X * P, 1), (F, us[0], us[-1], E, g[0], g[-1], np.int32(B), np.int32(L)))
+    return g
+
+
+def analysis(xp, f, u, E, planes):
+    """sum_x conj(E(x, k)) u_m(r) f(r), the transpose of the synthesis: f (B, X L) -> (M, B, K, L)."""
+    (X, K), M, B = E.shape, len(u), len(f)
+    L = f.shape[1] // X
+    if xp is np:
+        import scipy.fft
+        return scipy.fft.fft((u[:, None] * f[None]).reshape(M, B, X, L), axis=2, workers=WORKERS, overwrite_x=True)[:, :, planes]
+    P = _lines(M, K, X, 8 * X * (M + 2))
+    F = xp.empty((M, B, K, L), complex)
+    _kernel("ANALYSIS", M=M, K=K, X=X, P=P)(((L + P - 1) // P, B), (K * P, 1), (f, u, E, F, np.int32(B), np.int32(L)))
+    return F
+
+
+def density_sums(xp, psi, g, g1, w, p, t, dp, dt):
+    """Adds sum_b 2 w Re psi* g to p, sum_b w |g|^2/2 to t, and the derivatives with g1 = dg/da to dp, dt."""
+    B, n = psi.shape
+    if xp is np:
+        w = w[:, None]
+        p += 2 * (w * (psi.conj() * g).real).sum(0)
+        t += 0.5 * (w * np.abs(g) ** 2).sum(0)
+        dp += 2 * (w * (psi.conj() * g1).real).sum(0)
+        dt += (w * (g.conj() * g1).real).sum(0)
+    else:
+        _kernel("SUMS")(((n + 255) // 256,), (256,), (psi, g, g1, w, p, t, dp, dt, np.int32(B), np.int32(n)))
+
+
+def flux(xp, psi, g, vp, vt, loc):
+    """Adds vp g to loc; returns vp psi + vt g/2."""
+    if xp is np:
+        loc += vp * g
+        return vp * psi + 0.5 * vt * g
+    B, n = psi.shape
+    f = xp.empty_like(psi)
+    _kernel("FLUX")(((n + 255) // 256, B), (256, 1), (psi, g, vp, vt, loc, f, np.int32(n)))
+    return f
