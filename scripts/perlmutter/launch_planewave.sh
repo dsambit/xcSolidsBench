@@ -17,7 +17,8 @@ case $NODE in gpu1) A="-C gpu --gpus 1 -q shared_interactive" CPUS=32 G=1;; gpu)
 OUT=$(salloc --no-shell -N 1 $A -t $MIN -A m2360_g -J xcgpu_planewave 2>&1)
 J=$(echo "$OUT" | grep -o 'Granted job allocation [0-9]*' | grep -o '[0-9]*$')
 [ -n "$J" ] || { log "salloc failed: $(echo $OUT | tail -c 500)"; exit 1; }
-trap 'scancel $J; log "job $J ended"' EXIT
+mkdir -p $W/.clone_users/$(basename $C); U=$W/.clone_users/$(basename $C)/$(hostname -s).$$.$(date +%s); echo $RUN > $U          # another job's clean-up keeps the clone
+trap 'scancel $J; rm -f $U; log "job $J ended"' EXIT
 log "job $J on $(squeue -j $J -h -o %N)"
 export RUN S N C TASKS
 srun --jobid=$J --overlap -N1 -n1 -c $CPUS --gpus=$G --cpu-bind=none bash $S/${JOB:-scripts/perlmutter/job_planewave.sh} > $RUN/job.out 2>&1
