@@ -12,6 +12,7 @@ from xcsb.bench.run import build
 
 def main(line):
     import cupy as xp
+    import jax
     case = parse(line)[0]
     s = build(case, xp)
     r = scf(s, tol=case.tol, maxiter=case.maxiter, log=print)
@@ -25,6 +26,7 @@ def main(line):
             t = s.now()
             open_.append(0.0)
             out = f(*a, **k)
+            jax.block_until_ready(out)
             dt = s.now() - t
             inner = open_.pop()
             if open_:
