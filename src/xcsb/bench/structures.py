@@ -139,6 +139,21 @@ def box(name, labels, positions, side):
     return _s(name, side * np.eye(3), labels, np.asarray(positions, dtype=float) / side)
 
 
+def hydroxyl_in_water(side):
+    """OH with its four nearest water molecules (O-O 2.8 A, tetrahedral; not relaxed) in a cubic box: 39 valence electrons, one of them unpaired. For timings."""
+    A, c, t = BOHR_PER_ANGSTROM, np.cos(np.radians(104.5)), np.sin(np.radians(104.5))
+    d = np.array([[0, 0, 1], [8 ** 0.5, 0, -1], [-2 ** 0.5, 6 ** 0.5, -1], [-2 ** 0.5, -6 ** 0.5, -1]]) / np.array([[1], [3], [3], [3]])
+    labels, x = ["O1", "H"], [[0, 0, 0], 0.97 * d[0]]
+    for k, v in enumerate(d):
+        n = np.cross(v, [0.3, 1.0, 0.2])
+        n /= np.linalg.norm(n)
+        o, half = 2.8 * v, np.radians(52.25)
+        h = [0.96 * (np.cos(half) * v + e * np.sin(half) * n) for e in (1, -1)] if k == 0 else [-0.96 * v, -0.96 * (c * v + t * n)]
+        labels += ["O", "H", "H"]
+        x += [o, o + h[0], o + h[1]]
+    return _s("OH-4H2O", side * np.eye(3), labels, (np.array(x) * A + side / 2) / side, {"O1": "O", "O": "O", "H": "H"})
+
+
 def neighbours(s: Structure, i: int, rmax: float):
     """(distance, label) of every atom within rmax of atom i (periodic images), sorted by distance."""
     cart = s.cartesian()

@@ -76,6 +76,7 @@ SYSTEMS = {
     "Xe-Cu111": System(_xe_cu, dict(a=3.596, vacuum=25.0, h=3.6), (6, 6, 1), parts={"Cu111r3x7": 1, "Xe": 2}, units=2),
     "Cu111r3x7": System(lambda a, vacuum: st.fcc111_slab("Cu", a * A, 7, vacuum * A, root3=True), dict(a=3.596, vacuum=25.0), (6, 6, 1)),
     "Xe": System(lambda box: st.box("Xe", ["Xe"], [[0, 0, 0]], box * A), dict(box=12.0), (1, 1, 1)),
+    "OH-4H2O": System(lambda box: st.hydroxyl_in_water(box * A), dict(box=11.0), (1, 1, 1), {"O1": 1.0, "O": 0.0, "H": 0.0}),                    # a shared electron's test case; timings
     "Gr-Ni111": System(_graphene_ni, dict(a=3.507, vacuum=22.0, h=2.1), (12, 12, 1), NI, parts={"Ni111x5": 1, "graphene-Ni": 2}, units=4),
     "Ni111x5": System(lambda a, vacuum: st.fcc111_slab("Ni", a * A, 5, vacuum * A), dict(a=3.507, vacuum=22.0), (12, 12, 1), {"Ni": 0.8}, parts={"Ni": 5}),
     "graphene-Ni": System(lambda a, vacuum: st.honeycomb("C", a * A / np.sqrt(2), vacuum * A), dict(a=3.507, vacuum=22.0), (12, 12, 1)),
