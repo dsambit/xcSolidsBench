@@ -9,7 +9,7 @@ set -u
 source /pscratch/sd/d/dsambit/xc_functional_dev/env.sh
 export PYTHONPATH=$S/src:$N/src:$C/src XCHOLE_REFDATA=$C/refdata XCHOLE_NATIVE_BUILD=$RUN/native PYTHONDONTWRITEBYTECODE=1 XCSB_PSEUDO_DIR=$W/pseudo NONLOCALXCPW_PSEUDO_DIR=$W/pseudo/sg15-1.2
 export JAX_PLATFORMS=cuda,cpu XLA_PYTHON_CLIENT_PREALLOCATE=false OMP_NUM_THREADS=8
-PY=$W/envs/xcdev-gpu/bin/python
+PY=$W/envs/xcgpu-jax0122/bin/python
 mkdir -p $RUN/logs
 log() { echo "$(date -Is) $*" >> $RUN/COMMITS; }
 log "job ${SLURM_JOB_ID:-none} xcsb $(git -C $S rev-parse HEAD) nonlocalxcpw $(git -C $N rev-parse HEAD) xchole $(git -C $C rev-parse HEAD) host $(hostname)"
