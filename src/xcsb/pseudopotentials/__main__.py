@@ -8,11 +8,11 @@ from pathlib import Path
 from . import generate, table, validate
 
 REPO = Path(__file__).resolve().parents[3]
-# folder under pseudo/: (program, PseudoDojo's table, or our own inputs `hard`, generate.HARD). The stringent and the
-# hard set hold only what differs from the standard one and refer to that for the rest.
+# folder under pseudo/: (program, PseudoDojo's table, or our own inputs `ultra_stringent`, generate.ULTRA_STRINGENT). The stringent and the
+# extra-stringent set hold only what differs from the standard one and refer to that for the rest.
 SETS = {"pbe-core": (generate.ONCVPSP, "standard"), "r2SCAN-reg_sr": (generate.METAPSP, "standard"),
-        "r2SCAN-reg_sr_stringent": (generate.METAPSP, "stringent"), "r2SCAN-reg_sr_hard": (generate.METAPSP, "hard")}
-REST = {"r2SCAN-reg_sr_stringent": "r2SCAN-reg_sr", "r2SCAN-reg_sr_hard": "r2SCAN-reg_sr"}
+        "r2SCAN-reg_sr_stringent": (generate.METAPSP, "stringent"), "r2SCAN-reg_sr_ultra_stringent": (generate.METAPSP, "ultra_stringent")}
+REST = {"r2SCAN-reg_sr_stringent": "r2SCAN-reg_sr", "r2SCAN-reg_sr_ultra_stringent": "r2SCAN-reg_sr"}
 
 p = argparse.ArgumentParser(prog="python -m xcsb.pseudopotentials", description=__doc__)
 p.add_argument("set", choices=SETS, help="folder of the files under pseudo/")

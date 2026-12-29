@@ -31,7 +31,7 @@
    "ghosts": [],
    "input": {
     "changes": {},
-    "file": "generate.HARD",
+    "file": "generate.ULTRA_STRINGENT",
     "sha256": "55a9930e00199ef68c35c41d3cc27bfe04b59c0fb2a9a6451bd4972e24db4f38"
    },
    "log_derivative_errors": {
@@ -57,7 +57,7 @@
     ]
    },
    "r_m": null,
-   "sha256": "1e6955ef7a6011e230194587a844d042a0f8603fa1d266f57000335ad9002dd5",
+   "sha256": "95218b752f38da7def0742cf64c0a03248a8215f3808620bc7d369a02f20e098",
    "state_errors": {
     "energy_Ha": 3.1e-05,
     "norm": 0.0003,
@@ -97,7 +97,7 @@
    "ghosts": [],
    "input": {
     "changes": {},
-    "file": "generate.HARD",
+    "file": "generate.ULTRA_STRINGENT",
     "sha256": "d6950972cb045c47412ea900dbb2ae6d514ed514f71037dd0c6ca582da659606"
    },
    "log_derivative_errors": {
@@ -123,7 +123,7 @@
     ]
    },
    "r_m": 0.627271,
-   "sha256": "dccc4c435f252c14509b638c6045168793da9c2197104d4ead276ffaaf409af4",
+   "sha256": "68b7a91403a5d41ca02522c2d0704348d53e22635292645e8e1b1f0fadaefc77",
    "state_errors": {
     "energy_Ha": 0.00075,
     "norm": 0.0027,
@@ -163,7 +163,7 @@
    "ghosts": [],
    "input": {
     "changes": {},
-    "file": "generate.HARD",
+    "file": "generate.ULTRA_STRINGENT",
     "sha256": "d27fb2c2371c47b3386ca61853314cdcb3e4e87d8499bae94f5903d4074c9560"
    },
    "log_derivative_errors": {
@@ -189,7 +189,7 @@
     ]
    },
    "r_m": 0.70568,
-   "sha256": "102bc9f83dbbfd3e75fb7e0ab9b957e4b85aa7335e9628611c1305f5b7b889c8",
+   "sha256": "3069e6b81e24b6c911239738298e9412c392d2471470361de508cb1b2feeddf9",
    "state_errors": {
     "energy_Ha": 0.00018,
     "norm": 0.00086,
@@ -229,7 +229,7 @@
    "ghosts": [],
    "input": {
     "changes": {},
-    "file": "generate.HARD",
+    "file": "generate.ULTRA_STRINGENT",
     "sha256": "8c13c66cfa59b62c52f0ccf37c74519b15c7609aae8d93d293c2ebece2c35862"
    },
    "log_derivative_errors": {
@@ -255,7 +255,7 @@
     ]
    },
    "r_m": 0.651397,
-   "sha256": "50f9f1c67d28926424a05603358c6274a8fa5c3f300c79c615886fadfc7cb1f0",
+   "sha256": "e9eec0d1f9eca55bd364bc206836338da65fb3f76b490e42bc770d260991b8be",
    "state_errors": {
     "energy_Ha": 0.00045,
     "norm": 0.0015,
@@ -295,7 +295,7 @@
    "ghosts": [],
    "input": {
     "changes": {},
-    "file": "generate.HARD",
+    "file": "generate.ULTRA_STRINGENT",
     "sha256": "b33f9fe8cc993223c4c29712a93399633f73e4627998565bd300a236afeb92be"
    },
    "log_derivative_errors": {
@@ -321,7 +321,7 @@
     ]
    },
    "r_m": 0.677452,
-   "sha256": "bd1d4efd4303b0439c2628157768b33726adcc498349c2101913345dbde812ef",
+   "sha256": "38cab360105ef748e3b71c8715f79545cf2c33c477c34e61322983c4ebc5fc8a",
    "state_errors": {
     "energy_Ha": 0.00029,
     "norm": 0.00095,
@@ -359,7 +359,7 @@
    "ghosts": [],
    "input": {
     "changes": {},
-    "file": "generate.HARD",
+    "file": "generate.ULTRA_STRINGENT",
     "sha256": "5f0dd7c54ea512909b282fc6fde3c0db29b6f6df40cfd61aca21c14447da2067"
    },
    "log_derivative_errors": {
@@ -385,7 +385,7 @@
     ]
    },
    "r_m": null,
-   "sha256": "88b58874609efc1539eef3b3024aa2a09ab1bb9792150526a837abfb45dd6a39",
+   "sha256": "207db0d2fab5d2f4514b098dac7a31c1ac1270d7e30329fbbd4b2ad6918c786a",
    "state_errors": {
     "energy_Ha": 8.9e-05,
     "norm": 0.00037,
@@ -425,7 +425,7 @@
    "ghosts": [],
    "input": {
     "changes": {},
-    "file": "generate.HARD",
+    "file": "generate.ULTRA_STRINGENT",
     "sha256": "8f43541fab6f6fca71b5cf0b800e3f70fcaec79e287e1142dac238c7762b3a8c"
    },
    "log_derivative_errors": {
@@ -451,7 +451,7 @@
     ]
    },
    "r_m": 0.604868,
-   "sha256": "06539f9a0bdac333725279e59ead2001b2b099df08c555d908e63dd3061cc61c",
+   "sha256": "be41e83ac3ed51a87e778d659035a960125cb46701b95134896a0cf7ff127e43",
    "state_errors": {
     "energy_Ha": 0.0011,
     "norm": 0.0041,
@@ -491,7 +491,7 @@
    "ghosts": [],
    "input": {
     "changes": {},
-    "file": "generate.HARD",
+    "file": "generate.ULTRA_STRINGENT",
     "sha256": "881aa4bd10cfa3801d8538ebe141ebf30309380b3feceea73f29172432182c01"
    },
    "log_derivative_errors": {
@@ -517,7 +517,7 @@
     ]
    },
    "r_m": 0.769832,
-   "sha256": "942e0f3680fb280f6c7fe3c8034b9117d1f7e578f2203ef67a6724f0e18ad032",
+   "sha256": "b2c99190f919f611d50dc7ea0e01e27eee8269beaf0fd701c615c901b8acf1b6",
    "state_errors": {
     "energy_Ha": 0.00019,
     "norm": 0.00067,
@@ -557,7 +557,7 @@
    "ghosts": [],
    "input": {
     "changes": {},
-    "file": "generate.HARD",
+    "file": "generate.ULTRA_STRINGENT",
     "sha256": "8e618e241633e3cfe6b35fa4790f54c84815da78ef17bc0306b859ae15345bda"
    },
    "log_derivative_errors": {
@@ -583,7 +583,7 @@
     ]
    },
    "r_m": 0.736361,
-   "sha256": "04c670a592f80b038098cae0035aa77e9f0c7465ab98882bb89ebfd203ac4c0d",
+   "sha256": "f9ed745bd30711274903a42cc2f455ef6e810d044ee3cfab33d241a08c0d8f44",
    "state_errors": {
     "energy_Ha": 0.00013,
     "norm": 0.00076,
@@ -592,7 +592,7 @@
    "z_valence": 21.0
   }
  },
- "fork": "4666d7d8f7bdd005472d4cbc529b48822313b668",
+ "fork": "1f933d09774b0ed7dedbc3ac34237623300d7cf3",
  "inputs": "https://github.com/PseudoDojo/ONCVPSP-PBE-PDv0.4 134d757178552b8228a43a848b0e53f232cdda84",
  "program": "metapsp",
  "rest": {
@@ -663,5 +663,5 @@
   ],
   "set": "r2SCAN-reg_sr"
  },
- "table": "hard"
+ "table": "ultra_stringent"
 }

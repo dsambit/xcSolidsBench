@@ -31,7 +31,7 @@ NOTE = """  Scalar-relativistic norm-conserving pseudopotential for r2SCAN-reg: 
 DOJO = """{} of PseudoDojo's PBE table (van Setten et al., Comput. Phys. Commun. 226, 39 (2018)),
   {}
   Changes to it: {}"""
-OWN = """our own (xcSolidsBench, set r2SCAN-reg_sr_hard), {}"""
+OWN = """our own (xcSolidsBench, set r2SCAN-reg_sr_ultra_stringent), {}"""
 
 
 @dataclass(frozen=True)
@@ -48,7 +48,7 @@ class Program:
 
 ONCVPSP = Program("oncvpsp", "PBE", "cc2c22a3ef3ad966d093131c91c5b3360e4928b7", ".", "oncvpspsr", ("-DONCVPSP_WITH_Libxc=OFF", "-DONCVPSP_WITH_TOML=OFF"), 0,
                   ("ONCVPSPPSML", r'cutoff_hint_low="\s*(\d+).*?cutoff_hint_normal="\s*(\d+).*?cutoff_hint_high="\s*(\d+)'))
-METAPSP = Program("metapsp", "r2SCAN-reg", "4666d7d8f7bdd005472d4cbc529b48822313b668", "metapsp", "oncvpspmx", (), 5,
+METAPSP = Program("metapsp", "r2SCAN-reg", "1f933d09774b0ed7dedbc3ac34237623300d7cf3", "metapsp", "oncvpspmx", (), 5,
                   ("output", r"Cutoff hints.*?high\s+(\S+)\s+(\S+)\s+(\S+)"))
 
 # Changes to the PseudoDojo inputs, {functional: {input: {quantity: {l: value}}}}; quantities: Input.PLACES.
@@ -64,7 +64,7 @@ CHANGES = {"PBE": {"Al": {"debl": {0: 4.0}}, "Si": {"debl": {0: 3.3}}},
 
 
 
-# The set `hard`: our own inputs, for magnetism. A 3d shell has no core shell of its l, so its pseudo orbital is smooth inside a radius that holds much of
+# The set `ultra_stringent`: our own inputs, for magnetism. A 3d shell has no core shell of its l, so its pseudo orbital is smooth inside a radius that holds much of
 # the shell, and the model core stands for 2s and 2p orbitals that overlap with it: both change the exchange energy of the spin polarization. Here the shells
 # next to the open one are in the valence and the radii are small.
 @dataclass(frozen=True)
@@ -96,7 +96,7 @@ def _metal(Z: int, d: int, s: int) -> Own:
                tuple(round(x * Z / 26, 2) for x in (23, 25, 16.5)), (3, 2, 2), (3.0, 3.0, 1.0), c(0.65), -80.0)
 
 
-HARD = {"C-1s": Own(6, (), ((1, 0, 2), (2, 0, 2), (2, 1, 2)), (0.8, 1.0), (16.0, 12.0), (2, 2), (4.0, 1.5), 0.6),
+ULTRA_STRINGENT = {"C-1s": Own(6, (), ((1, 0, 2), (2, 0, 2), (2, 1, 2)), (0.8, 1.0), (16.0, 12.0), (2, 2), (4.0, 1.5), 0.6),
         "N-1s": Own(7, (), ((1, 0, 2), (2, 0, 2), (2, 1, 3)), (0.7, 0.8), (18.0, 14.0), (2, 2), (4.0, 1.5), 0.6),
         **{f"{element}-2s2p": _metal(Z, d, s) for element, Z, d, s in (("Ti", 22, 2, 2), ("V", 23, 3, 2), ("Cr", 24, 5, 1), ("Mn", 25, 5, 2), ("Fe", 26, 6, 2),
                                                                        ("Co", 27, 7, 2), ("Ni", 28, 8, 2))}}
@@ -145,15 +145,15 @@ def dojo(external: Path, path: str) -> str:
 
 
 def input_text(external: Path, name: str) -> str:
-    """The PseudoDojo input `name` (Al, Al-sp, Fe-sp, ...), or our own one of the set `hard`."""
+    """The PseudoDojo input `name` (Al, Al-sp, Fe-sp, ...), or our own one of the set `ultra_stringent`."""
     element = name.split("-")[0]
-    return HARD[name].text(element) if name in HARD else dojo(external, f"{element}/{name}.in")
+    return ULTRA_STRINGENT[name].text(element) if name in ULTRA_STRINGENT else dojo(external, f"{element}/{name}.in")
 
 
 def table(external: Path, which: str) -> list[str]:
-    """The names of the inputs of PseudoDojo's table `standard` or `stringent` (the harder one), or of our own table `hard`."""
-    if which == "hard":
-        return list(HARD)
+    """The names of the inputs of PseudoDojo's table `standard` or `stringent` (the harder one), or of our own table `ultra_stringent`."""
+    if which == "ultra_stringent":
+        return list(ULTRA_STRINGENT)
     return [Path(x).stem for x in dojo(external, f"{which}.txt").split()]
 
 
@@ -288,9 +288,10 @@ def generate(external: Path, name: str, folder: Path, program: Program) -> tuple
     date = _run("git", "-C", external / "oncvpsp", "log", "-1", "--format=%cd", "--date=format:%y%m%d", program.commit).strip()
     text = upf.finish(x.out[x.out.index("<UPF"):x.out.index("</UPF>")] + "</UPF>\n", date, x.orbitals, x.atom)
     upf.check_long_range(text)
-    file, changed = "generate.HARD" if name in HARD else f"{x.inp.element}/{name}.in", CHANGES[program.functional].get(name, {})
+    upf.check_projectors(text)
+    file, changed = "generate.ULTRA_STRINGENT" if name in ULTRA_STRINGENT else f"{x.inp.element}/{name}.in", CHANGES[program.functional].get(name, {})
     if program is METAPSP:
-        source = OWN.format(HARD[name]) if name in HARD else DOJO.format(file, " ".join(INPUTS), changed or "none")
+        source = OWN.format(ULTRA_STRINGENT[name]) if name in ULTRA_STRINGENT else DOJO.format(file, " ".join(INPUTS), changed or "none")
         text = upf.without_input(text, NOTE.format(commit=program.commit, source=source))
     folder.mkdir(parents=True, exist_ok=True)
     (folder / f"{name}.upf").write_text(text)

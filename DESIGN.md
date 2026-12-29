@@ -42,8 +42,8 @@ the solver knows nothing of systems, records or files of cases.
 **Rules for the numbers.** Magnetic moments, gaps and lattice constants are validation data: never in an objective, never used to choose a parameter. Comparisons with
 experiment at a fixed lattice, and of computed lattice constants, use static-lattice values: the measured value minus the zero-point expansion given by the source.
 Every functional is computed with the same pseudopotentials, our r2SCAN-reg set (`pseudo.STANDARD`), or another set that the table states; SG15 serves old records and comparisons only.
-Magnetism and spin-sensitive energies use the set `r2SCAN-reg_sr_hard` (C and N with 1s, Ti to Ni with 2s 2p in the valence; `pseudo=r2SCAN-reg_sr_hard`): with the standard files the free atoms' energy of spin polarization is off by up to
-1.1 eV (Mn; hard 0.13 eV). Its cutoffs are 236 Ry (C) to 662 Ry (Ni); slabs, lattice constants and everything without open 3d shells stay with the standard set. Cutoff and k mesh are converged per property, and a set of energies that is
+Magnetism and spin-sensitive energies use the set `r2SCAN-reg_sr_ultra_stringent` (C and N with 1s, Ti to Ni with 2s 2p in the valence; `pseudo=r2SCAN-reg_sr_ultra_stringent`): with the standard files the free atoms' energy of spin polarization is off by up to
+1.1 eV (Mn; here 0.13 eV). Its cutoffs are 236 Ry (C) to 662 Ry (Ni); slabs, lattice constants and everything without open 3d shells stay with the standard set. Cutoff and k mesh are converged per property, and a set of energies that is
 compared (a curve, a slab and its bulk) uses one cutoff.
 
 **Planned sets.** LC20 (20 cubic solids; definition of Sun et al., Phys. Rev. B 84, 035117 (2011), to be fetched and read); the 64 cubic solids of Zhang, Reilly, Tkatchenko and

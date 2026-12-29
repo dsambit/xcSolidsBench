@@ -42,7 +42,7 @@ def readme(name: str, functional: str, manifest: dict) -> str:
         rows.append([e["file"], f"{e['z_valence']:g}", " ".join(e["core_shells"]), f"{e['r_m']:.2f}" if e["r_m"] else "",
                      *(" / ".join(f"{x:.0f}" for x in e[k]) if e["r_m"] or k[0] == "e" else "" for k in ("e_cut_hints_Ha", "core_cutoffs_Ha")), f"{2 * recommended(e):.0f}",
                      f"{e['core_cut_meV']:.1f}" if e["r_m"] else "", *test, *ld, levels, _changes(e["input"]["changes"])])
-    origin = "inputs of our own (`xcsb.pseudopotentials.generate.HARD`)" if manifest["table"] == "hard" else \
+    origin = "inputs of our own (`xcsb.pseudopotentials.generate.ULTRA_STRINGENT`)" if manifest["table"] == "ultra_stringent" else \
         f"the inputs of PseudoDojo's PBE table ({manifest['table']}, `{manifest['inputs']}`), which are not included"
     head = HEAD.format(set=name, functional=functional, count=len(rows), origin=origin, **{k: manifest[k] for k in ("family", "program", "fork")})
     return head + _lines(rows)

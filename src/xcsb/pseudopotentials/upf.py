@@ -18,6 +18,8 @@ from . import core
 TOL_NLCC = 1e-6                # density and tau the program unscreened with against those of the orbitals, relative to the maximum
 R_FAR, TOL_CHARGE = (3.0, 10.0), 2e-3    # bohr, electrons: where the local potential has to be -z/r and how well (our files: 1e-3 at most)
 
+TOL_NORM = 0.01                # of a projector, on the file's grid (our files: 0.002 at most)
+
 
 def _section(tag, values, attributes=""):
     rows = "\n".join("".join(f"{x:20.10E}" for x in values[i:i + 4]) for i in range(0, len(values), 4))
@@ -64,6 +66,16 @@ def check_long_range(text: str):
     error = np.abs(r[far] * v[far] / 2 + float(attribute(text, "PP_HEADER", "z_valence"))).max()
     if error > TOL_CHARGE:
         raise RuntimeError(f"the local potential is off by a charge of {error:.1e} beyond {R_FAR[0]} bohr: as many projectors as valence shells of each l?")
+
+
+def check_projectors(text: str):
+    """Every projector in the file has the norm that the program gave it, 1. METAPSP's writer once left out the third projector of an l and wrote what the memory held."""
+    r = data(text, "PP_R")
+    for i in range(1, int(attribute(text, "PP_HEADER", "number_of_proj")) + 1):
+        b = data(text, f"PP_BETA.{i}")
+        norm = np.trapezoid(b[1:] ** 2, r[1:len(b)])                                                       # the program extrapolates to the point r = 0
+        if abs(norm - 1) > TOL_NORM:
+            raise RuntimeError(f"projector {i} has the norm {norm:.3f}, not 1")
 
 
 def without_input(text: str, note: str) -> str:
