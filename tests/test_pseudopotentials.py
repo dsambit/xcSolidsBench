@@ -159,6 +159,18 @@ Diagnostic tests using semi-local pseudopotentials
 """
 
 
+def test_long_range_of_the_local_potential():
+    grid = 0.01 * np.arange(1200)
+
+    def text(z):
+        v = " ".join(f"{x:.12E}" for x in -2 * z / np.maximum(grid, 0.5))
+        return oncvpsp_text(grid, None).replace("</UPF>", f"<PP_LOCAL>\n{v}\n</PP_LOCAL></UPF>")
+
+    upf.check_long_range(text(3.0))
+    with pytest.raises(RuntimeError, match="local potential"):
+        upf.check_long_range(text(3.01))
+
+
 def test_output_of_the_programs():
     assert output.ghosts(OUTPUT) == [(0, -2.215479, None), (1, 4.599676, 0.733678), (1, 9.0, 0.9)]
     q = output.quality(OUTPUT)

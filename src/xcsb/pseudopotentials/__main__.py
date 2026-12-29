@@ -8,10 +8,11 @@ from pathlib import Path
 from . import generate, table, validate
 
 REPO = Path(__file__).resolve().parents[3]
-# folder under pseudo/: (program, PseudoDojo's table). The stringent set holds only what differs from the standard one and refers to that for the rest.
+# folder under pseudo/: (program, PseudoDojo's table, or our own inputs `hard`, generate.HARD). The stringent and the
+# hard set hold only what differs from the standard one and refer to that for the rest.
 SETS = {"pbe-core": (generate.ONCVPSP, "standard"), "r2SCAN-reg_sr": (generate.METAPSP, "standard"),
-        "r2SCAN-reg_sr_stringent": (generate.METAPSP, "stringent")}
-REST = {"r2SCAN-reg_sr_stringent": "r2SCAN-reg_sr"}
+        "r2SCAN-reg_sr_stringent": (generate.METAPSP, "stringent"), "r2SCAN-reg_sr_hard": (generate.METAPSP, "hard")}
+REST = {"r2SCAN-reg_sr_stringent": "r2SCAN-reg_sr", "r2SCAN-reg_sr_hard": "r2SCAN-reg_sr"}
 
 p = argparse.ArgumentParser(prog="python -m xcsb.pseudopotentials", description=__doc__)
 p.add_argument("set", choices=SETS, help="folder of the files under pseudo/")
@@ -26,7 +27,8 @@ a = p.parse_args()
 members, rest = generate.table(a.external, which), []
 if a.set in REST:
     standard = generate.table(a.external, "standard")
-    members, rest = [n for n in members if n not in standard], [n for n in members if n in standard]
+    here = {n.split("-")[0] for n in members if n not in standard}
+    members, rest = [n for n in members if n not in standard], [n for n in standard if n.split("-")[0] not in here]
 names = members if a.names == ["all"] else a.names
 generate.executable(a.external, program)
 manifest = json.loads(path.read_text()) if path.exists() else {"files": {}}

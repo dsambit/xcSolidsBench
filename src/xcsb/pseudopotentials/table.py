@@ -4,7 +4,7 @@ from __future__ import annotations
 HEAD = """# {set}: {family}
 
 {count} files. Functional {functional} (definition: `{program}/README.md`); table written by `python -m xcsb.pseudopotentials` of xcSolidsBench from `MANIFEST.json`, which holds the checksums.
-Made with {program} at commit {fork} of this repository from the inputs of PseudoDojo's PBE table ({table}, `{inputs}`), which are not included.
+Made with {program} at commit {fork} of this repository from {origin}.
 The core correction is made of pseudo core orbitals: density `PP_NLCC`, kinetic energy density `PP_TAUMOD`, orbitals `PP_CORE_ORBITALS`.
 
 - z: valence charge; core shells: those in the model core (deeper shells do not reach the matching radius r_m, in bohr).
@@ -42,7 +42,9 @@ def readme(name: str, functional: str, manifest: dict) -> str:
         rows.append([e["file"], f"{e['z_valence']:g}", " ".join(e["core_shells"]), f"{e['r_m']:.2f}" if e["r_m"] else "",
                      *(" / ".join(f"{x:.0f}" for x in e[k]) if e["r_m"] or k[0] == "e" else "" for k in ("e_cut_hints_Ha", "core_cutoffs_Ha")), f"{2 * recommended(e):.0f}",
                      f"{e['core_cut_meV']:.1f}" if e["r_m"] else "", *test, *ld, levels, _changes(e["input"]["changes"])])
-    head = HEAD.format(set=name, functional=functional, count=len(rows), **{k: manifest[k] for k in ("family", "program", "fork", "table", "inputs")})
+    origin = "inputs of our own (`xcsb.pseudopotentials.generate.HARD`)" if manifest["table"] == "hard" else \
+        f"the inputs of PseudoDojo's PBE table ({manifest['table']}, `{manifest['inputs']}`), which are not included"
+    head = HEAD.format(set=name, functional=functional, count=len(rows), origin=origin, **{k: manifest[k] for k in ("family", "program", "fork")})
     return head + _lines(rows)
 
 
@@ -53,7 +55,7 @@ def _lines(rows):
 COMPARED = """
 ## Against the standard set
 
-The other {rest} elements are the same in PseudoDojo's two tables: their files are those of `{set}`, not copied here. Each pair is standard / stringent.
+The other {rest} elements have the files of `{set}`, not copied here. Each pair is standard / this set.
 E_cut and E_cut core (Ha): the middle ones; cutoff (Ry): the recommended one. dE, spin, ion (meV) as above. Moved: the tests whose
 error changes by more than the standard file's own error. Core first: the files whose model core needs a larger cutoff than their projectors; there the core radius matters and not harder projectors.
 

@@ -27,9 +27,11 @@ NOTE = """  Scalar-relativistic norm-conserving pseudopotential for r2SCAN-reg: 
   Generator: METAPSP 1.0.2 (D. R. Hamann, Phys. Rev. B 88, 085117 (2013)) as changed in the folder metapsp/ of
   github.com/dsambit/oncvpsp-xcsb, commit {commit}.
   The core correction is made of pseudo core orbitals (PP_CORE_ORBITALS); PP_NLCC and PP_TAUMOD are their density and tau.
-  Input: {source} of PseudoDojo's PBE table (van Setten et al., Comput. Phys. Commun. 226, 39 (2018)),
-  {inputs}
-  Changes to it: {changes}"""
+  Input: {source}"""
+DOJO = """{} of PseudoDojo's PBE table (van Setten et al., Comput. Phys. Commun. 226, 39 (2018)),
+  {}
+  Changes to it: {}"""
+OWN = """our own (xcSolidsBench, set r2SCAN-reg_sr_hard), {}"""
 
 
 @dataclass(frozen=True)
@@ -59,6 +61,45 @@ R2SCAN_REG = {"Al": {"debl": {0: 4.5}}, "In-d": {"debl": {0: 5.5}}, "Sn-d": {"de
               "Li-s": {"local": {"rc": 0.95}}, "Cd-sp": {"local": {"dvloc0": 1.5}}, "La-sp": {"local": {"dvloc0": 3.0}}}
 CHANGES = {"PBE": {"Al": {"debl": {0: 4.0}}, "Si": {"debl": {0: 3.3}}},
            "r2SCAN-reg": R2SCAN_REG}
+
+
+
+# The set `hard`: our own inputs, for magnetism. A 3d shell has no core shell of its l, so its pseudo orbital is smooth inside a radius that holds much of
+# the shell, and the model core stands for 2s and 2p orbitals that overlap with it: both change the exchange energy of the spin polarization. Here the shells
+# next to the open one are in the valence and the radii are small.
+@dataclass(frozen=True)
+class Own:
+    """An input of our own: the shells (n, l, electrons), core first, and per l the core radius, qcut, the number of projectors (as many as valence shells of that l; at
+    least 2) and debl. The local part is a polynomial inside `local`."""
+    Z: int
+    core: tuple
+    valence: tuple
+    rc: tuple
+    qcut: tuple
+    nproj: tuple
+    debl: tuple
+    local: float
+    low: float = -12.0                                                          # Ha: start of the logarithmic derivatives, below the deepest valence shell
+
+    def text(self, element: str) -> str:
+        shells, ls = self.core + self.valence, range(len(self.rc))
+        return "\n".join([f"{element} {self.Z} {len(self.core)} {len(self.valence)} 4 upf", *(f"{n} {l} {float(f)}" for n, l, f in shells),
+                          f"{len(self.rc) - 1}", *(f"{l} {self.rc[l]} 0.0 4 8 {self.qcut[l]}" for l in ls), f"4 5 {self.local} 0.0",
+                          *(f"{l} {self.nproj[l]} {self.debl[l]}" for l in ls),
+                          "3 4.0 1.5" if self.core else "0 0.0", f"{self.low} 12.0 0.02", "6.0 0.01", "0"]) + "\n"
+
+
+def _metal(Z: int, d: int, s: int) -> Own:
+    """A 3d metal with 2s 2p 3s 3p 3d 4s in the valence: the radii of iron times 26/Z, its qcuts times Z/26."""
+    c = lambda x: round(x * 26 / Z, 3)                                                                                      # noqa: E731
+    return Own(Z, ((1, 0, 2),), ((2, 0, 2), (2, 1, 6), (3, 0, 2), (3, 1, 6), (3, 2, d), (4, 0, s)), (c(0.65), c(0.65), c(0.95)),
+               tuple(round(x * Z / 26, 2) for x in (23, 25, 16.5)), (3, 2, 2), (3.0, 3.0, 1.0), c(0.65), -80.0)
+
+
+HARD = {"C-1s": Own(6, (), ((1, 0, 2), (2, 0, 2), (2, 1, 2)), (0.8, 1.0), (16.0, 12.0), (2, 2), (4.0, 1.5), 0.6),
+        "N-1s": Own(7, (), ((1, 0, 2), (2, 0, 2), (2, 1, 3)), (0.7, 0.8), (18.0, 14.0), (2, 2), (4.0, 1.5), 0.6),
+        **{f"{element}-2s2p": _metal(Z, d, s) for element, Z, d, s in (("Ti", 22, 2, 2), ("V", 23, 3, 2), ("Cr", 24, 5, 1), ("Mn", 25, 5, 2), ("Fe", 26, 6, 2),
+                                                                       ("Co", 27, 7, 2), ("Ni", 28, 8, 2))}}
 
 # Valence configurations for the tests of transferability: occupations that differ from the reference atom's
 CONFIGURATIONS = {
@@ -104,12 +145,15 @@ def dojo(external: Path, path: str) -> str:
 
 
 def input_text(external: Path, name: str) -> str:
-    """The PseudoDojo input `name` (Al, Al-sp, Fe-sp, ...)."""
-    return dojo(external, f"{name.split('-')[0]}/{name}.in")
+    """The PseudoDojo input `name` (Al, Al-sp, Fe-sp, ...), or our own one of the set `hard`."""
+    element = name.split("-")[0]
+    return HARD[name].text(element) if name in HARD else dojo(external, f"{element}/{name}.in")
 
 
 def table(external: Path, which: str) -> list[str]:
-    """The names of the inputs of PseudoDojo's table `standard` or `stringent` (the harder one)."""
+    """The names of the inputs of PseudoDojo's table `standard` or `stringent` (the harder one), or of our own table `hard`."""
+    if which == "hard":
+        return list(HARD)
     return [Path(x).stem for x in dojo(external, f"{which}.txt").split()]
 
 
@@ -226,10 +270,13 @@ def make(external: Path, name: str, program: Program) -> Result:
     orbitals = []
     if inp.nc:
         orbitals = core.model_core(atom.r, atom.core, atom.n, atom.rc[0], np.sqrt(2 * hints[1]))
+    if orbitals:
         final, shells = runs / "final", core.shells_at(orbitals, atom.r)
         final.mkdir(parents=True, exist_ok=True)
         write_model_core(final, atom.r, core.density(shells), core.tau(atom.r, shells), orbitals[0].r_m)
         out, atom, _ = run(exe, inp.text(icmod=6), final, program)
+    elif inp.nc:                                                                # no core shell reaches the matching radius: no core correction
+        out, atom, hints = run(exe, inp.text(icmod=0), runs / "final", program)
     return Result(inp, out, atom, hints, orbitals)
 
 
@@ -240,14 +287,16 @@ def generate(external: Path, name: str, folder: Path, program: Program) -> tuple
         raise RuntimeError(f"{name}: bound ghost state, see {runs_of(external, name, program)}")
     date = _run("git", "-C", external / "oncvpsp", "log", "-1", "--format=%cd", "--date=format:%y%m%d", program.commit).strip()
     text = upf.finish(x.out[x.out.index("<UPF"):x.out.index("</UPF>")] + "</UPF>\n", date, x.orbitals, x.atom)
-    source, changes = f"{x.inp.element}/{name}.in", CHANGES[program.functional].get(name, {})
+    upf.check_long_range(text)
+    file, changed = "generate.HARD" if name in HARD else f"{x.inp.element}/{name}.in", CHANGES[program.functional].get(name, {})
     if program is METAPSP:
-        text = upf.without_input(text, NOTE.format(commit=program.commit, inputs=" ".join(INPUTS), source=source, changes=changes or "none"))
+        source = OWN.format(HARD[name]) if name in HARD else DOJO.format(file, " ".join(INPUTS), changed or "none")
+        text = upf.without_input(text, NOTE.format(commit=program.commit, source=source))
     folder.mkdir(parents=True, exist_ok=True)
     (folder / f"{name}.upf").write_text(text)
     sha = lambda t: hashlib.sha256(t.encode()).hexdigest()                                                                  # noqa: E731
     entry = {"file": f"{name}.upf", "Z": int(float(x.inp.lines[0][1])), "sha256": sha(text), "z_valence": sum(f for _, _, f in x.inp.states[x.inp.nc:]), "e_cut_Ha": x.e_cut, "e_cut_hints_Ha": x.hints,
             "core_cutoffs_Ha": [round(float(e), 1) for e in core.kinetic_cutoffs(x.orbitals, output.HINTS)],
             "r_m": round(x.orbitals[0].r_m, 6) if x.orbitals else None, "core_shells": [f"{o.n}{'spdf'[o.l]}" for o in x.orbitals],
-            "input": {"file": source, "sha256": sha(input_text(external, name)), "changes": changes}}
+            "input": {"file": file, "sha256": sha(input_text(external, name)), "changes": changed}}
     return entry | output.quality(x.out), x

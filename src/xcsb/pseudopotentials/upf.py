@@ -16,6 +16,7 @@ import numpy as np
 from . import core
 
 TOL_NLCC = 1e-6                # density and tau the program unscreened with against those of the orbitals, relative to the maximum
+R_FAR, TOL_CHARGE = (3.0, 10.0), 2e-3    # bohr, electrons: where the local potential has to be -z/r and how well (our files: 1e-3 at most)
 
 
 def _section(tag, values, attributes=""):
@@ -53,6 +54,16 @@ def _same(tag, there, ours):
     """What the program unscreened with is what the orbitals give."""
     if np.abs(there - ours).max() > TOL_NLCC * ours.max():
         raise RuntimeError(f"{tag} is not that of the core orbitals: {np.abs(there - ours).max():.1e} of {ours.max():.1e}")
+
+
+def check_long_range(text: str):
+    """The local potential is that of the valence charge outside the atom (energies in Ry: r V = -2 z). It is not if the program left a valence shell out of
+    the density it unscreened with, as it does with fewer projectors than valence shells of one l (2s 3s 4s)."""
+    r, v = data(text, "PP_R"), data(text, "PP_LOCAL")
+    far = (r > R_FAR[0]) & (r < R_FAR[1])
+    error = np.abs(r[far] * v[far] / 2 + float(attribute(text, "PP_HEADER", "z_valence"))).max()
+    if error > TOL_CHARGE:
+        raise RuntimeError(f"the local potential is off by a charge of {error:.1e} beyond {R_FAR[0]} bohr: as many projectors as valence shells of each l?")
 
 
 def without_input(text: str, note: str) -> str:

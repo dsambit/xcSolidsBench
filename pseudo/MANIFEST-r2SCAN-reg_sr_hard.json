@@ -1,0 +1,667 @@
+{
+ "family": "ONCV r2SCAN-reg, scalar-relativistic, with a model core of orbitals",
+ "files": {
+  "C-1s": {
+   "Z": 6,
+   "atom_tests_meV": {
+    "ion": [
+     -526.5,
+     -0.2
+    ],
+    "spin": [
+     -1661.2,
+     -0.8
+    ]
+   },
+   "core_cut_meV": 0.0,
+   "core_cutoffs_Ha": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "core_shells": [],
+   "e_cut_Ha": 117.78,
+   "e_cut_hints_Ha": [
+    112.52,
+    117.78,
+    123.95
+   ],
+   "e_cut_recommended_Ha": 117.78,
+   "file": "C-1s.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "generate.HARD",
+    "sha256": "55a9930e00199ef68c35c41d3cc27bfe04b59c0fb2a9a6451bd4972e24db4f38"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.0,
+     0.0,
+     0.001
+    ],
+    "1": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "2": [
+     0.003,
+     0.011,
+     0.012
+    ],
+    "3": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "r_m": null,
+   "sha256": "1e6955ef7a6011e230194587a844d042a0f8603fa1d266f57000335ad9002dd5",
+   "state_errors": {
+    "energy_Ha": 3.1e-05,
+    "norm": 0.0003,
+    "slope": 0.0003
+   },
+   "z_valence": 6.0
+  },
+  "Co-2s2p": {
+   "Z": 27,
+   "atom_tests_meV": {
+    "ion": [
+     -475.7,
+     0.0
+    ],
+    "spin": [
+     -2732.9,
+     -67.3
+    ]
+   },
+   "core_cut_meV": -0.0,
+   "core_cutoffs_Ha": [
+    0.0,
+    23.5,
+    45.6
+   ],
+   "core_shells": [
+    "1s"
+   ],
+   "e_cut_Ha": 306.61,
+   "e_cut_hints_Ha": [
+    296.25,
+    306.61,
+    317.36
+   ],
+   "e_cut_recommended_Ha": 306.61,
+   "file": "Co-2s2p.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "generate.HARD",
+    "sha256": "d6950972cb045c47412ea900dbb2ae6d514ed514f71037dd0c6ca582da659606"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "1": [
+     0.0,
+     0.001,
+     0.002
+    ],
+    "2": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "3": [
+     0.005,
+     0.014,
+     0.037
+    ]
+   },
+   "r_m": 0.627271,
+   "sha256": "dccc4c435f252c14509b638c6045168793da9c2197104d4ead276ffaaf409af4",
+   "state_errors": {
+    "energy_Ha": 0.00075,
+    "norm": 0.0027,
+    "slope": 0.0011
+   },
+   "z_valence": 25.0
+  },
+  "Cr-2s2p": {
+   "Z": 24,
+   "atom_tests_meV": {
+    "ion": [
+     -546.2,
+     -0.0
+    ],
+    "spin": [
+     -7255.6,
+     -81.2
+    ]
+   },
+   "core_cut_meV": -0.0,
+   "core_cutoffs_Ha": [
+    0.0,
+    19.5,
+    37.4
+   ],
+   "core_shells": [
+    "1s"
+   ],
+   "e_cut_Ha": 240.28,
+   "e_cut_hints_Ha": [
+    232.0,
+    240.28,
+    247.79
+   ],
+   "e_cut_recommended_Ha": 240.28,
+   "file": "Cr-2s2p.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "generate.HARD",
+    "sha256": "d27fb2c2371c47b3386ca61853314cdcb3e4e87d8499bae94f5903d4074c9560"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "1": [
+     0.0,
+     0.001,
+     0.002
+    ],
+    "2": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "3": [
+     0.004,
+     0.016,
+     0.035
+    ]
+   },
+   "r_m": 0.70568,
+   "sha256": "102bc9f83dbbfd3e75fb7e0ab9b957e4b85aa7335e9628611c1305f5b7b889c8",
+   "state_errors": {
+    "energy_Ha": 0.00018,
+    "norm": 0.00086,
+    "slope": 0.00084
+   },
+   "z_valence": 22.0
+  },
+  "Fe-2s2p": {
+   "Z": 26,
+   "atom_tests_meV": {
+    "ion": [
+     -463.1,
+     0.0
+    ],
+    "spin": [
+     -4745.9,
+     -102.7
+    ]
+   },
+   "core_cut_meV": -0.0,
+   "core_cutoffs_Ha": [
+    0.0,
+    21.5,
+    42.3
+   ],
+   "core_shells": [
+    "1s"
+   ],
+   "e_cut_Ha": 283.85,
+   "e_cut_hints_Ha": [
+    273.38,
+    283.85,
+    293.14
+   ],
+   "e_cut_recommended_Ha": 283.85,
+   "file": "Fe-2s2p.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "generate.HARD",
+    "sha256": "8c13c66cfa59b62c52f0ccf37c74519b15c7609aae8d93d293c2ebece2c35862"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "1": [
+     0.0,
+     0.001,
+     0.002
+    ],
+    "2": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "3": [
+     0.005,
+     0.015,
+     0.039
+    ]
+   },
+   "r_m": 0.651397,
+   "sha256": "50f9f1c67d28926424a05603358c6274a8fa5c3f300c79c615886fadfc7cb1f0",
+   "state_errors": {
+    "energy_Ha": 0.00045,
+    "norm": 0.0015,
+    "slope": 0.001
+   },
+   "z_valence": 24.0
+  },
+  "Mn-2s2p": {
+   "Z": 25,
+   "atom_tests_meV": {
+    "ion": [
+     -449.6,
+     0.0
+    ],
+    "spin": [
+     -7238.7,
+     -133.7
+    ]
+   },
+   "core_cut_meV": -0.0,
+   "core_cutoffs_Ha": [
+    0.0,
+    19.2,
+    38.7
+   ],
+   "core_shells": [
+    "1s"
+   ],
+   "e_cut_Ha": 261.46,
+   "e_cut_hints_Ha": [
+    251.97,
+    261.46,
+    269.96
+   ],
+   "e_cut_recommended_Ha": 261.46,
+   "file": "Mn-2s2p.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "generate.HARD",
+    "sha256": "b33f9fe8cc993223c4c29712a93399633f73e4627998565bd300a236afeb92be"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "1": [
+     0.0,
+     0.001,
+     0.002
+    ],
+    "2": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "3": [
+     0.005,
+     0.017,
+     0.038
+    ]
+   },
+   "r_m": 0.677452,
+   "sha256": "bd1d4efd4303b0439c2628157768b33726adcc498349c2101913345dbde812ef",
+   "state_errors": {
+    "energy_Ha": 0.00029,
+    "norm": 0.00095,
+    "slope": 0.00094
+   },
+   "z_valence": 23.0
+  },
+  "N-1s": {
+   "Z": 7,
+   "atom_tests_meV": {
+    "ion": [
+     -550.1,
+     3.0
+    ],
+    "spin": [
+     -4155.4,
+     20.8
+    ]
+   },
+   "core_cut_meV": 0.0,
+   "core_cutoffs_Ha": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "core_shells": [],
+   "e_cut_Ha": 156.14,
+   "e_cut_hints_Ha": [
+    147.89,
+    156.14,
+    170.46
+   ],
+   "e_cut_recommended_Ha": 156.14,
+   "file": "N-1s.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "generate.HARD",
+    "sha256": "5f0dd7c54ea512909b282fc6fde3c0db29b6f6df40cfd61aca21c14447da2067"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "1": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "2": [
+     0.003,
+     0.004,
+     0.004
+    ],
+    "3": [
+     0.001,
+     0.001,
+     0.002
+    ]
+   },
+   "r_m": null,
+   "sha256": "88b58874609efc1539eef3b3024aa2a09ab1bb9792150526a837abfb45dd6a39",
+   "state_errors": {
+    "energy_Ha": 8.9e-05,
+    "norm": 0.00037,
+    "slope": 0.00037
+   },
+   "z_valence": 7.0
+  },
+  "Ni-2s2p": {
+   "Z": 28,
+   "atom_tests_meV": {
+    "ion": [
+     -487.5,
+     0.0
+    ],
+    "spin": [
+     -1243.6,
+     -32.1
+    ]
+   },
+   "core_cut_meV": -0.0,
+   "core_cutoffs_Ha": [
+    0.0,
+    24.5,
+    48.5
+   ],
+   "core_shells": [
+    "1s"
+   ],
+   "e_cut_Ha": 330.85,
+   "e_cut_hints_Ha": [
+    319.23,
+    330.85,
+    342.62
+   ],
+   "e_cut_recommended_Ha": 330.85,
+   "file": "Ni-2s2p.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "generate.HARD",
+    "sha256": "8f43541fab6f6fca71b5cf0b800e3f70fcaec79e287e1142dac238c7762b3a8c"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "1": [
+     0.0,
+     0.001,
+     0.002
+    ],
+    "2": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "3": [
+     0.005,
+     0.013,
+     0.033
+    ]
+   },
+   "r_m": 0.604868,
+   "sha256": "06539f9a0bdac333725279e59ead2001b2b099df08c555d908e63dd3061cc61c",
+   "state_errors": {
+    "energy_Ha": 0.0011,
+    "norm": 0.0041,
+    "slope": 0.0013
+   },
+   "z_valence": 26.0
+  },
+  "Ti-2s2p": {
+   "Z": 22,
+   "atom_tests_meV": {
+    "ion": [
+     -402.3,
+     0.0
+    ],
+    "spin": [
+     -1001.7,
+     -9.9
+    ]
+   },
+   "core_cut_meV": -0.0,
+   "core_cutoffs_Ha": [
+    0.0,
+    14.9,
+    30.4
+   ],
+   "core_shells": [
+    "1s"
+   ],
+   "e_cut_Ha": 200.23,
+   "e_cut_hints_Ha": [
+    192.95,
+    200.23,
+    206.8
+   ],
+   "e_cut_recommended_Ha": 200.23,
+   "file": "Ti-2s2p.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "generate.HARD",
+    "sha256": "881aa4bd10cfa3801d8538ebe141ebf30309380b3feceea73f29172432182c01"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "1": [
+     0.0,
+     0.001,
+     0.002
+    ],
+    "2": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "3": [
+     0.005,
+     0.023,
+     0.031
+    ]
+   },
+   "r_m": 0.769832,
+   "sha256": "942e0f3680fb280f6c7fe3c8034b9117d1f7e578f2203ef67a6724f0e18ad032",
+   "state_errors": {
+    "energy_Ha": 0.00019,
+    "norm": 0.00067,
+    "slope": 0.00067
+   },
+   "z_valence": 20.0
+  },
+  "V-2s2p": {
+   "Z": 23,
+   "atom_tests_meV": {
+    "ion": [
+     -419.0,
+     0.0
+    ],
+    "spin": [
+     -2389.3,
+     -29.4
+    ]
+   },
+   "core_cut_meV": -0.0,
+   "core_cutoffs_Ha": [
+    0.0,
+    16.5,
+    33.2
+   ],
+   "core_shells": [
+    "1s"
+   ],
+   "e_cut_Ha": 219.79,
+   "e_cut_hints_Ha": [
+    211.55,
+    219.79,
+    227.08
+   ],
+   "e_cut_recommended_Ha": 219.79,
+   "file": "V-2s2p.upf",
+   "ghosts": [],
+   "input": {
+    "changes": {},
+    "file": "generate.HARD",
+    "sha256": "8e618e241633e3cfe6b35fa4790f54c84815da78ef17bc0306b859ae15345bda"
+   },
+   "log_derivative_errors": {
+    "0": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "1": [
+     0.0,
+     0.001,
+     0.002
+    ],
+    "2": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "3": [
+     0.005,
+     0.02,
+     0.033
+    ]
+   },
+   "r_m": 0.736361,
+   "sha256": "04c670a592f80b038098cae0035aa77e9f0c7465ab98882bb89ebfd203ac4c0d",
+   "state_errors": {
+    "energy_Ha": 0.00013,
+    "norm": 0.00076,
+    "slope": 0.00075
+   },
+   "z_valence": 21.0
+  }
+ },
+ "fork": "4666d7d8f7bdd005472d4cbc529b48822313b668",
+ "inputs": "https://github.com/PseudoDojo/ONCVPSP-PBE-PDv0.4 134d757178552b8228a43a848b0e53f232cdda84",
+ "program": "metapsp",
+ "rest": {
+  "names": [
+   "H",
+   "He",
+   "Li-s",
+   "Be-s",
+   "B",
+   "O",
+   "F",
+   "Ne",
+   "Na-sp",
+   "Mg-sp",
+   "Al",
+   "Si",
+   "P",
+   "S",
+   "Cl",
+   "Ar",
+   "K-sp",
+   "Ca-sp",
+   "Sc-sp",
+   "Cu-sp",
+   "Zn-sp",
+   "Ga-d",
+   "Ge-d",
+   "As-d",
+   "Se-d",
+   "Br",
+   "Kr",
+   "Rb-sp",
+   "Sr-sp",
+   "Y-sp",
+   "Zr-sp",
+   "Nb-sp",
+   "Mo-sp",
+   "Tc-sp",
+   "Ru-sp",
+   "Rh-sp",
+   "Pd-sp",
+   "Ag-sp",
+   "Cd-sp",
+   "In-d",
+   "Sn-d",
+   "Sb-d",
+   "Te-d",
+   "I",
+   "Xe",
+   "Cs-sp",
+   "Ba-sp",
+   "La-sp",
+   "Lu-fsp",
+   "Hf-sp",
+   "Ta-sp",
+   "W-sp",
+   "Re-sp",
+   "Os-sp",
+   "Ir-sp",
+   "Pt-sp",
+   "Au-sp",
+   "Hg-sp",
+   "Tl-d",
+   "Pb-d",
+   "Bi-d",
+   "Po-d",
+   "Rn-d"
+  ],
+  "set": "r2SCAN-reg_sr"
+ },
+ "table": "hard"
+}
