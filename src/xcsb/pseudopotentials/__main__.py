@@ -40,10 +40,10 @@ with ThreadPoolExecutor(a.jobs) as pool:
     entries = pool.map(lambda n: generate.generate(a.external, n, REPO / "pseudo" / a.set, program), names)
     for name, (e, x) in zip(names, entries):
         meta = validate.META[program.functional]
-        e |= {"atom_tests_meV": validate.atom_tests(x, meta), "core_cut_meV": validate.cut_core(x, meta)}
+        e |= {"e_cut_recommended_Ha": table.recommended(e), "atom_tests_meV": validate.atom_tests(x, meta), "core_cut_meV": validate.cut_core(x, meta)}
         manifest["files"][name] = json.loads(json.dumps(e))
         path.write_text(json.dumps(manifest, indent=1, sort_keys=True) + "\n")
-        print(f"{name}: z = {e['z_valence']:g}, E_cut = {e['e_cut_Ha']:g} Ha, r_m = {e['r_m']}, core {' '.join(e['core_shells']) or 'none'}", flush=True)
+        print(f"{name}: z = {e['z_valence']:g}, E_cut = {e['e_cut_recommended_Ha']:g} Ha, r_m = {e['r_m']}, core {' '.join(e['core_shells']) or 'none'}", flush=True)
 if a.validate:
     for name in names:
         print(name)

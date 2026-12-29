@@ -19,7 +19,7 @@ Design, formulas and what comes next: [DESIGN.md](DESIGN.md).
 
 Requirements: numpy, scipy, jax, pyscf (libxc) and the packages `nonlocalxcpw` of nonlocalXCPW and `xchole` of xcHoleModelMeta on the Python path; cupy for `--gpu`. The standard pseudopotentials
 are our own set `r2SCAN-reg_sr` (72 elements, made with r2SCAN-reg, model cores for the density and tau); `r2SCAN-reg_sr_stringent` has harder files for 30 of them. They are stored in our
-private oncvpsp fork (branch xcsb, folder `pseudos/`, with a README of cutoffs and errors):
+private oncvpsp fork (branch xcsb, folder `pseudos/`, with a README of recommended cutoffs and errors; `e_cut_recommended_Ha` in the manifests):
 `python scripts/fetch_pseudos.py pseudo/r2SCAN-reg_sr pseudo/MANIFEST-r2SCAN-reg_sr.json <clone of the fork>`; `XCSB_PSEUDO_DIR` names another folder of sets. SG15
 (`pseudo=sg15-1.2`) serves comparisons only: `python scripts/fetch_pseudos.py pseudo/sg15-1.2 pseudo/MANIFEST.json`. Making them needs gfortran, cmake and that clone
 in `../external/oncvpsp`: `python -m xcsb.pseudopotentials r2SCAN-reg_sr all`.

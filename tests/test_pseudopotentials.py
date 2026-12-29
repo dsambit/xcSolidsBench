@@ -6,6 +6,7 @@ import pytest
 from numpy.polynomial import polynomial as P
 from scipy.special import spherical_jn
 
+from xcsb import pseudo
 from xcsb.pseudopotentials import core, generate, output, table, upf
 
 Z, R_M, Q_C = 10.0, 1.2, 7.0
@@ -190,6 +191,12 @@ def test_tables():
     assert "| 4 (-500) | 2 (-100) | 0.01 | 0.02 | p 4.6 | debl_s 4.5 |" in row
     hard = m | {"files": {"Xx-s-high": entry("Xx-s-high", 15, -1.0, {})}, "rest": {"set": "set", "names": ["Yy"]}}
     assert table.compared(m, hard).splitlines()[-1].endswith("| 4.0 / -1.0 | -100 | 2.0 / 2.0 | spin | standard |")
+
+
+def test_recommended_cutoff_covers_valence_and_core():
+    assert table.recommended(entry("Xx", 25, 0.0, {})) == 25 and table.recommended(entry("Xx", 15, 0.0, {})) == 20
+    for family in ("r2SCAN-reg_sr", "r2SCAN-reg_sr_stringent"):
+        assert all(e["e_cut_recommended_Ha"] == table.recommended(e) for e in pseudo.manifest(family)["files"].values())
 
 
 def test_input_changes():
