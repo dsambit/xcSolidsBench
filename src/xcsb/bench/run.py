@@ -60,15 +60,16 @@ def report(s, r):
     cell, x, v = s.cell, r["fields"][0], r["potential"][0]
     out = {k: r[k] for k in ("status", "iterations", "energies", "history", "seconds", "full_residual")}
     rng = lambda f: [float(f.min()), float(f.max())]                                                             # noqa: E731
-    dense = x["rho"] > 1e-3
-    tw = (x["p"] ** 2).sum(0) / (8 * cell.xp.maximum(x["rho"], 1e-60))
+    dense, gradients = x["rho"] > 1e-3, v["vp"] is not None                                      # a functional of the density alone has no other fields
     vh = s.v_loc + s.hartree(r["fields"][0]["valence"] + r["fields"][-1]["valence"])
     vx = v["V"] - vh                                                                             # the multiplicative part of the xc potential
-    out["ranges"] = dict(rho=rng(x["rho"]), v_xc=rng(vx), v_xc_dense=rng(vx[dense]), v_p=rng(v["vp"]), v_t=rng(v["vt"]), v_t_dense=rng(v["vt"][dense]),
-                         min_t_minus_tw=float((x["t"] - tw).min()))
+    out["ranges"] = dict(rho=rng(x["rho"]), v_xc=rng(vx), v_xc_dense=rng(vx[dense]))
+    if gradients:
+        tw = (x["p"] ** 2).sum(0) / (8 * cell.xp.maximum(x["rho"], 1e-60))
+        out["ranges"].update(v_p=rng(v["vp"]), v_t=rng(v["vt"]), v_t_dense=rng(v["vt"][dense]), min_t_minus_tw=float((x["t"] - tw).min()))
     plane = lambda f: host(f.reshape(cell.shape).mean((0, 1))).tolist()                                         # noqa: E731
     out["planar"] = dict(z=(np.arange(cell.shape[2]) / cell.shape[2] * np.linalg.norm(cell.A[2])).tolist(), rho=plane(x["rho"]), v_xc=plane(vx),
-                         v_t=plane(v["vt"]))
+                         **(dict(v_t=plane(v["vt"])) if gradients else {}))
     out["shell_edges"], out["density_shells"] = shells(cell, x["rho"])
     if r["residual"] is not None:
         out["residual_shells"] = shells(cell, r["residual"][0, 0])[1]
