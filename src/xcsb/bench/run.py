@@ -79,7 +79,7 @@ def report(s, r):
 def build(case: Case, xp, kernel=None, comm=parallel.One(), grid=None) -> System:
     x = case.structure
     elements = [x.elements[label] for label in x.labels]
-    cell = Crystal(x.lattice, x.frac, elements, case.ecut / 2, case.k, xp, kinds=x.labels, comm=comm)
+    cell = Crystal(x.lattice, x.frac, elements, case.ecut / 2, case.k, xp, kinds=x.labels, comm=comm, ratio=case.ratio)
     moments = [case.moments.get(label, 0.0) for label in x.labels] if case.moments else None
     pseudos = {e: Pseudo(check_element(e, case.pseudo)["path"]) for e in dict.fromkeys(elements)}
     return System(cell, pseudos, lambda c: functional(case.functional, c), sigma=case.smearing / 2, nspin=2 if moments else 1, moments=moments, kernel=kernel, grid=grid,
