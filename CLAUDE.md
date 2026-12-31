@@ -8,7 +8,7 @@ calculation (user 2026-12-27); the interface to Quantum ESPRESSO was removed. De
 - Point functionals run with the full H in double precision. No tolerance is loosened for speed.
 - CLEAN ROOM (user 2026-11-10): written from the physics and from public sources and documentation. Never open, read, copy or adapt code from a collaborator's
   fork of the model repository or from any "scanfam" repository.
-- `xchole` (xcHoleModelMeta, branch main) is used read-only through its public functions; the rules in its `rules/` apply here where they fit.
+- `xchole` (xcHoleModelMeta, branch main) is used read-only through its public functions; the rules in its `doctrines/` apply here where they fit.
 - One clear design, not a menu; no branching, fallbacks or clips in the numerics; failures raise. Superseded code is deleted; the git history keeps it.
 - Moments, gaps and lattice constants are validation data: never in an objective, never used to choose a parameter.
 - No SCAN in runs or tables. Never cite a paper that has not been read.
