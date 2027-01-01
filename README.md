@@ -2,7 +2,7 @@
 
 Tests of exchange-correlation functionals in solids with our own plane-wave solver, nonlocalXCPW (package `nonlocalxcpw`): self-consistent generalized Kohn-Sham calculations with
 norm-conserving pseudopotentials, k-points, space-group symmetry and smearing, on the CPU (numpy) or a GPU (cupy). It runs libxc functionals (PBE, r2SCAN, TPSS), the SCH-SI hole model of
-xcHoleModelMeta, whose smeared orbital gradients no standard code offers, and any of them with the metaVV10 dispersion term.
+xcHoleModelMeta, whose filtered orbital gradients no standard code offers, and any of them with the metaVV10 dispersion term.
 
 Design, formulas and what comes next: [DESIGN.md](DESIGN.md).
 

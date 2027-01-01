@@ -1,7 +1,7 @@
 """The model core: smooth pseudo core orbitals and what follows from them.
 
 A shell is (l, occ, R, dR) on a radial grid r: the density of a set of shells is sum occ R^2/(4 pi) (the convention of xchole's
-smeared_gradient.radial, which takes such lists directly). Hartree atomic units.
+filtered_gradient.radial, which takes such lists directly). Hartree atomic units.
 
 Every core orbital of the reference atom is kept beyond one radius r_m and continued inside by
 

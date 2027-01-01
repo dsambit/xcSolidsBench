@@ -5,7 +5,7 @@ constants, bulk moduli, surface energies, magnetic moments, band gaps. The solve
 No phonons, response, forces or stresses.
 
 In the git history: the earlier route through Quantum ESPRESSO and QEpy with its studies (up to commit 2ee535e); the Fortran interface to Quantum ESPRESSO for GPUs, the
-tables of retired model versions and the explorations behind the notes on the smeared Laplacian (up to commit d851df2).
+tables of retired model versions and the explorations behind the notes on the filtered Laplacian (up to commit d851df2).
 
 **Clean room.** The code is derived from the physics and from public sources and documentation. No code from a collaborator's fork of the model repository or from
 any "scanfam" repository is read or used.
@@ -65,7 +65,7 @@ energies, the ranges of the inputs and of the potential, the residual by shells 
 has a record that says so. One that stops with an error leaves a record with the error, the list goes on, and the command returns 1. A case that has a record is
 not repeated; to repeat it, move the record away. Several processes can share a list: each line is locked by the process that runs it.
 
-**Curves.** One number of the geometry can be a list or a range, `a=3.9:4.2:7`. The points of such a line run one after the other in one process, all with the smeared-gradient
+**Curves.** One number of the geometry can be a list or a range, `a=3.9:4.2:7`. The points of such a line run one after the other in one process, all with the filtered-gradient
 kernel fitted in the first one (`kernel_from` in the record), so that the kernel's error, however small, does not vary along the curve.
 
 **Moments.** The free moment comes out of an ordinary spin-polarized case. `fixed=M` holds the moment of the cell; the record then has the slope dE/dM = (μ↑ − μ↓)/2, and `table` gives the moment of
