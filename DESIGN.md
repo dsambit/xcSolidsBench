@@ -109,7 +109,10 @@ level on Γ–X and Γ–L (steps of 0.025 · 2π/a) and on the k mesh, in the f
 in spheres of two radii (`data/spheres.csv`, `run.local_moments`): Tran et al., Phys. Rev. B 102, 024407 (2020), found the larger one equal to the moment in the Bader volume. The paper of the references does not
 say how it defines the local moment. CuO: collinear order of the propagation vector (1/2, 0, −1/2), eight formula units. Its published PBE moments disagree, 0.00 and 0.37, at the same geometry. Mesh: 0.08 bohr⁻¹ for all.
 
-*Free atoms.* One atom in a cell of 14 × 15 × 16 Å, Γ, no symmetry, whole occupations at a fixed moment (`smearing=0 fixed=M`), with the same file and cutoff as in the solid. An open p or d shell with whole occupations has several self-consistent
+*Free atoms.* One atom in a cell of 14 × 15 × 16 Å, Γ, the density with the eight operations of the box, whole occupations at a fixed moment (`smearing=0 fixed=M`), with the same file and cutoff as in the solid.
+Without the symmetry (`symmetry=0`) an open shell turns in the box: the energy hardly depends on the direction of the occupied orbital, and the cycle does not end. What the symmetry costs, PBE, the lowest of two to four starts
+with it minus the lowest without it, the latter not converged, with energies constant to 1e-6 Ha or better over the last ten of 60 steps: Al +0.0003 eV, O (10 Å) +0.0008, V +0.0002, Ni −0.026 (no start without it found the
+lowest state). An element for which it is more than 0.002 eV takes the lower state, converged from a start along the axes, and both numbers are reported. An open p or d shell with whole occupations has several self-consistent
 solutions, so `data/atoms.csv` gives the moments to try and the number of starts (`seed=`); the lowest converged energy counts, and the table lists all of them. An atom that does not converge is never used. Atoms are shared by
 all solids with the same file and cutoff.
 

@@ -1,6 +1,6 @@
 """The systems of the bench, and one calculation as one line of text, on the command line and in list files:
 
-    SYSTEM FUNCTIONAL ECUT [a=4.05] [k=10x10x10] [moments=Ni:0.8] [fixed=0.6] [smearing=0.01] [pseudo=r2SCAN-reg_sr] [tol=1e-6] [maxiter=60] [ratio=4] [seed=0] [bands=GX,GL]
+    SYSTEM FUNCTIONAL ECUT [a=4.05] [k=10x10x10] [moments=Ni:0.8] [fixed=0.6] [smearing=0.01] [pseudo=r2SCAN-reg_sr] [tol=1e-6] [maxiter=60] [ratio=4] [seed=0] [symmetry=1] [bands=GX,GL]
 
 SYSTEM: a name of SYSTEMS; FUNCTIONAL: a name known to nonlocalxcpw.functionals; ECUT: cutoff of the orbitals in Ry. The geometry of a system is set by
 its own numbers (Angstrom): a, the lattice constant; vacuum, the distance between the outermost metal planes of neighbouring slabs; h, the height of the adsorbed
@@ -8,7 +8,7 @@ atoms above the outermost plane. k: Gamma-centred mesh. moments: starting moment
 calculation, or none for one without spin. fixed: the moment of the cell held fixed at this value, with a Fermi level per spin; the record then has
 dE/dM = (mu_up - mu_down)/2 (slope_mha). What is not given is the system's own. smearing: Gaussian width in Ry, 0: whole occupations; pseudo: the set of
 pseudopotentials (xcsb.pseudo); tol: residual of the potential in Ha; ratio: cutoff of the grid of density and functional
-over ECUT, at least 4; seed: of the random orbitals of the start; bands: lines through the Brillouin zone of a cubic crystal (POINTS), for the band energies at the
+over ECUT, at least 4; seed: of the random orbitals of the start; symmetry: 0: the density may have less than the nuclei; bands: lines through the Brillouin zone of a cubic crystal (POINTS), for the band energies at the
 self-consistent density and potential and the gap.
 
 A number of the geometry can be a list, a=3.9,4.0,4.1, or a range START:STOP:NUMBER, a=3.9:4.1:5. The line is then a curve: its points are computed one after
@@ -36,7 +36,6 @@ class System:
     moments: dict = field(default_factory=dict)        # starting moment per label; empty: no spin polarization
     parts: dict = field(default_factory=dict)          # {system: number}: the energy of the cell is compared with that of its parts,
     units: int | None = None                           # per adsorbed unit; None: per area of the two faces of a slab
-    symmetry: bool = True                              # False: the density may have less symmetry than the nuclei
 
 
 def _cubic(build, elements, a, kmesh, moments=None):
@@ -71,8 +70,8 @@ def _crystal(name, x):
 
 
 def _atom(el):
-    """A free atom in an orthorhombic cell with the sides box, box + 1 A, box + 2 A."""
-    return System(lambda box: st.atom(el, np.array([box, box + 1, box + 2]) * A), dict(box=14.0), (1, 1, 1), symmetry=False)
+    """A free atom in an orthorhombic cell with the sides box, box + 1 A, box + 2 A. Its density has the eight operations of the box (DESIGN.md, Free atoms)."""
+    return System(lambda box: st.atom(el, np.array([box, box + 1, box + 2]) * A), dict(box=14.0), (1, 1, 1))
 
 
 SYSTEMS = {
@@ -112,6 +111,7 @@ class Case:
     ratio: float = 4.0                 # cutoff of the density's grid over ecut
     fixed: float | None = None         # the moment of the cell (Bohr magnetons), held fixed
     seed: int = 0                      # of the random orbitals of the start
+    symmetry: int = 1                  # 0: the density may have less symmetry than the nuclei
     bands: str = ""                    # lines between POINTS
 
     def __post_init__(self):
@@ -148,7 +148,7 @@ class Case:
         more += [("k" + "x".join(map(str, self.k)), self.k != s.kmesh),
                  ("-".join(["moments"] + [f"{lab}{m:g}" for lab, m in self.moments.items()]) if self.moments else "nospin", self.moments != s.moments),
                  (f"smearing{self.smearing:g}", self.smearing != d.smearing), (self.pseudo, self.pseudo != d.pseudo), (f"tol{self.tol:g}", self.tol != d.tol), (f"maxiter{self.maxiter}", self.maxiter != d.maxiter),
-                 (f"ratio{self.ratio:g}", self.ratio != d.ratio), (f"seed{self.seed}", self.seed != d.seed), (f"bands-{self.bands.replace(',', '-')}", self.bands != d.bands),
+                 (f"ratio{self.ratio:g}", self.ratio != d.ratio), (f"seed{self.seed}", self.seed != d.seed), (f"symmetry{self.symmetry}", self.symmetry != d.symmetry), (f"bands-{self.bands.replace(',', '-')}", self.bands != d.bands),
                  ("" if self.fixed is None else f"fixed{self.fixed:g}", self.fixed is not None)]
         return "_".join([self.system, self.functional, f"{self.ecut:g}"] + [t for t, on in more if on])
 
@@ -160,7 +160,7 @@ def _values(text):
     return [float(x) for x in text.split(",")]
 
 
-READ = dict(k=lambda t: tuple(int(n) for n in t.split("x")), smearing=float, pseudo=str, tol=float, maxiter=int, fixed=float, ratio=float, seed=int, bands=str,
+READ = dict(k=lambda t: tuple(int(n) for n in t.split("x")), smearing=float, pseudo=str, tol=float, maxiter=int, fixed=float, ratio=float, seed=int, symmetry=int, bands=str,
             moments=lambda t: {} if t == "none" else {lab: float(m) for lab, m in (x.split(":") for x in t.split(","))})
 
 
