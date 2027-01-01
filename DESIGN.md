@@ -100,7 +100,7 @@ Any functional that the solver knows is one argument, `--functional`. The settin
 and the table, given the same options, reads only its own.
 
 *Rules.* Cutoff: the largest recommended one of the elements' files, in steps of 20 Ry, the same along a curve. k mesh: even, Gamma-centred, spacing at most 0.08 bohr⁻¹ for metals, carbides and nitrides and 0.17
-for the others. Smearing: Gaussian 0.01 Ry with the energy extrapolated to zero width; 0.001 Ry for gaps. Curve: seven points, ±5 % in a around the reference. Fe and Ni are spin-polarized. Gap: between the highest occupied and the lowest empty
+for the others. Smearing: Gaussian 0.01 Ry with the energy extrapolated to zero width; 0.001 Ry for gaps. Curve: seven points, ±5 % in a around Sol62's reference, so that LC20, whose solids are all in Sol62, and the cohesive energies need no curves of their own. Fe and Ni are spin-polarized. Gap: between the highest occupied and the lowest empty
 level on Γ–X and Γ–L (steps of 0.025 · 2π/a) and on the k mesh, in the final potential; a negative one is printed as it is.
 
 *Free atoms.* One atom in a cell of 14 × 15 × 16 Å, Γ, no symmetry, whole occupations at a fixed moment (`smearing=0 fixed=M`), with the same file and cutoff as in the solid. An open p or d shell with whole occupations has several self-consistent

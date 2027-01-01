@@ -43,7 +43,7 @@ def test_the_cases_of_a_set():
             assert bool(c.moments) == (solid in ("Fe", "Ni")) and c.ecut >= 2 * max(pseudo.entry(e)["e_cut_recommended_Ha"] for e in c.structure.elements.values())
     names = [line[0].name for line in sets.lines("Sol62-cohesive", "PBE")]
     assert len(names) == len(set(names))                                                       # an atom once, for all solids that share its cutoff
-    assert [c.name for c in sets.lines("Sol62", "PBE", only=["Cu"])[0]] == [c.name for c in sets.lines("Sol62-cohesive", "PBE", only=["Cu"])[0]]                # the same energy curve
+    assert len({tuple(c.name for c in sets.lines(x, "PBE", only=["Cu"])[0]) for x in ("LC20", "Sol62", "Sol62-cohesive")}) == 1                                    # the same energy curve
     k = lambda solid, **o: sets.cases("Sol62", "PBE", sets.Settings(**o), [solid])[solid][0][0].k[0]                                                            # noqa: E731
     assert k("Cu") > k("Si") and k("Cu", k=1.5) >= 1.4 * k("Cu") and k("Cu") % 2 == 0
     with pytest.raises(ValueError, match="no Pb"):

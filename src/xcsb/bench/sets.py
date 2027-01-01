@@ -45,8 +45,8 @@ SETS = {
 
 @dataclass(frozen=True)
 class Settings:
-    """ecut, k: factors on the cutoff and on the number of k-points per direction; span, points: of the energy curve, from (1 - span) to (1 + span) times the lattice constant of the
-    reference; box: the shortest side of the atoms' cell (Angstrom); pseudo: one set of pseudopotentials for all elements; None: that of each element in data/atoms.csv."""
+    """ecut, k: factors on the cutoff and on the number of k-points per direction; span, points: of the energy curve, from (1 - span) to (1 + span) times the static lattice constant
+    of Sol62; box: the shortest side of the atoms' cell (Angstrom); pseudo: one set of pseudopotentials for all elements; None: that of each element in data/atoms.csv."""
     ecut: float = 1.0
     k: float = 1.0
     span: float = 0.05
@@ -102,7 +102,7 @@ def atoms(elements, functional, ecut, pseudo, settings):
 
 def cases(name, functional, settings=Settings(), only=()):
     """{solid: (the cases of its energy curve or its one case, [the lines of its atoms])}."""
-    s, ref = SETS[name], references("Sol62" if SETS[name].kind == "cohesive" else name)
+    s, ref = SETS[name], references(name)
     unknown = set(only) - set(ref)
     if unknown:
         raise ValueError(f"{name} has no {', '.join(sorted(unknown))}; it has {', '.join(ref)}")
@@ -111,7 +111,7 @@ def cases(name, functional, settings=Settings(), only=()):
         elements = list(dict.fromkeys(read("solids")[solid]["elements"].split()))
         pseudo = family(elements, settings)
         ecut = cutoff(elements, pseudo, settings)
-        a = float(read(name)[solid]["a"]) if s.kind == "gap" else ref[solid]
+        a = float(read(name)[solid]["a"]) if s.kind == "gap" else references("Sol62")[solid]                   # one curve for all sets that have the solid
         base = Case(solid, functional, ecut, dict(a=a), k=mesh(solid, a, settings), smearing=SMEARING, pseudo=pseudo)
         if s.kind == "gap":
             out[solid] = [dataclasses.replace(base, smearing=GAP_SMEARING, bands="GX,GL")], []
