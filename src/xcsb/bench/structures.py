@@ -88,6 +88,18 @@ def rocksalt_afm2(tm, o, a):
     return _s(f"afm2-{tm}{o}", lat, labels, frac, {tm + "1": tm, tm + "2": tm, o: o})
 
 
+def tenorite(a, b, c, beta, y):
+    """CuO (C2/c; beta in radians; O at (0, y, 1/4)) with the collinear order of the propagation vector (1/2, 0, -1/2): antiparallel along [1 0 -1], parallel along [1 0 1] and b. Cell
+    a + c, b, c - a, eight formula units; labels Cu1, Cu2 of opposite moments. The sign between the two sublattices that the C centering connects is free: the two choices are mirror images."""
+    lat = np.array([[a, 0, 0], [0, b, 0], [c * np.cos(beta), 0, c * np.sin(beta)]])
+    cu = [[0.25, 0.25, 0], [0.75, 0.25, 0.5], [0.75, 0.75, 0], [0.25, 0.75, 0.5]]
+    s = supercell(_s("CuO", lat, ["Cu"] * 4 + ["O"] * 4, cu + [[0, y, 0.25], [0, -y, 0.75], [0.5, 0.5 + y, 0.25], [0.5, 0.5 - y, 0.75]]), [[1, 0, 1], [0, 1, 0], [-1, 0, 1]], "CuO-AF1")
+    x = s.cartesian() @ np.linalg.inv(lat)
+    up = np.cos(np.pi * (x[:, 0] - x[:, 2])) > 0
+    labels = [("Cu1" if u else "Cu2") if e == "Cu" else e for e, u in zip(s.labels, up)]
+    return _s(s.name, s.lattice, labels, s.frac, dict(Cu1="Cu", Cu2="Cu", O="O"))
+
+
 def fcc111_slab(el, a, layers, vacuum, root3=False):
     """fcc (111) slab at bulk positions, centred at z = 0 (inversion centre for odd `layers`); vacuum (bohr) is the distance between the outermost atomic
     planes of neighbouring images. Cell (1 x 1), one atom per layer, or with root3 (sqrt3 x sqrt3)R30, three atoms per layer."""

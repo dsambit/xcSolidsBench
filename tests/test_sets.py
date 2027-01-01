@@ -33,7 +33,7 @@ def test_the_tables_reproduce_the_means_of_their_papers():
 
 
 def test_the_cases_of_a_set():
-    for name in sets.SETS:
+    for name in (n for n, s in sets.SETS.items() if s.reference):
         found = sets.cases(name, "PBE")
         assert list(found) == list(sets.references(name))
         for solid, (curve, free) in found.items():
@@ -92,6 +92,40 @@ def test_the_table_of_a_set(tmp_path, capsys):
     row = next(x for x in text.splitlines() if x.startswith("MgO")).split()
     assert np.isclose(float(row[2]), 0.5 * (60 - 59) * sets.EV, atol=1e-3) and "M=2: not converged" in text and "M=2: 1.3606" in text and "no converged atom" not in row
     assert abs(P.static(made[sets.cases("Sol62", "PBE", only=["MgO"])["MgO"][0][3].name]) + 60) < 1e-3
+
+
+def test_the_magnetic_solids():
+    """Every start of a solid has the same cell; the antiferromagnets have as many atoms of either sign; CuO: bonds of 1.95 and 1.96 A, antiparallel along [1 0 -1], parallel along [1 0 1] and b."""
+    found = sets.cases("magnetic", "PBE")
+    assert list(found) == list(read("magnetic")) and [len(x) for _, x in found.values()] == [2, 2, 2, 3, 3, 2, 2, 2, 2, 3]
+    for solid, (_, starts) in found.items():
+        (a,), *_ = starts
+        m = [a.moments.get(x, 0) for x in a.structure.labels]
+        assert len({(c.ecut, c.k, tuple(c.geometry.items())) for (c,) in starts}) == 1 and bool(sum(m)) == (solid in ("Fe", "Co", "Ni", "V", "Pd"))
+    s = sets.cases("magnetic", "PBE", only=["CuO"])["CuO"][1][0][0].structure
+    x, up, n = s.cartesian(), np.array([lab == "Cu1" for lab in s.labels]), s.labels.count("O")
+    shifts = np.stack(np.meshgrid(*[range(-2, 3)] * 3, indexing="ij")).reshape(3, -1).T @ s.lattice
+    d = np.sort(np.linalg.norm(x[:8, None, None] - x[None, 8:, None] - shifts, axis=-1).reshape(8, -1), axis=1)[:, :4] / 1.8897259886
+    assert n == 8 and up.sum() == 4 and np.allclose(d, [1.951, 1.951, 1.961, 1.961], atol=3e-3)
+    a1, b, c1 = s.lattice                                                                    # a + c, b, c - a: the next Cu is at half of a diagonal
+    at = lambda y: next(i for i in range(8) if np.linalg.norm((z := (x[i] - y) @ np.linalg.inv(s.lattice)) - np.round(z)) < 1e-6)                                 # noqa: E731
+    assert all(up[at(x[i] + a1 / 2)] == up[i] and up[at(x[i] + c1 / 2)] != up[i] for i in range(8))
+
+
+def test_the_moment_in_a_sphere():
+    """A Gaussian of spin density against the integral in closed form, on a skew cell and off the grid points."""
+    from types import SimpleNamespace as N
+    from scipy.special import erf
+    from nonlocalxcpw.crystal import Crystal
+    from xcsb.bench import structures
+    from xcsb.bench.run import local_moments
+    s = structures._s("x", np.array([[9.0, 0, 0], [1, 8, 0], [0, 2, 10]]), ["Fe"], [[0.13, 0.27, 0.41]])
+    c = Crystal(s.lattice, s.frac, ["Fe"], 12.0, symmetry=False)
+    wave = np.exp(-c.q2 / (4 * 0.8)) * np.exp(-1j * (s.frac[0] @ s.lattice @ c.q)) / c.volume * 3.0                                          # 3 (0.8/pi)^1.5 exp(-0.8 r^2)
+    (x,) = local_moments(N(cell=c), dict(fields=[dict(rho=c.to_r(wave)), dict(rho=np.zeros(c.n))]), s)
+    for a, m in x["spheres"].items():
+        z = np.sqrt(0.8) * float(a)
+        assert abs(m - 3 * (erf(z) - 2 * z * np.exp(-z * z) / np.sqrt(np.pi))) < 1e-4 and a in ("2.2", "2.4")
 
 
 def test_a_band_path_is_checked():

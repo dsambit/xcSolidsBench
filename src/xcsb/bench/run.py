@@ -26,6 +26,7 @@ from nonlocalxcpw.device import host
 from nonlocalxcpw.functionals import functional
 from nonlocalxcpw.solver import System, scf
 
+from ..data import read
 from ..pseudo import check_element
 from .cases import SYSTEMS, Case
 from .structures import BOHR_PER_ANGSTROM
@@ -116,6 +117,23 @@ def moments(s, r):
     return s.cell.w * float(m.sum()), s.cell.w * float(abs(m).sum())
 
 
+def local_moments(s, r, x):
+    """[dict(label, spheres {radius (bohr): moment})] of the atoms of structure x whose element has radii in data/spheres.csv: the integral of m in the sphere, exact for the plane waves of m:
+    sum_q m(q) exp(iq.R) 4 pi r^3 j1(qr) / (qr). The local moment is a definition, not an observable; the two radii show how much depends on it."""
+    radii, c, xp, out = read("spheres"), s.cell, s.cell.xp, []
+    m = c.to_q(r["fields"][0]["rho"] - r["fields"][-1]["rho"]) * c.inside * xp.asarray(np.where(c.m[2] == 0, 1.0, 2.0))           # the half space counts twice
+    q = xp.sqrt(c.q2)
+    for label, f in zip(x.labels, x.frac):
+        if x.elements[label] in radii:
+            wave, inside = (m * xp.exp(1j * (xp.asarray(f @ x.lattice) @ c.q))).real, {}
+            for name in ("middle", "large"):
+                a = float(radii[x.elements[label]][name])
+                z = xp.where(q > 0, q * a, 1.0)
+                inside[f"{a:g}"] = float((wave * 4 * np.pi * a ** 3 * xp.where(q > 0, (xp.sin(z) - z * xp.cos(z)) / z ** 3, 1 / 3)).sum())
+            out.append(dict(label=label, spheres=inside))
+    return out
+
+
 def solve(case: Case, xp, log=print, kernel=None, comm=parallel.One(), grid=None):
     """(record, result of scf) of one case; kernel, grid: solver.System."""
     record = provenance(case, {e: check_element(e, case.pseudo) for e in case.structure.elements.values()})
@@ -141,6 +159,8 @@ def solve(case: Case, xp, log=print, kernel=None, comm=parallel.One(), grid=None
                   seconds_per_full_h_band=seconds(lambda: s.apply(o, o.c, pot)), seconds_per_local_h_band=seconds(lambda: s.apply(o, o.c, dict(V=pot["V"], vp=None))),
                   memory_gb=comm.largest(device.memory_gb(xp) or 0.0) or None, nspin=s.nspin, moment=moments(s, r)[0], absolute_moment=moments(s, r)[1],
                   slope_mha=None if case.fixed is None else 500 * float(r["fermi"][0] - r["fermi"][-1]))
+    if s.nspin == 2:
+        record["local_moments"] = local_moments(s, r, case.structure)
     if case.bands and r["status"] == "converged":
         record["bands"] = band_energies(s, r, case)
         log(f"gap {record['bands']['gap_ev']:.3f} eV")

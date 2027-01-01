@@ -14,7 +14,7 @@ Design, formulas and what comes next: [DESIGN.md](DESIGN.md).
     python -m xcsb run "Al SCH-SI 100 a=3.9:4.2:7" --out DIR --gpu                       # a curve: lattice constant and bulk modulus
     python -m xcsb run "Xe-Cu111 PBE 80 h=3.2,3.6,4,5,8" --out DIR --gpu                 # adsorption energy over the height
     python -m xcsb table DIR                                                             # the records, and the properties made of them
-    python -m xcsb set LC20 --functional PBE --out DIR --gpu                             # a whole set: LC20, Sol62, Sol62-cohesive, SCBG15
+    python -m xcsb set LC20 --functional PBE --out DIR --gpu                             # a whole set: LC20, Sol62, Sol62-cohesive, SCBG15, magnetic
     python -m xcsb set LC20 --table DIR                                                  # every solid against its reference, and the mean errors
 
 `python -m xcsb run --help` lists the systems and the options of a case. Each case leaves one self-describing JSON record; a case that has a record is not repeated.

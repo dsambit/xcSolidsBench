@@ -79,6 +79,9 @@ SYSTEMS = {
     **{name: _crystal(name, x) for name, x in read("solids").items()},
     **{f"{el}-atom": _atom(el) for el in read("atoms")},
     "Co": System(lambda a, c: st.hcp("Co", a * A, c * A), dict(a=2.507, c=4.069), (12, 12, 8), {"Co": 1.8}),          # measured, room temperature
+    **{f"{m}O-AF2": System(lambda a, m=m: st.rocksalt_afm2(m, "O", a * A), dict(a=a), (8, 8, 8), {f"{m}1": x, f"{m}2": -x})           # measured, as in data/magnetic.csv
+       for m, a, x in (("Mn", 4.445, 4.6), ("Fe", 4.334, 3.6), ("Co", 4.254, 2.6), ("Ni", 4.171, 1.7))},
+    "CuO-AF1": System(lambda a, b, c, beta, y: st.tenorite(a * A, b * A, c * A, np.radians(beta), y), dict(a=4.684, b=3.423, c=5.129, beta=99.54, y=0.4184), (4, 8, 4), {"Cu1": 0.8, "Cu2": -0.8}),
     **{f"{el}111x{n}": _slab(el, a, n) for el, a in dict(Al=4.05, Pt=3.92, Cu=3.596).items() for n in (3, 5, 7, 9, 11)},
     # physisorption: adsorbed atoms on both faces; the slab, the free layer and the free atom are the parts
     "Xe-Cu111": System(_xe_cu, dict(a=3.596, vacuum=25.0, h=3.6), (6, 6, 1), parts={"Cu111r3x7": 1, "Xe": 2}, units=2),

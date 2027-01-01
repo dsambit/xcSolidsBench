@@ -4,6 +4,7 @@
     Sol62            lattice constants, 62 solids
     Sol62-cohesive   cohesive energies of the same solids, from the same energy curves and the free atoms
     SCBG15           band gaps, 15 semiconductors
+    magnetic         magnetic moments of Fe, Co, Ni, V, Pd and of MnO, FeO, CoO, NiO, CuO with their antiferromagnetic order
 
 Reference values are those of a static lattice. Only the functional's name is an argument, besides the numerical settings (Settings), which have one value for all solids and can be
 changed to test the convergence; the records of other settings have other names and are never mixed (DESIGN.md, Sec. 3, Sets)."""
@@ -29,9 +30,9 @@ PUBLISHED = {"PBE": ("pbe", "pbe_zhang"), "r2SCAN-reg": ("r2scan",)}          # 
 
 @dataclass(frozen=True)
 class Set:
-    kind: str                            # lattice, cohesive or gap
+    kind: str                            # lattice, cohesive, gap or moment
     unit: str
-    reference: callable                  # a row of numbers -> the reference value of the static lattice
+    reference: callable                  # a row of numbers -> the reference value of the static lattice; None: measured ranges, which are shown as they are
     digits: int
 
 
@@ -40,6 +41,7 @@ SETS = {
     "Sol62": Set("lattice", "A", lambda r: r["exp"] - (r["pbe_zpe"] - r["pbe"]), 4),
     "Sol62-cohesive": Set("cohesive", "eV/atom", lambda r: r["exp"] + np.mean([r[x] - r[f"{x}_zpe"] for x in SCHEMES]), 3),
     "SCBG15": Set("gap", "eV", lambda r: r["reference"], 3),
+    "magnetic": Set("moment", "Bohr magnetons per metal atom", None, 3),
 }
 
 
@@ -82,11 +84,28 @@ def cutoff(elements, pseudo, settings):
     return 20.0 * np.ceil(settings.ecut * max(2 * ps.entry(e, pseudo)["e_cut_recommended_Ha"] for e in elements) / 20)
 
 
-def mesh(solid, a, settings):
-    """The same even number of k-points along the three reciprocal axes, which are equally long in all cubic structures."""
-    A = SYSTEMS[solid].build(a=a).lattice
-    b = np.linalg.norm(2 * np.pi * np.linalg.inv(A).T, axis=1).max()
-    return (2 * int(np.ceil(settings.k * b / DK[read("solids")[solid]["group"]] / 2)),) * 3
+def mesh(lattice, group, settings):
+    """An even number of k-points along each reciprocal axis."""
+    b = np.linalg.norm(2 * np.pi * np.linalg.inv(lattice).T, axis=1).round(9)
+    return tuple(2 * int(np.ceil(settings.k * x / DK[group] / 2)) for x in b)
+
+
+SEMICORE = "r2SCAN-reg_sr_ultra_stringent"                  # for the moments: 2s and 2p of V to Ni in the valence, whose polarization energy of the free atom is right; the other elements: standard
+
+
+def moment_cases(functional, settings, only):
+    """{solid: [the case of every starting moment]} of data/magnetic.csv; the metal's labels ending in 2 start with the opposite moment."""
+    out = {}
+    for solid, x in read("magnetic").items():
+        if only and solid not in only:
+            continue
+        geometry = {k: float(v) for k, v in (g.split("=") for g in x["geometry"].split())}
+        s = SYSTEMS[x["system"]].build(**geometry)
+        pseudo = settings.pseudo or SEMICORE
+        metal = [label for label in s.species if s.elements[label] != "O"]
+        out[solid] = [Case(x["system"], functional, cutoff(set(s.elements.values()), pseudo, settings), geometry, k=mesh(s.lattice, "metal", settings), smearing=SMEARING, pseudo=pseudo,
+                           moments={label: -m if label.endswith("2") else m for label in metal} if m else {}) for m in map(float, x["starts"].split())]
+    return out
 
 
 def atoms(elements, functional, ecut, pseudo, settings):
@@ -102,17 +121,18 @@ def atoms(elements, functional, ecut, pseudo, settings):
 
 def cases(name, functional, settings=Settings(), only=()):
     """{solid: (the cases of its energy curve or its one case, [the lines of its atoms])}."""
-    s, ref = SETS[name], references(name)
-    unknown = set(only) - set(ref)
+    unknown = set(only) - set(read(name))
     if unknown:
-        raise ValueError(f"{name} has no {', '.join(sorted(unknown))}; it has {', '.join(ref)}")
-    out = {}
+        raise ValueError(f"{name} has no {', '.join(sorted(unknown))}; it has {', '.join(read(name))}")
+    if SETS[name].kind == "moment":
+        return {solid: ([], [[c] for c in starts]) for solid, starts in moment_cases(functional, settings, only).items()}
+    s, ref, out = SETS[name], references(name), {}
     for solid in (x for x in ref if not only or x in only):
         elements = list(dict.fromkeys(read("solids")[solid]["elements"].split()))
         pseudo = family(elements, settings)
         ecut = cutoff(elements, pseudo, settings)
         a = float(read(name)[solid]["a"]) if s.kind == "gap" else references("Sol62")[solid]                   # one curve for all sets that have the solid
-        base = Case(solid, functional, ecut, dict(a=a), k=mesh(solid, a, settings), smearing=SMEARING, pseudo=pseudo)
+        base = Case(solid, functional, ecut, dict(a=a), k=mesh(SYSTEMS[solid].build(a=a).lattice, read("solids")[solid]["group"], settings), smearing=SMEARING, pseudo=pseudo)
         if s.kind == "gap":
             out[solid] = [dataclasses.replace(base, smearing=GAP_SMEARING, bands="GX,GL")], []
             continue
@@ -124,7 +144,7 @@ def cases(name, functional, settings=Settings(), only=()):
 def lines(name, functional, settings=Settings(), only=()):
     """The lines for run.run: atoms that solids share once."""
     found = cases(name, functional, settings, only).values()
-    return [curve for curve, _ in found] + list({line[0].name: line for _, free in found for line in free}.values())
+    return [curve for curve, _ in found if curve] + list({line[0].name: line for _, free in found for line in free}.values())
 
 
 def atom(element, lines, have):
@@ -162,10 +182,36 @@ def _errors(x, ref):
     return [f"{d.mean():+.3f}", f"{abs(d).mean():.3f}", f"{100 * (abs(d) / abs(r)).mean():.2f}"]
 
 
+def moment_table(functional, settings, have):
+    """One row per solid: the converged start of the lowest energy. total, absolute: the integrals of m and |m| over the cell per metal atom; local: in the two spheres of data/spheres.csv, mean
+    of |moment| over the metal atoms. starts: the energies above the lowest one (meV per metal atom), with the absolute moment that each one ended with."""
+    rows, published = [("moments (Bohr magnetons per metal atom)", "measured", *(c for c in PUBLISHED.get(functional, ()) if c in ("pbe", "r2scan")), *(["pbe_bader"] * (functional == "PBE")),
+                        "total", "absolute", "local", "radii (bohr)", "starts: E - E(lowest) (meV), absolute moment")], read("magnetic")
+    columns = rows[0][2:-5]
+    for solid, (_, starts) in cases("magnetic", functional, settings).items():
+        found = [(c, have.get(c.name)) for (c,) in starts]
+        metal = lambda c: sum(c.structure.elements[x] != "O" for x in c.structure.labels)                                                        # noqa: E731
+        good = [(r["energy_ry"], c, r) for c, r in found if r and r["status"] == "converged"]
+        known = (solid, published[solid]["measured"], *(published[solid][c] for c in columns))
+        if not good:
+            rows.append(known + ("", "", "", "", "; ".join("no record" if r is None else r["status"] for _, r in found)))
+            continue
+        low, c, r = min(good, key=lambda x: x[0])
+        n, spheres = metal(c), [x["spheres"] for x in r.get("local_moments", []) if c.structure.elements[x["label"]] != "O"]
+        local = {a: np.mean([abs(x[a]) for x in spheres]) for a in spheres[0]} if spheres else {}
+        text = "  ".join(f"{max(c.moments.values(), default=0):g}: " + ("no record" if r is None else r["status"] if r["status"] != "converged" else
+                         f"{1e3 * EV * (r['energy_ry'] - low) / n:.2f}, {(r['absolute_moment'] or 0) / n:.3f}") for c, r in found)
+        rows.append(known + (f"{abs(r['moment'] or 0) / n:.3f}", f"{(r['absolute_moment'] or 0) / n:.3f}", " ".join(f"{x:.3f}" for x in local.values()), " ".join(local), text))
+    return f"{functional}\n" + layout([(*r[:-1], r[-1].ljust(max(len(x[-1]) for x in rows))) for r in rows])
+
+
 def table(name, folders, functionals=(), settings=Settings()):
     """Every solid and the mean errors, per functional; without functionals: those of the records."""
-    s, ref, rows_of, have = SETS[name], references(name), numbers(name), {n: r for n, r in records(folders)}
+    have = {n: r for n, r in records(folders)}
     functionals = functionals or sorted({r["case"]["functional"] for r in have.values() if "case" in r})
+    if SETS[name].kind == "moment":
+        return "\n\n\n".join(moment_table(f, settings, have) for f in functionals)
+    s, ref, rows_of = SETS[name], references(name), numbers(name)
     groups, out = {k: v["group"] for k, v in read("solids").items()}, []
     for f in functionals:
         published = [c for c in PUBLISHED.get(f, ()) if c in next(iter(rows_of.values()))]

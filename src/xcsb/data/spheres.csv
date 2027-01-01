@@ -1,0 +1,11 @@
+# Radii (bohr) of the spheres in which the local moment of an atom is integrated.
+# Mn to Ni: the middle and the large atomic sphere of F. Tran et al., Phys. Rev. B 102, 024407 (2020), Table II; the moment in the large one agrees with that in the Bader volume.
+# The others: our choice. V, Cu: that series continued, 0.05 per element. Pd: that of Ni.
+element, middle, large
+V      , 2.35  , 2.55
+Mn     , 2.25  , 2.45
+Fe     , 2.20  , 2.40
+Co     , 2.15  , 2.35
+Ni     , 2.10  , 2.30
+Cu     , 2.05  , 2.25
+Pd     , 2.10  , 2.30

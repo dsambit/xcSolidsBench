@@ -47,7 +47,7 @@ Magnetism and spin-sensitive energies use the set `r2SCAN-reg_sr_ultra_stringent
 1.1 eV (Mn; here 0.13 eV). Its cutoffs are 236 Ry (C) to 662 Ry (Ni); slabs, lattice constants and everything without open 3d shells stay with the standard set. Cutoff and k mesh are converged per property, and a set of energies that is
 compared (a curve, a slab and its bulk) uses one cutoff.
 
-**Planned sets.** Moments of Fe, Co, Ni and the absence of a moment in V and Pd; the antiferromagnetic monoxides. Reference values go to `src/xcsb/data/` before use, from papers that have been read.
+**Reference values** go to `src/xcsb/data/` before use, from papers that have been read.
 
 ## 3. Runs and records
 
@@ -89,6 +89,7 @@ zero slope. PBE's slope at the all-electron PBE moment is the spin bias of a pse
 | `LC20` | lattice constants, 20 solids | measured minus zero-point expansion, as printed by Sun, Ruzsinszky, Perdew (2015) |
 | `Sol62` | lattice constants, the 64 cubic solids of Zhang et al. (2018) without Pb and Th (Trepte and Voss 2022); 62 solids, by name in `data/Sol62.csv` | measured value, which has the zero-point expansion, minus the shift of PBE with phonons at each volume: exp − (PBE with − PBE without zero-point energy) |
 | `Sol62-cohesive` | cohesive energies of the same solids, E_coh = mean energy of the free atoms − E0/N, E0 the minimum of the same energy curve | exp + the mean over six functionals of (static − with zero-point energy) |
+| `magnetic` | moments of Fe, Co, Ni, V, Pd and of antiferromagnetic MnO, FeO, CoO, NiO, CuO at the measured geometries, no spin-orbit coupling | measured spin moments (a range where the sources differ), and published PBE and r2SCAN, from Maniar et al., arXiv:2612.08083 |
 | `SCBG15` | fundamental gaps of 15 semiconductors at the measured lattice constant, scalar relativistic, no spin-orbit coupling | measured gaps of Lebeda et al. (2024) |
 
 A set is data: its solids, structures and references are in `data/`, and the numerical settings are the same rules for all solids (`sets.py`). Each functional's table has, besides the error against the
@@ -102,6 +103,11 @@ and the table, given the same options, reads only its own.
 *Rules.* Cutoff: the largest recommended one of the elements' files, in steps of 20 Ry, the same along a curve. k mesh: even, Gamma-centred, spacing at most 0.08 bohr⁻¹ for metals, carbides and nitrides and 0.17
 for the others. Smearing: Gaussian 0.01 Ry with the energy extrapolated to zero width; 0.001 Ry for gaps. Curve: seven points, ±5 % in a around Sol62's reference, so that LC20, whose solids are all in Sol62, and the cohesive energies need no curves of their own. Fe and Ni are spin-polarized. Gap: between the highest occupied and the lowest empty
 level on Γ–X and Γ–L (steps of 0.025 · 2π/a) and on the k mesh, in the final potential; a negative one is printed as it is.
+
+*Moments.* Every solid starts from two moments, V, Pd and CuO from none as well; the converged state of the lowest energy counts and the table shows all. Elements V to Ni take the files with 2s and 2p in the valence
+(ultra-stringent), whose polarization energy of the free atom is right; the others the standard ones. The table has the integrals of m and |m| over the cell per metal atom, and for the local moment the integral of m
+in spheres of two radii (`data/spheres.csv`, `run.local_moments`): Tran et al., Phys. Rev. B 102, 024407 (2020), found the larger one equal to the moment in the Bader volume. The paper of the references does not
+say how it defines the local moment. CuO: collinear order of the propagation vector (1/2, 0, −1/2), eight formula units. Its published PBE moments disagree, 0.00 and 0.37, at the same geometry. Mesh: 0.08 bohr⁻¹ for all.
 
 *Free atoms.* One atom in a cell of 14 × 15 × 16 Å, Γ, no symmetry, whole occupations at a fixed moment (`smearing=0 fixed=M`), with the same file and cutoff as in the solid. An open p or d shell with whole occupations has several self-consistent
 solutions, so `data/atoms.csv` gives the moments to try and the number of starts (`seed=`); the lowest converged energy counts, and the table lists all of them. An atom that does not converge is never used. Atoms are shared by
