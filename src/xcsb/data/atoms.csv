@@ -1,0 +1,51 @@
+# The free atoms of the cohesive energies: the total magnetic moments (Bohr magnetons) that are computed; the lowest energy counts.
+# The first one is that of the measured ground state by Hund's first rule; the second, where there is one, belongs to the configuration with one more or one less d electron in the
+# place of an s electron, which density functionals can put lower.
+# starts: of the random orbitals, for the moments that are not 0: 1 where only an s shell is open, 4 for an open p or d shell, which has several self-consistent solutions.
+# pseudo: the set of pseudopotentials whose file the element takes in all solids and as an atom (pseudo.SETS; how it is chosen: DESIGN.md, Sec. 3, Sets).
+element, moments, starts, pseudo
+Li     ,       1,      1, r2SCAN-reg_sr
+Na     ,       1,      1, r2SCAN-reg_sr
+K      ,       1,      1, r2SCAN-reg_sr
+Rb     ,       1,      1, r2SCAN-reg_sr
+Mg     ,       0,      1, r2SCAN-reg_sr
+Ca     ,       0,      1, r2SCAN-reg_sr
+Sr     ,       0,      1, r2SCAN-reg_sr
+Ba     ,       0,      1, r2SCAN-reg_sr
+B      ,       1,      4, r2SCAN-reg_sr
+Al     ,       1,      4, r2SCAN-reg_sr
+Ga     ,       1,      4, r2SCAN-reg_sr
+In     ,       1,      4, r2SCAN-reg_sr
+C      ,       2,      4, r2SCAN-reg_sr
+Si     ,       2,      4, r2SCAN-reg_sr
+Ge     ,       2,      4, r2SCAN-reg_sr
+Sn     ,       2,      4, r2SCAN-reg_sr
+N      ,       3,      4, r2SCAN-reg_sr
+P      ,       3,      4, r2SCAN-reg_sr
+As     ,       3,      4, r2SCAN-reg_sr
+Sb     ,       3,      4, r2SCAN-reg_sr
+O      ,       2,      4, r2SCAN-reg_sr
+S      ,       2,      4, r2SCAN-reg_sr
+Se     ,       2,      4, r2SCAN-reg_sr
+Te     ,       2,      4, r2SCAN-reg_sr
+F      ,       1,      4, r2SCAN-reg_sr
+Cl     ,       1,      4, r2SCAN-reg_sr
+Ti     ,     2 4,      4, r2SCAN-reg_sr
+Zr     ,     2 4,      4, r2SCAN-reg_sr
+Hf     ,     2 4,      4, r2SCAN-reg_sr
+V      ,     3 5,      4, r2SCAN-reg_sr
+Nb     ,     5 3,      4, r2SCAN-reg_sr
+Ta     ,     3 5,      4, r2SCAN-reg_sr
+Mo     ,     6 4,      4, r2SCAN-reg_sr
+W      ,     4 6,      4, r2SCAN-reg_sr
+Fe     ,       4,      4, r2SCAN-reg_sr
+Ni     ,       2,      4, r2SCAN-reg_sr
+Rh     ,       3,      4, r2SCAN-reg_sr
+Ir     ,       3,      4, r2SCAN-reg_sr
+Pd     ,     0 2,      4, r2SCAN-reg_sr
+Pt     ,     2 0,      4, r2SCAN-reg_sr
+Cu     ,       1,      1, r2SCAN-reg_sr
+Ag     ,       1,      1, r2SCAN-reg_sr
+Au     ,       1,      1, r2SCAN-reg_sr
+Zn     ,       0,      1, r2SCAN-reg_sr
+Cd     ,       0,      1, r2SCAN-reg_sr

@@ -1,0 +1,21 @@
+# SCBG15: fundamental band gaps (eV) of 15 semiconductors at fixed geometry, scalar relativistic, no spin-orbit coupling.
+# reference, pbe: measured gaps and all-electron PBE (BAND, TZ2P) of T. Lebeda, T. Aschebrock, S. Kümmel, Phys. Rev. Lett. 133, 136402 (2024), Supplementary Table VIII.
+# That paper does not say which lattice constants it uses.
+# a: the lattice constant (Angstrom) of our runs: the measured value, with zero-point expansion, of G.-X. Zhang, A. M. Reilly, A. Tkatchenko, M. Scheffler, New J. Phys. 20, 063020 (2018),
+# Supplementary Table III; BeTe: M. Nagelstrasser et al., arXiv:cond-mat/9712266, Sec. I.
+solid,     a, reference,  pbe
+Ge   , 5.652,      0.74, 0.03
+Si   , 5.430,      1.17, 0.61
+InP  , 5.861,      1.42, 0.70
+CdTe , 6.480,      1.48, 0.78
+GaAs , 5.641,      1.52, 0.53
+AlSb , 6.128,      1.69, 1.23
+CdSe , 6.050,      1.73, 0.65
+AlAs , 5.652,      2.23, 1.47
+GaP  , 5.442,      2.35, 1.64
+ZnTe , 6.104,      2.39, 1.29
+SiC  , 4.358,      2.42, 1.42
+AlP  , 5.458,      2.50, 1.64
+BeTe , 5.627,      2.80, 1.99
+ZnSe , 5.668,      2.82, 1.29
+ZnS  , 5.404,      3.72, 2.10

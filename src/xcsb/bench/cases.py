@@ -1,14 +1,15 @@
 """The systems of the bench, and one calculation as one line of text, on the command line and in list files:
 
-    SYSTEM FUNCTIONAL ECUT [a=4.05] [k=10x10x10] [moments=Ni:0.8] [fixed=0.6] [smearing=0.01] [pseudo=r2SCAN-reg_sr] [tol=1e-6] [maxiter=60] [ratio=4]
+    SYSTEM FUNCTIONAL ECUT [a=4.05] [k=10x10x10] [moments=Ni:0.8] [fixed=0.6] [smearing=0.01] [pseudo=r2SCAN-reg_sr] [tol=1e-6] [maxiter=60] [ratio=4] [seed=0] [bands=GX,GL]
 
 SYSTEM: a name of SYSTEMS; FUNCTIONAL: a name known to nonlocalxcpw.functionals; ECUT: cutoff of the orbitals in Ry. The geometry of a system is set by
 its own numbers (Angstrom): a, the lattice constant; vacuum, the distance between the outermost metal planes of neighbouring slabs; h, the height of the adsorbed
 atoms above the outermost plane. k: Gamma-centred mesh. moments: starting moments (Bohr magnetons) by atom label, LABEL:M,LABEL:M, for a spin-polarized
 calculation, or none for one without spin. fixed: the moment of the cell held fixed at this value, with a Fermi level per spin; the record then has
-dE/dM = (mu_up - mu_down)/2 (slope_mha). What is not given is the system's own. smearing: Gaussian width in Ry; pseudo: the set of
+dE/dM = (mu_up - mu_down)/2 (slope_mha). What is not given is the system's own. smearing: Gaussian width in Ry, 0: whole occupations; pseudo: the set of
 pseudopotentials (xcsb.pseudo); tol: residual of the potential in Ha; ratio: cutoff of the grid of density and functional
-over ECUT, at least 4.
+over ECUT, at least 4; seed: of the random orbitals of the start; bands: lines through the Brillouin zone of a cubic crystal (POINTS), for the band energies at the
+self-consistent density and potential and the gap.
 
 A number of the geometry can be a list, a=3.9,4.0,4.1, or a range START:STOP:NUMBER, a=3.9:4.1:5. The line is then a curve: its points are computed one after
 the other with the gradient kernel fitted in the first one."""
@@ -20,6 +21,7 @@ from typing import Callable
 
 import numpy as np
 
+from ..data import read
 from ..pseudo import STANDARD
 from . import structures as st
 
@@ -34,6 +36,7 @@ class System:
     moments: dict = field(default_factory=dict)        # starting moment per label; empty: no spin polarization
     parts: dict = field(default_factory=dict)          # {system: number}: the energy of the cell is compared with that of its parts,
     units: int | None = None                           # per adsorbed unit; None: per area of the two faces of a slab
+    symmetry: bool = True                              # False: the density may have less symmetry than the nuclei
 
 
 def _cubic(build, elements, a, kmesh, moments=None):
@@ -58,20 +61,24 @@ def _graphene_ni(a, vacuum, h):
 METAL, INSULATOR = (12, 12, 12), (8, 8, 8)
 NI = {"Ni": 0.8, "C": 0.0}
 
-# Lattice constants of the bulk crystals: measured value minus zero-point expansion (PBE with minus without zero-point energy), Zhang, Reilly, Tkatchenko,
-# Scheffler, New J. Phys. 20, 063020 (2018), supplementary Tables II and III; Al, Li, Pt: the round values of the project's first runs.
+# The bulk crystals of data/solids.csv. Lattice constants: measured value minus zero-point expansion (sources in the files of data/); BeTe: measured; Al, Li, Pt: the round values of
+# the project's first runs.
+def _crystal(name, x):
+    s = read("Sol62").get(name)
+    a = {"Al": 4.05, "Li": 3.45, "Pt": 3.92}.get(name) or (round(float(s["exp"]) - float(s["pbe_zpe"]) + float(s["pbe"]), 4) if s else float(read("SCBG15")[name]["a"]))
+    mesh = (10, 10, 10) if name in ("Al", "Li", "Pt") else INSULATOR if x["group"] == "semiconductor-ionic" else METAL
+    return _cubic(getattr(st, x["structure"]), x["elements"].split(), a, mesh, {k: float(m) for k, m in [x["moments"].split(":")]} if x["moments"] else None)
+
+
+def _atom(el):
+    """A free atom in an orthorhombic cell with the sides box, box + 1 A, box + 2 A."""
+    return System(lambda box: st.atom(el, np.array([box, box + 1, box + 2]) * A), dict(box=14.0), (1, 1, 1), symmetry=False)
+
+
 SYSTEMS = {
-    **{el: _cubic(st.fcc, (el,), a, (10, 10, 10)) for el, a in dict(Al=4.05, Pt=3.92).items()},
-    **{el: _cubic(st.bcc, (el,), a, (10, 10, 10)) for el, a in dict(Li=3.45).items()},
-    **{el: _cubic(st.fcc, (el,), a, METAL) for el, a in dict(Ca=5.554, Sr=6.040, Cu=3.596, Rh=3.794, Pd=3.876, Ag=4.063).items()},
-    **{el: _cubic(st.bcc, (el,), a, METAL) for el, a in dict(Na=4.209, K=5.208, Ba=5.003, V=3.023).items()},
-    "Fe": _cubic(st.bcc, ("Fe",), 2.858, METAL, {"Fe": 3.0}),
-    "Ni": _cubic(st.fcc, ("Ni",), 3.507, METAL, {"Ni": 0.8}),
+    **{name: _crystal(name, x) for name, x in read("solids").items()},
+    **{f"{el}-atom": _atom(el) for el in read("atoms")},
     "Co": System(lambda a, c: st.hcp("Co", a * A, c * A), dict(a=2.507, c=4.069), (12, 12, 8), {"Co": 1.8}),          # measured, room temperature
-    **{el: _cubic(st.diamond, (el,), a, INSULATOR) for el, a in dict(C=3.553, Si=5.421, Ge=5.646).items()},
-    **{"".join(e): _cubic(st.zincblende, e, a, INSULATOR) for e, a in {("Si", "C"): 4.347, ("Ga", "As"): 5.635}.items()},
-    **{"".join(e): _cubic(st.rocksalt, e, a, INSULATOR)
-       for e, a in {("Li", "F"): 3.973, ("Li", "Cl"): 5.072, ("Na", "F"): 4.582, ("Na", "Cl"): 5.572, ("Mg", "O"): 4.189}.items()},
     **{f"{el}111x{n}": _slab(el, a, n) for el, a in dict(Al=4.05, Pt=3.92, Cu=3.596).items() for n in (3, 5, 7, 9, 11)},
     # physisorption: adsorbed atoms on both faces; the slab, the free layer and the free atom are the parts
     "Xe-Cu111": System(_xe_cu, dict(a=3.596, vacuum=25.0, h=3.6), (6, 6, 1), parts={"Cu111r3x7": 1, "Xe": 2}, units=2),
@@ -82,6 +89,9 @@ SYSTEMS = {
     **{f"Ni111x{n}": System(lambda a, vacuum, n=n: st.fcc111_slab("Ni", a * A, n, vacuum * A), dict(a=3.507, vacuum=22.0), (12, 12, 1), {"Ni": 0.8}, parts={"Ni": n}) for n in (5, 11)},
     "graphene-Ni": System(lambda a, vacuum: st.honeycomb("C", a * A / np.sqrt(2), vacuum * A), dict(a=3.507, vacuum=22.0), (12, 12, 1)),
 }
+
+
+POINTS = dict(G=(0, 0, 0), X=(1, 0, 0), L=(0.5, 0.5, 0.5), W=(1, 0.5, 0), K=(0.75, 0.75, 0))           # of the face-centred cubic Brillouin zone, units of 2 pi / a
 
 
 @dataclass(frozen=True)
@@ -98,6 +108,8 @@ class Case:
     maxiter: int = 60
     ratio: float = 4.0                 # cutoff of the density's grid over ecut
     fixed: float | None = None         # the moment of the cell (Bohr magnetons), held fixed
+    seed: int = 0                      # of the random orbitals of the start
+    bands: str = ""                    # lines between POINTS
 
     def __post_init__(self):
         if self.system not in SYSTEMS:
@@ -110,10 +122,20 @@ class Case:
         object.__setattr__(self, "geometry", s.geometry | self.geometry)
         object.__setattr__(self, "k", tuple(self.k or s.kmesh))
         object.__setattr__(self, "moments", dict(s.moments if self.moments is None else self.moments))
+        self.lines
 
     @property
     def structure(self) -> st.Structure:
         return SYSTEMS[self.system].build(**self.geometry)
+
+    @property
+    def lines(self) -> list:
+        """[(start, end)] of the lines of `bands`, in units of 2 pi / a, a the cubic lattice constant."""
+        if not self.bands:
+            return []
+        if "a" not in self.geometry or set(self.bands) - set(POINTS) - {","} or any(len(x) != 2 for x in self.bands.split(",")):
+            raise ValueError(f"bands={self.bands}: pairs of the points {', '.join(POINTS)} of a cubic crystal")
+        return [(POINTS[a], POINTS[b]) for a, b in self.bands.split(",")]
 
     @property
     def name(self) -> str:
@@ -123,7 +145,7 @@ class Case:
         more += [("k" + "x".join(map(str, self.k)), self.k != s.kmesh),
                  ("-".join(["moments"] + [f"{lab}{m:g}" for lab, m in self.moments.items()]) if self.moments else "nospin", self.moments != s.moments),
                  (f"smearing{self.smearing:g}", self.smearing != d.smearing), (self.pseudo, self.pseudo != d.pseudo), (f"tol{self.tol:g}", self.tol != d.tol), (f"maxiter{self.maxiter}", self.maxiter != d.maxiter),
-                 (f"ratio{self.ratio:g}", self.ratio != d.ratio),
+                 (f"ratio{self.ratio:g}", self.ratio != d.ratio), (f"seed{self.seed}", self.seed != d.seed), (f"bands-{self.bands.replace(',', '-')}", self.bands != d.bands),
                  ("" if self.fixed is None else f"fixed{self.fixed:g}", self.fixed is not None)]
         return "_".join([self.system, self.functional, f"{self.ecut:g}"] + [t for t, on in more if on])
 
@@ -135,7 +157,7 @@ def _values(text):
     return [float(x) for x in text.split(",")]
 
 
-READ = dict(k=lambda t: tuple(int(n) for n in t.split("x")), smearing=float, pseudo=str, tol=float, maxiter=int, fixed=float, ratio=float,
+READ = dict(k=lambda t: tuple(int(n) for n in t.split("x")), smearing=float, pseudo=str, tol=float, maxiter=int, fixed=float, ratio=float, seed=int, bands=str,
             moments=lambda t: {} if t == "none" else {lab: float(m) for lab, m in (x.split(":") for x in t.split(","))})
 
 

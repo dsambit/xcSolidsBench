@@ -69,7 +69,7 @@ def record(line, energy):
     """What the properties read of a record."""
     c, = cases.parse(line)
     x = c.structure
-    return dict(case=json.loads(json.dumps(dataclasses.asdict(c))), status="converged", energy_ry=energy, atoms=x.nat, structure=dict(lattice_bohr=x.lattice.tolist()))
+    return dict(case=json.loads(json.dumps(dataclasses.asdict(c))), status="converged", energy_ry=energy, energies=dict(smearing=0.0), atoms=x.nat, structure=dict(lattice_bohr=x.lattice.tolist()))
 
 
 def test_lattice_constant_from_records():
@@ -158,10 +158,10 @@ def test_a_changed_pseudopotential_is_refused(tmp_path):
 @needs_upf
 def test_a_curve_uses_one_kernel(tmp_path):
     """The points of a curve take the kernel fitted in the first one; the energies are those of kernels fitted at each point."""
-    run(["Al SCH-SI 12 a=4,4.1 k=2x2x2"], tmp_path / "curve")
-    run(["Al SCH-SI 12 a=4.1 k=2x2x2"], tmp_path / "point")
-    a, b = (json.load(open(tmp_path / d / "Al_SCH-SI_12_a4.1_k2x2x2.json")) for d in ("curve", "point"))
-    assert a["kernel_from"] == "Al_SCH-SI_12_a4_k2x2x2" and b["kernel_from"] == "Al_SCH-SI_12_a4.1_k2x2x2"
+    run(["Al SCH-SI 24 a=4,4.1 k=2x2x2"], tmp_path / "curve")
+    run(["Al SCH-SI 24 a=4.1 k=2x2x2"], tmp_path / "point")
+    a, b = (json.load(open(tmp_path / d / "Al_SCH-SI_24_a4.1_k2x2x2.json")) for d in ("curve", "point"))
+    assert a["kernel_from"] == "Al_SCH-SI_24_a4_k2x2x2" and b["kernel_from"] == "Al_SCH-SI_24_a4.1_k2x2x2"
     assert abs(a["energy_ry"] - b["energy_ry"]) < 2e-6
 
 

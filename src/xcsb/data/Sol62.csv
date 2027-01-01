@@ -1,0 +1,70 @@
+# Sol62: lattice constants (Angstrom) of the 64 cubic solids of Zhang et al. without Pb and Th. Definition of the set: K. Trepte, J. Voss, J. Comput. Chem. 43, 1104 (2022),
+# arXiv:2201.11106, "The SOL62 set": without the elements heavier than Au.
+# Source of the numbers: G.-X. Zhang, A. M. Reilly, A. Tkatchenko, M. Scheffler, New J. Phys. 20, 063020 (2018), Supplementary Tables II and III.
+# exp: the measured value, at 0 K unless the source notes another temperature, with zero-point expansion.
+# pbe, pbe_zpe: all-electron PBE (FHI-aims, scalar relativistic) of the static lattice, and with the zero-point energy of the same phonons in the energy curve.
+# The static-lattice reference is exp - (pbe_zpe - pbe), as in Trepte and Voss; sets.py computes it.
+# r2scan: r2SCAN (not r2SCAN-reg), self-consistent, VASP with PBE datasets, D. Mejia-Rodriguez, S. B. Trickey, Phys. Rev. B 102, 121109(R) (2020), Supplementary Table S7; empty where it has no value.
+solid,   exp,   pbe, pbe_zpe, r2scan
+Li   , 3.477, 3.436,   3.462,  3.479
+Na   , 4.225, 4.203,   4.219,  4.200
+K    , 5.225, 5.284,   5.301,  5.351
+Rb   , 5.585, 5.669,   5.677,  5.752
+Ca   , 5.565, 5.527,   5.538,  5.575
+Sr   , 6.048, 6.020,   6.028,  6.106
+Ba   , 5.007, 5.011,   5.015,  5.077
+Al   , 4.032, 4.041,   4.054,  3.988
+Fe   , 2.861, 2.831,   2.834,  2.865
+V    , 3.028, 2.996,   3.001,  2.965
+Mo   , 3.144, 3.161,   3.164,  3.144
+W    , 3.162, 3.183,   3.185,  3.156
+Nb   , 3.296, 3.310,   3.313,  3.321
+Ta   , 3.301, 3.318,   3.320,  3.290
+Ni   , 3.513, 3.518,   3.524,  3.479
+Cu   , 3.603, 3.631,   3.638,  3.583
+Rh   , 3.798, 3.830,   3.834,  3.804
+Ir   , 3.835, 3.870,   3.872,  3.852
+Pd   , 3.881, 3.942,   3.947,  3.912
+Pt   , 3.916, 3.970,   3.973,  3.943
+Ag   , 4.069, 4.149,   4.155,  4.107
+Au   , 4.065, 4.157,   4.161,  4.127
+LiF  , 4.010, 4.066,   4.103,  3.995
+LiCl , 5.106, 5.151,   5.185,  5.111
+NaF  , 4.609, 4.700,   4.727,  4.503
+NaCl , 5.595, 5.698,   5.721,  5.546
+MgO  , 4.207, 4.254,   4.272,  4.197
+MgS  , 5.202, 5.231,   5.245,
+TiC  , 4.330, 4.333,   4.345,
+ZrC  , 4.696, 4.710,   4.719,
+HfC  , 4.638, 4.653,   4.662,
+VC   , 4.160, 4.156,   4.167,
+NbC  , 4.470, 4.486,   4.495,
+TiN  , 4.239, 4.247,   4.258,
+ZrN  , 4.585, 4.595,   4.605,
+HfN  , 4.519, 4.550,   4.559,
+VN   , 4.135, 4.117,   4.130,
+NbN  , 4.379, 4.421,   4.429,
+C    , 3.567, 3.572,   3.586,  3.564
+Si   , 5.430, 5.470,   5.479,  5.440
+Ge   , 5.652, 5.761,   5.767,  5.681
+Sn   , 6.482, 6.651,   6.659,  6.565
+AlP  , 5.458, 5.508,   5.518,  5.473
+AlAs , 5.652, 5.730,   5.735,  5.677
+AlSb , 6.128, 6.224,   6.231,
+BN   , 3.607, 3.626,   3.640,  3.614
+BP   , 4.538, 4.549,   4.562,  4.533
+BAs  , 4.777, 4.810,   4.822,
+GaN  , 4.520, 4.548,   4.559,  4.527
+GaP  , 5.442, 5.507,   5.515,  5.467
+GaAs , 5.641, 5.747,   5.753,  5.672
+GaSb , 6.082, 6.216,   6.222,
+InP  , 5.861, 5.960,   5.969,  5.947
+InAs , 6.036, 6.186,   6.192,  6.132
+InSb , 6.469, 6.633,   6.641,  6.569
+SiC  , 4.358, 4.381,   4.392,  4.356
+ZnS  , 5.404, 5.445,   5.457,
+ZnSe , 5.668, 5.734,   5.741,
+ZnTe , 6.104, 6.180,   6.194,
+CdS  , 5.818, 5.929,   5.939,
+CdSe , 6.050, 6.197,   6.203,
+CdTe , 6.480, 6.620,   6.627,

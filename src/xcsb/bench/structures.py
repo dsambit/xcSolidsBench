@@ -139,6 +139,11 @@ def box(name, labels, positions, side):
     return _s(name, side * np.eye(3), labels, np.asarray(positions, dtype=float) / side)
 
 
+def atom(el, sides):
+    """A free atom in an orthorhombic cell (bohr)."""
+    return _s(f"atom-{el}", np.diag(sides), [el], [[0, 0, 0]])
+
+
 def hydroxyl_in_water(side):
     """OH with its four nearest water molecules (O-O 2.8 A, tetrahedral; not relaxed) in a cubic box: 39 valence electrons, one of them unpaired. For timings."""
     A, c, t = BOHR_PER_ANGSTROM, np.cos(np.radians(104.5)), np.sin(np.radians(104.5))

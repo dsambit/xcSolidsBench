@@ -16,7 +16,8 @@ any "scanfam" repository is read or used.
 
 | part | content |
 |---|---|
-| `src/xcsb/bench/` | `structures.py` cells and slabs; `cases.py` named systems, a calculation as a line of text; `run.py` cases → records; `properties.py` lattice constants, surface and adsorption energies from records; `tables.py`; `eos.py` fit of an energy curve |
+| `src/xcsb/bench/` | `structures.py` cells and slabs; `cases.py` named systems, a calculation as a line of text; `run.py` cases → records; `properties.py` lattice constants, surface and adsorption energies from records; `tables.py`; `eos.py` fit of an energy curve; `sets.py` the sets with reference values (Sec. 3, Sets) |
+| `src/xcsb/data/` | the crystals and free atoms of the sets and the reference values, one small table per file, with the source of every column at its top |
 | `src/xcsb/__main__.py` | the command line, `python -m xcsb` |
 | `src/xcsb/pseudopotentials/` | generation of pseudopotentials with a model core of orbitals (density and τ) and their tests: PBE with oncvpsp, r2SCAN-reg with METAPSP, both in our oncvpsp fork at a pinned commit, from PseudoDojo's PBE inputs. The changes to these are in one table (`generate.py`); a ghost below the bound states is an error |
 | `src/xcsb/pseudo.py`, `pseudo/` | manifests and checks of the pseudopotential files. A manifest has the sha256 and, for our own sets, the source, the changes, cutoffs (the recommended one covers the valence orbitals and the model core) and errors of every file; the stringent set refers to the standard one for the elements they share. The files are never committed here: ours are in the fork (`pseudos/<set>`), `scripts/fetch_pseudos.py` gets them |
@@ -34,9 +35,9 @@ the solver knows nothing of systems, records or files of cases.
 | 1 | bulk and slab ground states, one command, records | done |
 | 2 | core corrections: ρ and τ of the core | next |
 | 3 | magnetic moments from spin-polarized starts | free moment done; fixed total moment open |
-| 4 | lattice constants and bulk moduli: energy curves with one gradient kernel per curve | code done; production runs open |
+| 4 | lattice constants and cohesive energies: LC20, Sol62 | code done; production runs open |
 | 5 | surface energies; physisorption: Xe/Cu(111), graphene/Ni(111) | code done; production runs open |
-| 6 | bands along a path, gaps | |
+| 6 | bands along a path, gaps: SCBG15 | code done (needs nonlocalXCPW 1.2); production runs open |
 | 7 | several GPUs, over k-points and bands (Sec. 4, Several GPUs) | done on one node; k-point batching open |
 
 **Rules for the numbers.** Magnetic moments, gaps and lattice constants are validation data: never in an objective, never used to choose a parameter. Comparisons with
@@ -46,9 +47,7 @@ Magnetism and spin-sensitive energies use the set `r2SCAN-reg_sr_ultra_stringent
 1.1 eV (Mn; here 0.13 eV). Its cutoffs are 236 Ry (C) to 662 Ry (Ni); slabs, lattice constants and everything without open 3d shells stay with the standard set. Cutoff and k mesh are converged per property, and a set of energies that is
 compared (a curve, a slab and its bulk) uses one cutoff.
 
-**Planned sets.** LC20 (20 cubic solids; definition of Sun et al., Phys. Rev. B 84, 035117 (2011), to be fetched and read); the 64 cubic solids of Zhang, Reilly, Tkatchenko and
-Scheffler, New J. Phys. 20, 063020 (2018) (main text and supplement read; its lattice constants are the defaults of `bench/cases.py`); moments of Fe, Co, Ni and the absence of a moment in V and Pd; the
-antiferromagnetic monoxides. Reference values go to the archive before use, from papers that have been read.
+**Planned sets.** Moments of Fe, Co, Ni and the absence of a moment in V and Pd; the antiferromagnetic monoxides. Reference values go to `src/xcsb/data/` before use, from papers that have been read.
 
 ## 3. Runs and records
 
@@ -73,12 +72,42 @@ zero slope. PBE's slope at the all-electron PBE moment is the spin bias of a pse
 `Fe PBE 100 k=16x16x16 smearing=0.01 fixed=2.12` (and 2.22, 2.32).
 
 **Properties** (`bench/properties.py`; printed by `table` wherever the folders hold the records). Only converged records with the same functional, cutoff and smearing are combined.
-- a curve over a, five points or more: third-order Birch-Murnaghan fit, a0, B0, B0'. The table marks a minimum near the end of the curve and a bad fit: at a low cutoff the
+- a curve over a, five points or more: third-order Birch-Murnaghan fit to the energies at zero width of the smearing (`properties.static`), a0, B0, B0'. The table marks a minimum near the end of the curve and a bad fit: at a low cutoff the
   number of plane waves jumps along the curve, and the scatter shows in the rms.
 - surface energy: γ = (E_slab − N E_bulk) / 2A with the bulk record at the same a, whose k mesh is printed; and, from three thicknesses on, the line E(N) = N E_bulk + 2Aγ, which needs
   no bulk calculation.
 - adsorption: per adsorbed unit (one Xe; one C atom of graphene), against the clean slab and the free atom or layer, or, without their records, against the largest
   height of the curve, which must then be large enough; minimum from a cubic spline. The atoms sit on both faces, so the cell has inversion symmetry and no dipole.
+
+**Sets.** One command runs all cases of a set that have no record yet, another one prints every solid against its reference and the mean errors:
+
+    python -m xcsb set LC20 --functional PBE --out DIR --gpu
+    python -m xcsb set LC20 --table DIR
+
+| set | content | reference |
+|---|---|---|
+| `LC20` | lattice constants, 20 solids | measured minus zero-point expansion, as printed by Sun, Ruzsinszky, Perdew (2015) |
+| `Sol62` | lattice constants, the 64 cubic solids of Zhang et al. (2018) without Pb and Th (Trepte and Voss 2022); 62 solids, by name in `data/Sol62.csv` | measured value, which has the zero-point expansion, minus the shift of PBE with phonons at each volume: exp − (PBE with − PBE without zero-point energy) |
+| `Sol62-cohesive` | cohesive energies of the same solids, E_coh = mean energy of the free atoms − E0/N, E0 the minimum of the same energy curve | exp + the mean over six functionals of (static − with zero-point energy) |
+| `SCBG15` | fundamental gaps of 15 semiconductors at the measured lattice constant, scalar relativistic, no spin-orbit coupling | measured gaps of Lebeda et al. (2024) |
+
+A set is data: its solids, structures and references are in `data/`, and the numerical settings are the same rules for all solids (`sets.py`). Each functional's table has, besides the error against the
+reference, the difference to published values of the same functional per solid: all-electron PBE, and r2SCAN (self-consistent, VASP with PBE datasets) for r2SCAN-reg. With PBE that difference is the error of our
+numbers and of the r2SCAN-reg pseudopotentials together. The two all-electron PBE columns of LC20 differ by 0.013 Å on average and by 0.047 Å for Cu. SCBG15's paper does not say which lattice constants it uses, so a part of a
+difference in a gap can be geometry: a gap at Γ changes by about 0.05 eV for 0.01 Å in GaAs.
+
+Any functional that the solver knows is one argument, `--functional`. The settings can be changed to test their convergence (`--ecut 1.25`, `--k 1.5`, `--span 0.03`); the records of other settings have other names
+and the table, given the same options, reads only its own.
+
+*Rules.* Cutoff: the largest recommended one of the elements' files, in steps of 20 Ry, the same along a curve. k mesh: even, Gamma-centred, spacing at most 0.08 bohr⁻¹ for metals, carbides and nitrides and 0.17
+for the others. Smearing: Gaussian 0.01 Ry with the energy extrapolated to zero width; 0.001 Ry for gaps. Curve: seven points, ±5 % in a around the reference. Fe and Ni are spin-polarized. Gap: between the highest occupied and the lowest empty
+level on Γ–X and Γ–L (steps of 0.025 · 2π/a) and on the k mesh, in the final potential; a negative one is printed as it is.
+
+*Free atoms.* One atom in a cell of 14 × 15 × 16 Å, Γ, no symmetry, whole occupations at a fixed moment (`smearing=0 fixed=M`), with the same file and cutoff as in the solid. An open p or d shell with whole occupations has several self-consistent
+solutions, so `data/atoms.csv` gives the moments to try and the number of starts (`seed=`); the lowest converged energy counts, and the table lists all of them. An atom that does not converge is never used. Atoms are shared by
+all solids with the same file and cutoff.
+
+*One pseudopotential file per element.* `data/atoms.csv` names the set of each element, used in all solids and in its atom (`pseudo=ladder` takes each element from its own set). Rule: the lowest of the three sets from which on the cohesive energy no longer changes.
 
 **Moments.** `moments=Ni:0.8` gives each atom of a label its starting moment; magnetic systems have one by default, `moments=none` computes without spin. The atomic density n of an atom
 with z valence electrons starts as n (1 ± m/z)/2 in the two spins, and the local exchange potential of each spin starts the cycle. The space group keeps atoms of different labels
@@ -92,11 +121,5 @@ module that uses it, besides the libxc wrapper in `pseudopotentials/validate.py`
 
 ## 5. Tests
 
-`pytest` (laptop, under a minute; tests that need a pseudopotential file are skipped without it): cases as text, energy curves and properties from records, the pseudopotential module, runs of a list from the
+`pytest` (laptop, under a minute; tests that need a pseudopotential file are skipped without it): cases as text, energy curves and properties from records, the sets against the means printed in their papers, the pseudopotential module, runs of a list from the
 command line to the table, an error on one of several processes. The solver and the project's functionals are tested in their own repositories.
-
-## 6. Open questions
-
-- Reference data: an `archive` branch in this repository (worktree `refdata/`), or the archive of xcHoleModelMeta?
-- The set of 64 solids: all of them, or a subset?
-- Energy curves: ±12 % in volume (closer to the minimum) or ±20 % as in Zhang et al.?

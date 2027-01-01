@@ -27,7 +27,10 @@ from nonlocalxcpw.functionals import functional
 from nonlocalxcpw.solver import System, scf
 
 from ..pseudo import check_element
-from .cases import Case
+from .cases import SYSTEMS, Case
+from .structures import BOHR_PER_ANGSTROM
+
+HARTREE_EV = 27.211386246
 
 
 def commit(module):
@@ -80,11 +83,31 @@ def report(s, r):
 def build(case: Case, xp, kernel=None, comm=parallel.One(), grid=None) -> System:
     x = case.structure
     elements = [x.elements[label] for label in x.labels]
-    cell = Crystal(x.lattice, x.frac, elements, case.ecut / 2, case.k, xp, kinds=x.labels, comm=comm, ratio=case.ratio)
+    cell = Crystal(x.lattice, x.frac, elements, case.ecut / 2, case.k, xp, kinds=x.labels, comm=comm, ratio=case.ratio, symmetry=SYSTEMS[case.system].symmetry)
     moments = [case.moments.get(label, 0.0) for label in x.labels] if case.moments else None
     pseudos = {e: Pseudo(check_element(e, case.pseudo)["path"]) for e in dict.fromkeys(elements)}
     return System(cell, pseudos, lambda c: functional(case.functional, c), sigma=case.smearing / 2, nspin=2 if moments else 1, moments=moments, kernel=kernel, grid=grid,
-                  fixed_moment=case.fixed)
+                  fixed_moment=case.fixed, seed=case.seed)
+
+
+BAND_STEP = 0.025                    # 2 pi / a: the distance of two k-points on a line; an extremum between two points, with the mass 0.2, is missed by 3 meV at most for a = 5.4 A
+
+
+def band_energies(s, r, case):
+    """The band energies (eV) on the lines of the case in the final potential of scf, and the gap between the highest occupied and the lowest empty level of them and of the k mesh:
+    of a crystal without spin polarization whose bands are all full or empty; negative where they overlap."""
+    from nonlocalxcpw.solver import bands
+    if s.nspin == 2 or s.nel % 2:
+        raise ValueError(f"{case.name}: a gap needs an even number of electrons and no spin polarization")
+    k = np.concatenate([np.linspace(a, b, int(np.ceil(np.linalg.norm(np.subtract(b, a)) / BAND_STEP)) + 1) for a, b in case.lines])      # units of 2 pi / a
+    a, n = case.geometry["a"] * BOHR_PER_ANGSTROM, int(s.nel / 2)
+    k = np.unique(k.round(9), axis=0)
+    x = bands(s, r["pots"], k @ case.structure.lattice.T / a, n + 4)
+    e, mesh = HARTREE_EV * x["eigenvalues"][:, 0], HARTREE_EV * r["eigenvalues"][:, 0]
+    top, low = max(e[:, n - 1].max(), mesh[:, n - 1].max()), min(e[:, n].min(), mesh[:, n].min())
+    return dict(k=k.tolist(), eigenvalues_ev=(e - top).tolist(), occupied=n, gap_ev=float(low - top), gap_of_the_mesh_ev=float(mesh[:, n].min() - mesh[:, n - 1].max()),
+                k_top=k[e[:, n - 1].argmax()].tolist(), k_bottom=k[e[:, n].argmin()].tolist(), direct_gap_at_gamma_ev=float(e[0, n] - e[0, n - 1]) if not k[0].any() else None,
+                residual=x["residual"])
 
 
 def moments(s, r):
@@ -118,6 +141,9 @@ def solve(case: Case, xp, log=print, kernel=None, comm=parallel.One(), grid=None
                   seconds_per_full_h_band=seconds(lambda: s.apply(o, o.c, pot)), seconds_per_local_h_band=seconds(lambda: s.apply(o, o.c, dict(V=pot["V"], vp=None))),
                   memory_gb=comm.largest(device.memory_gb(xp) or 0.0) or None, nspin=s.nspin, moment=moments(s, r)[0], absolute_moment=moments(s, r)[1],
                   slope_mha=None if case.fixed is None else 500 * float(r["fermi"][0] - r["fermi"][-1]))
+    if case.bands and r["status"] == "converged":
+        record["bands"] = band_energies(s, r, case)
+        log(f"gap {record['bands']['gap_ev']:.3f} eV")
     log(f"{r['status']} in {r['iterations']} iterations, E {record['energy_ry']:.8f} Ry, {r['seconds']:.0f} s")
     return record, r
 

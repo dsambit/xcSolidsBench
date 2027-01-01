@@ -1,0 +1,28 @@
+# LC20: static lattice constants (Angstrom) of 20 cubic solids.
+# reference: measured values minus the zero-point anharmonic expansion: J. Sun, A. Ruzsinszky, J. P. Perdew, Phys. Rev. Lett. 115, 036402 (2015), Supplementary Table SIX.
+# pbe, other_reference: T. Lebeda, T. Aschebrock, S. Kümmel, Phys. Rev. Lett. 133, 136402 (2024), Supplementary Table VII: all-electron PBE (BAND, QZ4P, scalar relativistic), and the
+# reference values of that paper, which differ by up to 0.012 A (NaF).
+# pbe_zhang: all-electron PBE (FHI-aims) of the static lattice, G.-X. Zhang, A. M. Reilly, A. Tkatchenko, M. Scheffler, New J. Phys. 20, 063020 (2018), Supplementary Tables II and III.
+# The two all-electron columns differ by 0.013 A on average and by 0.047 A for Cu.
+# r2scan: r2SCAN (not r2SCAN-reg), self-consistent, VASP with PBE datasets, D. Mejia-Rodriguez, S. B. Trickey, Phys. Rev. B 102, 121109(R) (2020), Supplementary Table S7; empty where it has no value.
+solid, reference,   pbe, pbe_zhang, other_reference, r2scan
+Li   ,     3.451, 3.444,     3.436,           3.453,  3.479
+Na   ,     4.207, 4.214,     4.203,           4.214,  4.200
+Ca   ,     5.555, 5.513,     5.527,           5.553,  5.575
+Sr   ,     6.042, 6.022,     6.020,           6.045,  6.106
+Ba   ,     5.004, 5.021,     5.011,           4.995,  5.077
+Al   ,     4.019, 4.033,     4.041,           4.018,  3.988
+Cu   ,     3.595, 3.584,     3.631,           3.595,  3.583
+Rh   ,     3.793, 3.848,     3.830,           3.794,  3.804
+Pd   ,     3.876, 3.929,     3.942,           3.876,  3.912
+Ag   ,     4.063, 4.114,     4.149,           4.062,  4.107
+C    ,     3.555, 3.572,     3.572,           3.553,  3.564
+SiC  ,     4.348, 4.383,     4.381,           4.346,  4.356
+Si   ,     5.422, 5.467,     5.470,           5.421,  5.440
+Ge   ,     5.644, 5.741,     5.761,           5.644,  5.681
+GaAs ,     5.641, 5.783,     5.747,           5.640,  5.672
+LiF  ,     3.974, 4.064,     4.066,           3.972,  3.995
+LiCl ,     5.072, 5.139,     5.151,           5.070,  5.111
+NaF  ,     4.570, 4.708,     4.700,           4.582,  4.503
+NaCl ,     5.565, 5.692,     5.698,           5.569,  5.546
+MgO  ,     4.188, 4.256,     4.254,           4.189,  4.197

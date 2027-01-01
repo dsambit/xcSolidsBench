@@ -35,15 +35,21 @@ def curves(records, coordinate):
     return [[g[x] for x in sorted(g)] for g in groups.values() if len(g) > 1]
 
 
+def static(r):
+    """The energy (Ry) at zero width of the smearing: the free energy F = E - T S less half of -T S. F and E leave the value at zero width by the same amount in opposite directions,
+    up to the fourth order in the width (Gaussian and Fermi-Dirac), for occupations that vary smoothly with it."""
+    return r["energy_ry"] - r["energies"]["smearing"]                                   # Ry, and half of a number in Ha
+
+
 def lattice(curve):
-    """The third-order Birch-Murnaghan fit of a curve over a, with a0 (Angstrom); None if the cell does not scale with a as a whole (a slab), an
+    """The third-order Birch-Murnaghan fit of a curve over a, with a0 (Angstrom), to the energies at zero width; None if the cell does not scale with a as a whole (a slab), an
     EOSError if there is no fit."""
     a = np.array([r["case"]["geometry"]["a"] for r in curve])
     V = np.array([abs(np.linalg.det(r["structure"]["lattice_bohr"])) for r in curve])
     if np.ptp(V / a ** 3) > 1e-8 * V[0] / a[0] ** 3:
         return None
     try:
-        fit = bm3_fit(V, [r["energy_ry"] for r in curve], guard=False)
+        fit = bm3_fit(V, [static(r) for r in curve], guard=False)
     except EOSError as e:
         return e
     return fit | dict(a0=float((fit["V0_bohr3"] * a[0] ** 3 / V[0]) ** (1 / 3)))
